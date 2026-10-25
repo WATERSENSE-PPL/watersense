@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\LabDataController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 
@@ -47,6 +49,18 @@ Route::middleware('auth')->group(function () {
     // Pengawas kawasan
     Route::middleware('role:pengawas_kawasan')->prefix('pengawas')->group(function () {
         Route::view('/dashboard', 'pengawas.dashboard')->name('pengawas.dashboard');
+    });
+
+    Route::middleware('role:teknisi')->group(function () {
+        Route::get('/lab-data', [LabDataController::class, 'index'])->name('lab-data.index');
+        Route::get('/lab-data/create', [LabDataController::class, 'create'])->name('lab-data.create');
+        Route::post('/lab-data', [LabDataController::class, 'store'])->name('lab-data.store');
+    });
+
+    Route::middleware('auth')->group(function () {
+        Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+        Route::post('/notifications/{id}/read', [NotificationController::class, 'markAsRead'])->name('notifications.read');
+        Route::post('/notifications/read-all', [NotificationController::class, 'markAllAsRead'])->name('notifications.read-all');
     });
 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
