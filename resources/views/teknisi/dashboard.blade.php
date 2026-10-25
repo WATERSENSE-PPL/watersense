@@ -29,6 +29,14 @@
                 'ikon' => '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />',
             ],
         ];
+
+        $menuMonitoringEc = [
+            'judul' => 'Monitoring EC Real-time',
+            'deskripsi' => 'Pantau pembacaan EC terbaru dan catat hasil pengukuran.',
+            'rute' => 'teknisi.ec.monitor',
+            'warna' => 'bg-secondary-700',
+            'ikon' => '<path d="M2 12h4l3-9 6 18 3-9h4" />',
+        ];
     @endphp
 
     <div class="py-12">
@@ -41,7 +49,7 @@
             {{-- Menu fitur khusus Teknisi --}}
             @if (auth()->user()->role === \App\Enums\Role::Teknisi)
                 <div class="grid gap-6 md:grid-cols-3">
-                    @foreach ($menus as $menu)
+                    @foreach (array_slice($menus, 0, 3) as $menu)
                         <div class="flex flex-col bg-white p-6 shadow-sm sm:rounded-lg">
                             <span class="flex h-11 w-11 items-center justify-center rounded-full text-white {{ $menu['warna'] }}">
                                 <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -58,6 +66,24 @@
                             </a>
                         </div>
                     @endforeach
+                </div>
+            @endif
+
+            @if (auth()->user()->role === \App\Enums\Role::TeknisiOperasional)
+                <div class="grid gap-6 md:grid-cols-3">
+                    <div class="flex flex-col bg-white p-6 shadow-sm sm:rounded-lg">
+                        <span class="flex h-11 w-11 items-center justify-center rounded-full text-white {{ $menuMonitoringEc['warna'] }}">
+                            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                {!! $menuMonitoringEc['ikon'] !!}
+                            </svg>
+                        </span>
+                        <h3 class="mt-4 font-bold text-neutral">{{ $menuMonitoringEc['judul'] }}</h3>
+                        <p class="mt-1 flex-1 text-sm text-neutral-500">{{ $menuMonitoringEc['deskripsi'] }}</p>
+                        <a href="{{ route($menuMonitoringEc['rute']) }}"
+                            class="mt-6 inline-flex items-center justify-center rounded-lg bg-primary-700 px-4 py-2.5 font-mono text-xs font-semibold uppercase tracking-widest text-white transition hover:bg-primary-800 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2">
+                            Buka
+                        </a>
+                    </div>
                 </div>
             @endif
         </div>

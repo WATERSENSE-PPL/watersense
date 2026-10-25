@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\SensorReadingController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -26,6 +27,12 @@ Route::middleware('auth')->group(function () {
         Route::view('/dashboard', 'teknisi.dashboard')->name('teknisi.dashboard');
     });
 
+    Route::middleware('role:teknisi_operasional')->prefix('teknisi')->name('teknisi.')->group(function () {
+        Route::get('/monitoring-ec', [SensorReadingController::class, 'monitor'])->name('ec.monitor');
+        Route::get('/monitoring-ec/latest', [SensorReadingController::class, 'latest'])->name('ec.latest');
+        Route::post('/monitoring-ec', [SensorReadingController::class, 'store'])->name('ec.store');
+    });
+
     // Fitur khusus Teknisi (WAT-2)
     Route::middleware('role:teknisi')->prefix('teknisi')->group(function () {
         Route::view('/sensor', 'teknisi.halaman', [
@@ -47,6 +54,7 @@ Route::middleware('auth')->group(function () {
     // Pengawas kawasan
     Route::middleware('role:pengawas_kawasan')->prefix('pengawas')->group(function () {
         Route::view('/dashboard', 'pengawas.dashboard')->name('pengawas.dashboard');
+        Route::get('/histori-data', [SensorReadingController::class, 'history'])->name('pengawas.histori-data');
     });
 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
