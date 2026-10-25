@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\DeviceController;
 use App\Http\Controllers\LabDataController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
@@ -33,6 +34,11 @@ Route::middleware('auth')->group(function () {
         Route::get('/monitoring-ec', [SensorReadingController::class, 'monitor'])->name('ec.monitor');
         Route::get('/monitoring-ec/latest', [SensorReadingController::class, 'latest'])->name('ec.latest');
         Route::post('/monitoring-ec', [SensorReadingController::class, 'store'])->name('ec.store');
+
+        // Registrasi perangkat sensor (WAT-4)
+        Route::get('/perangkat', [DeviceController::class, 'index'])->name('perangkat.index');
+        Route::get('/perangkat/daftar', [DeviceController::class, 'create'])->name('perangkat.create');
+        Route::post('/perangkat', [DeviceController::class, 'store'])->name('perangkat.store');
     });
 
     // Fitur khusus Teknisi (WAT-2)
