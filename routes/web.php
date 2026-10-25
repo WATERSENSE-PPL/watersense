@@ -3,6 +3,7 @@
 use App\Http\Controllers\LabDataController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\DashboardController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -20,7 +21,7 @@ Route::middleware('auth')->group(function () {
 
     // Pelaku usaha kuliner
     Route::middleware('role:pelaku_usaha')->prefix('usaha')->group(function () {
-        Route::view('/dashboard', 'usaha.dashboard')->name('usaha.dashboard');
+        Route::get('/dashboard', [DashboardController::class, 'usahaDashboard'])->name('usaha.dashboard');
     });
 
     // Dashboard bersama Teknisi dan Teknisi Operasional
