@@ -24,7 +24,10 @@ class RoleAccessTest extends TestCase
             '/teknisi/sensor' => [Role::Teknisi],
             '/teknisi/pengolahan' => [Role::Teknisi],
             '/teknisi/perawatan' => [Role::Teknisi],
+            '/teknisi/monitoring-ec' => [Role::TeknisiOperasional],
+            '/teknisi/monitoring-ec/latest' => [Role::TeknisiOperasional],
             '/pengawas/dashboard' => [Role::PengawasKawasan],
+            '/pengawas/histori-data' => [Role::PengawasKawasan],
         ];
     }
 
