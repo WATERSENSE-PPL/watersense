@@ -81,4 +81,20 @@ class AnomalyNotificationTest extends TestCase
         Notification::assertNotSentTo($teknisi, AnomalyAlarmNotification::class);
         Notification::assertNotSentTo($pengawas, AnomalyAlarmNotification::class);
     }
+
+    public function test_alarm_dan_peringatan_terkirim_persis_sekali(): void
+    {
+        Notification::fake();
+
+        $teknisi = User::factory()->create(['role' => Role::TeknisiOperasional]);
+        $owner = User::factory()->create(['role' => Role::PelakuUsaha]);
+        $business = Business::factory()->create(['owner_id' => $owner->id]);
+        $device = Device::factory()->create(['business_id' => $business->id]);
+        $sensor = SensorData::factory()->create(['device_id' => $device->id, 'ph' => 10.5]);
+
+        event(new SensorDataReceived($sensor));
+
+        Notification::assertSentToTimes($teknisi, AnomalyAlarmNotification::class, 1);
+        Notification::assertSentToTimes($owner, AnomalyWarningNotification::class, 1);
+    }
 }
