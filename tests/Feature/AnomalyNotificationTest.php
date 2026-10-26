@@ -3,15 +3,14 @@
 namespace Tests\Feature;
 
 use App\Enums\Role;
-use App\Events\AnomalyDetected;
 use App\Events\SensorDataReceived;
 use App\Models\Business;
 use App\Models\Device;
 use App\Models\SensorData;
 use App\Models\User;
+use App\Notifications\AnomalyAlarmNotification;
 use App\Notifications\AnomalyWarningNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
@@ -46,5 +45,40 @@ class AnomalyNotificationTest extends TestCase
         event(new SensorDataReceived($sensor));
 
         Notification::assertNotSentTo($otherOwner, AnomalyWarningNotification::class);
+    }
+
+    public function test_teknisi_operasional_menerima_notifikasi_alarm(): void
+    {
+        Notification::fake();
+
+        $teknisiA = User::factory()->create(['role' => Role::TeknisiOperasional]);
+        $teknisiB = User::factory()->create(['role' => Role::TeknisiOperasional]);
+        $owner = User::factory()->create(['role' => Role::PelakuUsaha]);
+        $business = Business::factory()->create(['owner_id' => $owner->id]);
+        $device = Device::factory()->create(['business_id' => $business->id]);
+        $sensor = SensorData::factory()->create(['device_id' => $device->id, 'ph' => 10.5]);
+
+        event(new SensorDataReceived($sensor));
+
+        Notification::assertSentTo($teknisiA, AnomalyAlarmNotification::class);
+        Notification::assertSentTo($teknisiB, AnomalyAlarmNotification::class);
+        Notification::assertSentTo($owner, AnomalyWarningNotification::class);
+    }
+
+    public function test_peran_lain_tidak_menerima_notifikasi_alarm(): void
+    {
+        Notification::fake();
+
+        $teknisi = User::factory()->create(['role' => Role::Teknisi]);
+        $pengawas = User::factory()->create(['role' => Role::PengawasKawasan]);
+        $owner = User::factory()->create(['role' => Role::PelakuUsaha]);
+        $business = Business::factory()->create(['owner_id' => $owner->id]);
+        $device = Device::factory()->create(['business_id' => $business->id]);
+        $sensor = SensorData::factory()->create(['device_id' => $device->id, 'ph' => 10.5]);
+
+        event(new SensorDataReceived($sensor));
+
+        Notification::assertNotSentTo($teknisi, AnomalyAlarmNotification::class);
+        Notification::assertNotSentTo($pengawas, AnomalyAlarmNotification::class);
     }
 }

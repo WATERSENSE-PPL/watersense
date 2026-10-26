@@ -45,6 +45,13 @@
                 'warna' => 'bg-primary-700',
                 'ikon' => '<rect x="4" y="4" width="16" height="16" rx="2" /><rect x="9" y="9" width="6" height="6" /><path d="M15 2v2M15 20v2M2 15h2M2 9h2M20 15h2M20 9h2M9 2v2M9 20v2" />',
             ],
+            [
+                'judul' => 'Insiden Anomali',
+                'deskripsi' => 'Lihat alarm anomali, tangani insiden, dan unggah bukti servis.',
+                'rute' => 'teknisi.insiden.index',
+                'warna' => 'bg-tertiary-700',
+                'ikon' => '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />',
+            ],
         ];
     @endphp
 
