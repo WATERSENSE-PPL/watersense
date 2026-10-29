@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\DeviceController;
+use App\Http\Controllers\IncidentController;
 use App\Http\Controllers\LabDataController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
@@ -39,6 +40,14 @@ Route::middleware('auth')->group(function () {
         Route::get('/perangkat', [DeviceController::class, 'index'])->name('perangkat.index');
         Route::get('/perangkat/daftar', [DeviceController::class, 'create'])->name('perangkat.create');
         Route::post('/perangkat', [DeviceController::class, 'store'])->name('perangkat.store');
+
+        // Workbench insiden anomali (WAT-6)
+        Route::get('/insiden', [IncidentController::class, 'index'])->name('insiden.index');
+        Route::get('/insiden/{incident}', [IncidentController::class, 'show'])->name('insiden.show');
+        Route::post('/insiden/{incident}/acknowledge', [IncidentController::class, 'acknowledge'])->name('insiden.acknowledge');
+        Route::post('/insiden/{incident}/start-progress', [IncidentController::class, 'startProgress'])->name('insiden.start-progress');
+        Route::post('/insiden/{incident}/resolve', [IncidentController::class, 'resolve'])->name('insiden.resolve');
+        Route::post('/insiden/{incident}/photos', [IncidentController::class, 'storePhoto'])->name('insiden.store-photo');
     });
 
     // Fitur khusus Teknisi (WAT-2)
