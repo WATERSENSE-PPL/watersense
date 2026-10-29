@@ -1,11 +1,12 @@
 <?php
 
+use App\Http\Controllers\DeviceController;
+use App\Http\Controllers\IncidentController;
+use App\Http\Controllers\LabDataController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
-<<<<<<< Updated upstream
-=======
 use App\Http\Controllers\SensorDataController;
 use App\Http\Controllers\SensorReadingController;
->>>>>>> Stashed changes
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -31,22 +32,29 @@ Route::middleware('auth')->group(function () {
         Route::view('/dashboard', 'teknisi.dashboard')->name('teknisi.dashboard');
     });
 
-<<<<<<< Updated upstream
-=======
     Route::middleware('role:teknisi_operasional')->prefix('teknisi')->name('teknisi.')->group(function () {
+        Route::get('/sensor-data/create', [SensorDataController::class, 'create'])->name('sensor-data.create');
+        Route::get('/pembacaan-sensor', [SensorDataController::class, 'create'])->name('pembacaan-sensor');
+        Route::post('/sensor-data', [SensorDataController::class, 'store'])->name('sensor-data.store');
+
         Route::get('/monitoring-ec', [SensorReadingController::class, 'monitor'])->name('ec.monitor');
         Route::get('/monitoring-ec/latest', [SensorReadingController::class, 'latest'])->name('ec.latest');
         Route::post('/monitoring-ec', [SensorReadingController::class, 'store'])->name('ec.store');
-        Route::get('/pembacaan-sensor', [SensorDataController::class, 'create'])->name('sensor-data.create');
-        Route::post('/pembacaan-sensor', [SensorDataController::class, 'store'])->name('sensor-data.store');
 
         // Registrasi perangkat sensor (WAT-4)
         Route::get('/perangkat', [DeviceController::class, 'index'])->name('perangkat.index');
         Route::get('/perangkat/daftar', [DeviceController::class, 'create'])->name('perangkat.create');
         Route::post('/perangkat', [DeviceController::class, 'store'])->name('perangkat.store');
+
+        // Workbench insiden anomali (WAT-6)
+        Route::get('/insiden', [IncidentController::class, 'index'])->name('insiden.index');
+        Route::get('/insiden/{incident}', [IncidentController::class, 'show'])->name('insiden.show');
+        Route::post('/insiden/{incident}/acknowledge', [IncidentController::class, 'acknowledge'])->name('insiden.acknowledge');
+        Route::post('/insiden/{incident}/start-progress', [IncidentController::class, 'startProgress'])->name('insiden.start-progress');
+        Route::post('/insiden/{incident}/resolve', [IncidentController::class, 'resolve'])->name('insiden.resolve');
+        Route::post('/insiden/{incident}/photos', [IncidentController::class, 'storePhoto'])->name('insiden.store-photo');
     });
 
->>>>>>> Stashed changes
     // Fitur khusus Teknisi (WAT-2)
     Route::middleware('role:teknisi')->prefix('teknisi')->group(function () {
         Route::view('/sensor', 'teknisi.halaman', [
@@ -68,8 +76,6 @@ Route::middleware('auth')->group(function () {
     // Pengawas kawasan
     Route::middleware('role:pengawas_kawasan')->prefix('pengawas')->group(function () {
         Route::view('/dashboard', 'pengawas.dashboard')->name('pengawas.dashboard');
-<<<<<<< Updated upstream
-=======
         Route::get('/histori-data', [SensorReadingController::class, 'history'])->name('pengawas.histori-data');
     });
 
@@ -83,7 +89,6 @@ Route::middleware('auth')->group(function () {
         Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
         Route::post('/notifications/{id}/read', [NotificationController::class, 'markAsRead'])->name('notifications.read');
         Route::post('/notifications/read-all', [NotificationController::class, 'markAllAsRead'])->name('notifications.read-all');
->>>>>>> Stashed changes
     });
 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');

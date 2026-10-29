@@ -29,24 +29,8 @@
                 'ikon' => '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />',
             ],
         ];
-<<<<<<< Updated upstream
-=======
 
         $menusOperasional = [
-            [
-                'judul' => 'Input Data Hasil Lab',
-                'deskripsi' => 'Catat hasil uji limbah kotor maupun limbah yang sudah diolah.',
-                'rute' => 'lab-data.index',
-                'warna' => 'bg-primary-700',
-                'ikon' => '<path d="M9 3h6M10 8h4M8 13h8M8 18h8M5 3h14v18H5z" />',
-            ],
-            [
-                'judul' => 'Catat Pembacaan Sensor',
-                'deskripsi' => 'Masukkan pembacaan kualitas air untuk menjalankan deteksi anomali.',
-                'rute' => 'teknisi.sensor-data.create',
-                'warna' => 'bg-tertiary-700',
-                'ikon' => '<polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />',
-            ],
             [
                 'judul' => 'Monitoring EC Real-time',
                 'deskripsi' => 'Pantau pembacaan EC terbaru dan catat hasil pengukuran.',
@@ -61,8 +45,14 @@
                 'warna' => 'bg-primary-700',
                 'ikon' => '<rect x="4" y="4" width="16" height="16" rx="2" /><rect x="9" y="9" width="6" height="6" /><path d="M15 2v2M15 20v2M2 15h2M2 9h2M20 15h2M20 9h2M9 2v2M9 20v2" />',
             ],
+            [
+                'judul' => 'Insiden Anomali',
+                'deskripsi' => 'Lihat alarm anomali, tangani insiden, dan unggah bukti servis.',
+                'rute' => 'teknisi.insiden.index',
+                'warna' => 'bg-tertiary-700',
+                'ikon' => '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />',
+            ],
         ];
->>>>>>> Stashed changes
     @endphp
 
     <div class="py-12">
@@ -75,7 +65,7 @@
             {{-- Menu fitur khusus Teknisi --}}
             @if (auth()->user()->role === \App\Enums\Role::Teknisi)
                 <div class="grid gap-6 md:grid-cols-3">
-                    @foreach ($menus as $menu)
+                    @foreach (array_slice($menus, 0, 3) as $menu)
                         <div class="flex flex-col bg-white p-6 shadow-sm sm:rounded-lg">
                             <span class="flex h-11 w-11 items-center justify-center rounded-full text-white {{ $menu['warna'] }}">
                                 <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -86,6 +76,26 @@
                             <h3 class="mt-4 font-bold text-neutral">{{ $menu['judul'] }}</h3>
                             <p class="mt-1 flex-1 text-sm text-neutral-500">{{ $menu['deskripsi'] }}</p>
 
+                            <a href="{{ route($menu['rute']) }}"
+                                class="mt-6 inline-flex items-center justify-center rounded-lg bg-primary-700 px-4 py-2.5 font-mono text-xs font-semibold uppercase tracking-widest text-white transition hover:bg-primary-800 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2">
+                                Buka
+                            </a>
+                        </div>
+                    @endforeach
+                </div>
+            @endif
+
+            @if (auth()->user()->role === \App\Enums\Role::TeknisiOperasional)
+                <div class="grid gap-6 md:grid-cols-3">
+                    @foreach ($menusOperasional as $menu)
+                        <div class="flex flex-col bg-white p-6 shadow-sm sm:rounded-lg">
+                            <span class="flex h-11 w-11 items-center justify-center rounded-full text-white {{ $menu['warna'] }}">
+                                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    {!! $menu['ikon'] !!}
+                                </svg>
+                            </span>
+                            <h3 class="mt-4 font-bold text-neutral">{{ $menu['judul'] }}</h3>
+                            <p class="mt-1 flex-1 text-sm text-neutral-500">{{ $menu['deskripsi'] }}</p>
                             <a href="{{ route($menu['rute']) }}"
                                 class="mt-6 inline-flex items-center justify-center rounded-lg bg-primary-700 px-4 py-2.5 font-mono text-xs font-semibold uppercase tracking-widest text-white transition hover:bg-primary-800 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2">
                                 Buka

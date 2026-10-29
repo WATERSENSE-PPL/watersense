@@ -1,0 +1,146 @@
+<x-app-layout>
+    <x-slot name="header">
+        <h2 class="font-semibold text-xl text-neutral leading-tight">
+            Daftarkan Perangkat Sensor
+        </h2>
+    </x-slot>
+
+    @php
+        // Field yang dicek untuk ringkasan error, sesuai urutan form.
+        $labelField = [
+            'device_code' => 'Kode perangkat',
+            'name' => 'Nama perangkat',
+            'installation_point' => 'Titik pemasangan',
+            'installed_at' => 'Tanggal pemasangan',
+        ];
+        $fieldError = array_intersect_key($labelField, $errors->getMessages());
+
+        $describedBy = fn (string $field) => trim("{$field}-hint ".($errors->has($field) ? "{$field}-error" : ''));
+    @endphp
+
+    <div class="py-12">
+        <div class="max-w-3xl mx-auto space-y-6 sm:px-6 lg:px-8">
+            <a href="{{ route('teknisi.perangkat.index') }}"
+                class="inline-flex items-center gap-1.5 rounded font-mono text-xs font-semibold uppercase tracking-widest text-neutral-600 hover:text-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2">
+                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="m15 18-6-6 6-6" />
+                </svg>
+                Daftar perangkat
+            </a>
+
+            @if (! $businessAvailable || $errors->has('business'))
+                <div class="flex gap-3 rounded-lg bg-red-50 p-4 text-sm text-red-700 ring-1 ring-red-200" role="alert">
+                    <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="10" />
+                        <path d="M12 8v4M12 16h.01" />
+                    </svg>
+                    <p>
+                        <span class="font-semibold">Data usaha belum tersedia. Hubungi admin.</span>
+                        Perangkat baru bisa didaftarkan setelah data usaha dibuat.
+                    </p>
+                </div>
+            @endif
+
+            @if ($fieldError)
+                <div x-data x-init="$el.focus()" tabindex="-1" role="alert" aria-labelledby="ringkasan-error-judul"
+                    class="rounded-lg bg-red-50 p-4 text-sm text-red-700 ring-1 ring-red-200 focus:outline-none focus:ring-2 focus:ring-red-500">
+                    <p id="ringkasan-error-judul" class="font-semibold">Periksa kembali {{ count($fieldError) }} isian berikut:</p>
+                    <ul class="mt-2 list-disc space-y-1 pl-5">
+                        @foreach ($fieldError as $field => $label)
+                            <li>
+                                <a href="#{{ $field }}" class="underline hover:text-red-900">{{ $label }}</a>:
+                                {{ $errors->first($field) }}
+                            </li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
+
+            <section class="rounded-lg bg-white p-6 shadow-sm sm:rounded-lg">
+                <h3 class="font-semibold text-lg text-neutral">Data perangkat</h3>
+                <p class="mt-1 text-sm text-neutral-600">Semua isian wajib diisi.</p>
+
+                <form method="POST" action="{{ route('teknisi.perangkat.store') }}"
+                    x-data="{ menyimpan: false }" @submit="menyimpan = true" class="mt-6">
+                    @csrf
+
+                    <fieldset @disabled(! $businessAvailable) class="grid gap-6 md:grid-cols-2">
+                        <legend class="sr-only">Data perangkat sensor</legend>
+
+                        <div>
+                            <x-input-label for="device_code" value="Kode perangkat" />
+                            <x-text-input id="device_code" name="device_code" type="text" class="mt-1 block w-full font-mono uppercase placeholder:font-sans placeholder:normal-case disabled:cursor-not-allowed disabled:bg-neutral-100 aria-[invalid=true]:border-red-500"
+                                :value="old('device_code')" required maxlength="50" autocomplete="off" spellcheck="false"
+                                placeholder="Contoh: EC-OUT-01"
+                                :aria-invalid="$errors->has('device_code') ? 'true' : 'false'"
+                                :aria-describedby="$describedBy('device_code')" />
+                            <p id="device_code-hint" class="mt-1 text-xs text-neutral-500">Kode unik yang tertera pada perangkat, tanpa spasi.</p>
+                            <x-input-error id="device_code-error" :messages="$errors->get('device_code')" class="mt-1" />
+                        </div>
+
+                        <div>
+                            <x-input-label for="name" value="Nama perangkat" />
+                            <x-text-input id="name" name="name" type="text" class="mt-1 block w-full disabled:cursor-not-allowed disabled:bg-neutral-100 aria-[invalid=true]:border-red-500"
+                                :value="old('name')" required maxlength="100"
+                                placeholder="Contoh: Sensor kualitas air outlet"
+                                :aria-invalid="$errors->has('name') ? 'true' : 'false'"
+                                :aria-describedby="$describedBy('name')" />
+                            <p id="name-hint" class="mt-1 text-xs text-neutral-500">Nama yang mudah dikenali di lapangan.</p>
+                            <x-input-error id="name-error" :messages="$errors->get('name')" class="mt-1" />
+                        </div>
+
+                        <div>
+                            <x-input-label for="installation_point" value="Titik pemasangan" />
+                            <select id="installation_point" name="installation_point" required
+                                aria-invalid="{{ $errors->has('installation_point') ? 'true' : 'false' }}"
+                                aria-describedby="{{ $describedBy('installation_point') }}"
+                                class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 disabled:cursor-not-allowed disabled:bg-neutral-100 aria-[invalid=true]:border-red-500">
+                                <option value="" disabled @selected(! old('installation_point'))>Pilih titik pemasangan</option>
+                                @foreach ($installationPoints as $point)
+                                    <option value="{{ $point->value }}" @selected(old('installation_point') === $point->value)>
+                                        {{ $point->label() }}
+                                    </option>
+                                @endforeach
+                            </select>
+                            <p id="installation_point-hint" class="mt-1 text-xs text-neutral-500">Lokasi perangkat di alur IPAL, dari Inlet sampai Outlet.</p>
+                            <x-input-error id="installation_point-error" :messages="$errors->get('installation_point')" class="mt-1" />
+                        </div>
+
+                        <div>
+                            <x-input-label for="installed_at" value="Tanggal pemasangan" />
+                            <x-text-input id="installed_at" name="installed_at" type="date" class="mt-1 block w-full disabled:cursor-not-allowed disabled:bg-neutral-100 aria-[invalid=true]:border-red-500"
+                                :value="old('installed_at', now()->toDateString())" :max="now()->toDateString()" required
+                                :aria-invalid="$errors->has('installed_at') ? 'true' : 'false'"
+                                :aria-describedby="$describedBy('installed_at')" />
+                            <p id="installed_at-hint" class="mt-1 text-xs text-neutral-500">Tidak boleh setelah hari ini.</p>
+                            <x-input-error id="installed_at-error" :messages="$errors->get('installed_at')" class="mt-1" />
+                        </div>
+
+                        <div class="flex gap-3 rounded-lg bg-secondary-50 p-4 text-sm text-secondary-800 md:col-span-2">
+                            <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <circle cx="12" cy="12" r="10" />
+                                <path d="M12 16v-4M12 8h.01" />
+                            </svg>
+                            <p>Perangkat baru berstatus <span class="font-semibold">Offline</span> sampai perangkat mengirim data pertamanya ke sistem.</p>
+                        </div>
+
+                        <div class="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-end md:col-span-2">
+                            <a href="{{ route('teknisi.perangkat.index') }}"
+                                class="inline-flex items-center justify-center rounded-lg border border-neutral-300 px-4 py-2.5 font-mono text-xs font-semibold uppercase tracking-widest text-neutral transition hover:bg-neutral-100 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2">
+                                Batal
+                            </a>
+                            <button type="submit" :disabled="menyimpan"
+                                class="inline-flex items-center justify-center gap-2 rounded-lg bg-primary-700 px-4 py-2.5 font-mono text-xs font-semibold uppercase tracking-widest text-white transition hover:bg-primary-800 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60">
+                                <svg x-show="menyimpan" style="display: none" class="h-4 w-4 animate-spin motion-reduce:animate-none" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                    <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" class="opacity-25" />
+                                    <path d="M22 12a10 10 0 0 0-10-10" stroke="currentColor" stroke-width="3" stroke-linecap="round" />
+                                </svg>
+                                <span x-text="menyimpan ? 'Menyimpan…' : 'Simpan Perangkat'">Simpan Perangkat</span>
+                            </button>
+                        </div>
+                    </fieldset>
+                </form>
+            </section>
+        </div>
+    </div>
+</x-app-layout>

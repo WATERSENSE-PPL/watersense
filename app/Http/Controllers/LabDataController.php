@@ -31,7 +31,7 @@ class LabDataController extends Controller
 
         return view('lab-data.index', [
             'labData' => $query->latest()->paginate(15),
-            'businesses' => Business::query()->orderBy('name')->get(['id', 'name']),
+            'businesses' => Business::query()->orderBy('name')->get(),
         ]);
     }
 
