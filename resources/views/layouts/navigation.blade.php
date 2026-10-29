@@ -15,6 +15,16 @@
                     <x-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">
                         {{ __('Dashboard') }}
                     </x-nav-link>
+                    @if (Auth::user()->role === \App\Enums\Role::PelakuUsaha)
+                        <x-nav-link :href="route('notifications.index')" :active="request()->routeIs('notifications.*')">
+                            <span class="inline-flex items-center gap-2">
+                                Notifikasi
+                                @if (Auth::user()->unreadNotifications()->count() > 0)
+                                    <span class="rounded-full bg-primary-100 px-2 py-0.5 text-xs font-semibold text-primary-800">{{ Auth::user()->unreadNotifications()->count() }}</span>
+                                @endif
+                            </span>
+                        </x-nav-link>
+                    @endif
                 </div>
             </div>
 
@@ -70,6 +80,14 @@
             <x-responsive-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">
                 {{ __('Dashboard') }}
             </x-responsive-nav-link>
+            @if (Auth::user()->role === \App\Enums\Role::PelakuUsaha)
+                <x-responsive-nav-link :href="route('notifications.index')" :active="request()->routeIs('notifications.*')">
+                    Notifikasi
+                    @if (Auth::user()->unreadNotifications()->count() > 0)
+                        <span class="ms-2 rounded-full bg-primary-100 px-2 py-0.5 text-xs font-semibold text-primary-800">{{ Auth::user()->unreadNotifications()->count() }}</span>
+                    @endif
+                </x-responsive-nav-link>
+            @endif
         </div>
 
         <!-- Responsive Settings Options -->

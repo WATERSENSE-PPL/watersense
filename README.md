@@ -21,6 +21,30 @@ Laravel is a web application framework with expressive, elegant syntax. We belie
 
 Laravel is accessible, powerful, and provides tools required for large, robust applications.
 
+## Demo WAT-12 dan WAT-14
+
+Jalankan migrasi dan data demo tanpa menghapus database:
+
+```bash
+php artisan migrate --seed
+```
+
+Jalankan aplikasi dan worker antrean pada dua terminal terpisah:
+
+```bash
+php artisan serve
+```
+
+```bash
+php artisan queue:work
+```
+
+- Login sebagai `teknisiops@watersense.test` dengan password `password`, lalu buka dashboard Teknisi Operasional. **Input Data Hasil Lab** membuka form untuk limbah kotor dan limbah yang sudah diolah (WAT-12).
+- Untuk menguji alur notifikasi, buka **Catat Pembacaan Sensor**, pilih perangkat demo `WS-DEMO-01`, lalu masukkan pH `10.5` dan simpan. Worker memproses deteksi anomaly dan notifikasi.
+- Login sebagai `usaha@watersense.test` dengan password `password`, lalu buka **Notifikasi** dari navigasi atau `http://127.0.0.1:8000/notifications` untuk melihat peringatan (WAT-14).
+
+Jangan gunakan `php artisan migrate:fresh` pada database yang berisi data yang ingin dipertahankan.
+
 ## Learning Laravel
 
 Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.

@@ -24,6 +24,16 @@ class RoleAccessTest extends TestCase
             '/teknisi/sensor' => [Role::Teknisi],
             '/teknisi/pengolahan' => [Role::Teknisi],
             '/teknisi/perawatan' => [Role::Teknisi],
+<<<<<<< Updated upstream
+=======
+            '/teknisi/monitoring-ec' => [Role::TeknisiOperasional],
+            '/teknisi/monitoring-ec/latest' => [Role::TeknisiOperasional],
+            '/teknisi/perangkat' => [Role::TeknisiOperasional],
+            '/teknisi/perangkat/daftar' => [Role::TeknisiOperasional],
+            '/teknisi/pembacaan-sensor' => [Role::TeknisiOperasional],
+            '/lab-data' => [Role::Teknisi, Role::TeknisiOperasional],
+            '/lab-data/create' => [Role::Teknisi, Role::TeknisiOperasional],
+>>>>>>> Stashed changes
             '/pengawas/dashboard' => [Role::PengawasKawasan],
         ];
     }

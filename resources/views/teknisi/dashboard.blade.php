@@ -29,6 +29,40 @@
                 'ikon' => '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />',
             ],
         ];
+<<<<<<< Updated upstream
+=======
+
+        $menusOperasional = [
+            [
+                'judul' => 'Input Data Hasil Lab',
+                'deskripsi' => 'Catat hasil uji limbah kotor maupun limbah yang sudah diolah.',
+                'rute' => 'lab-data.index',
+                'warna' => 'bg-primary-700',
+                'ikon' => '<path d="M9 3h6M10 8h4M8 13h8M8 18h8M5 3h14v18H5z" />',
+            ],
+            [
+                'judul' => 'Catat Pembacaan Sensor',
+                'deskripsi' => 'Masukkan pembacaan kualitas air untuk menjalankan deteksi anomali.',
+                'rute' => 'teknisi.sensor-data.create',
+                'warna' => 'bg-tertiary-700',
+                'ikon' => '<polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />',
+            ],
+            [
+                'judul' => 'Monitoring EC Real-time',
+                'deskripsi' => 'Pantau pembacaan EC terbaru dan catat hasil pengukuran.',
+                'rute' => 'teknisi.ec.monitor',
+                'warna' => 'bg-secondary-700',
+                'ikon' => '<path d="M2 12h4l3-9 6 18 3-9h4" />',
+            ],
+            [
+                'judul' => 'Perangkat Sensor',
+                'deskripsi' => 'Daftarkan perangkat sensor baru dan lihat perangkat yang sudah terpasang.',
+                'rute' => 'teknisi.perangkat.index',
+                'warna' => 'bg-primary-700',
+                'ikon' => '<rect x="4" y="4" width="16" height="16" rx="2" /><rect x="9" y="9" width="6" height="6" /><path d="M15 2v2M15 20v2M2 15h2M2 9h2M20 15h2M20 9h2M9 2v2M9 20v2" />',
+            ],
+        ];
+>>>>>>> Stashed changes
     @endphp
 
     <div class="py-12">
