@@ -9,7 +9,7 @@ class StoreLabDataRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->role === Role::Teknisi;
+        return $this->user()?->role === Role::TeknisiOperasional;
     }
 
     public function rules(): array

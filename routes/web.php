@@ -26,8 +26,8 @@ Route::middleware('auth')->group(function () {
         Route::view('/dashboard', 'usaha.dashboard')->name('usaha.dashboard');
     });
 
-    // Dashboard bersama Teknisi dan Teknisi Operasional
-    Route::middleware('role:teknisi,teknisi_operasional')->prefix('teknisi')->group(function () {
+    // Dashboard Teknisi
+    Route::middleware('role:teknisi_operasional')->prefix('teknisi')->group(function () {
         Route::view('/dashboard', 'teknisi.dashboard')->name('teknisi.dashboard');
     });
 
@@ -50,8 +50,8 @@ Route::middleware('auth')->group(function () {
         Route::post('/insiden/{incident}/photos', [IncidentController::class, 'storePhoto'])->name('insiden.store-photo');
     });
 
-    // Fitur khusus Teknisi (WAT-2)
-    Route::middleware('role:teknisi')->prefix('teknisi')->group(function () {
+    // Fitur Teknisi (WAT-2)
+    Route::middleware('role:teknisi_operasional')->prefix('teknisi')->group(function () {
         Route::view('/sensor', 'teknisi.halaman', [
             'judul' => 'Pemantauan Kinerja Sensor',
             'deskripsi' => 'Pantau kinerja dan kondisi sensor di lapangan.',
@@ -74,7 +74,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/histori-data', [SensorReadingController::class, 'history'])->name('pengawas.histori-data');
     });
 
-    Route::middleware('role:teknisi')->group(function () {
+    Route::middleware('role:teknisi_operasional')->group(function () {
         Route::get('/lab-data', [LabDataController::class, 'index'])->name('lab-data.index');
         Route::get('/lab-data/create', [LabDataController::class, 'create'])->name('lab-data.create');
         Route::post('/lab-data', [LabDataController::class, 'store'])->name('lab-data.store');

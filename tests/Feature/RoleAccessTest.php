@@ -20,10 +20,10 @@ class RoleAccessTest extends TestCase
     {
         return [
             '/usaha/dashboard' => [Role::PelakuUsaha],
-            '/teknisi/dashboard' => [Role::Teknisi, Role::TeknisiOperasional],
-            '/teknisi/sensor' => [Role::Teknisi],
-            '/teknisi/pengolahan' => [Role::Teknisi],
-            '/teknisi/perawatan' => [Role::Teknisi],
+            '/teknisi/dashboard' => [Role::TeknisiOperasional],
+            '/teknisi/sensor' => [Role::TeknisiOperasional],
+            '/teknisi/pengolahan' => [Role::TeknisiOperasional],
+            '/teknisi/perawatan' => [Role::TeknisiOperasional],
             '/teknisi/monitoring-ec' => [Role::TeknisiOperasional],
             '/teknisi/monitoring-ec/latest' => [Role::TeknisiOperasional],
             '/teknisi/perangkat' => [Role::TeknisiOperasional],
@@ -71,7 +71,6 @@ class RoleAccessTest extends TestCase
     {
         return [
             'pelaku_usaha' => [Role::PelakuUsaha, '/usaha/dashboard'],
-            'teknisi' => [Role::Teknisi, '/teknisi/dashboard'],
             'teknisi_operasional' => [Role::TeknisiOperasional, '/teknisi/dashboard'],
             'pengawas_kawasan' => [Role::PengawasKawasan, '/pengawas/dashboard'],
         ];
