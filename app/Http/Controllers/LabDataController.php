@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Events\LabDataRecorded;
 use App\Http\Requests\StoreLabDataRequest;
+use App\Models\Business;
 use App\Models\LabData;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -30,12 +31,15 @@ class LabDataController extends Controller
 
         return view('lab-data.index', [
             'labData' => $query->latest()->paginate(15),
+            'businesses' => Business::query()->orderBy('name')->get(),
         ]);
     }
 
     public function create(): View
     {
-        return view('lab-data.create');
+        return view('lab-data.create', [
+            'businesses' => Business::query()->with('devices')->orderBy('name')->get(),
+        ]);
     }
 
     public function store(StoreLabDataRequest $request): RedirectResponse

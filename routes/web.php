@@ -5,6 +5,7 @@ use App\Http\Controllers\IncidentController;
 use App\Http\Controllers\LabDataController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\SensorDataController;
 use App\Http\Controllers\SensorReadingController;
 use Illuminate\Support\Facades\Route;
 
@@ -32,6 +33,10 @@ Route::middleware('auth')->group(function () {
     });
 
     Route::middleware('role:teknisi_operasional')->prefix('teknisi')->name('teknisi.')->group(function () {
+        Route::get('/sensor-data/create', [SensorDataController::class, 'create'])->name('sensor-data.create');
+        Route::get('/pembacaan-sensor', [SensorDataController::class, 'create'])->name('pembacaan-sensor');
+        Route::post('/sensor-data', [SensorDataController::class, 'store'])->name('sensor-data.store');
+
         Route::get('/monitoring-ec', [SensorReadingController::class, 'monitor'])->name('ec.monitor');
         Route::get('/monitoring-ec/latest', [SensorReadingController::class, 'latest'])->name('ec.latest');
         Route::post('/monitoring-ec', [SensorReadingController::class, 'store'])->name('ec.store');
