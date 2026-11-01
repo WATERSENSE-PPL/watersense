@@ -2,92 +2,122 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\LabData;
+use App\Models\SensorData;
 use Illuminate\Http\Request;
+use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
-    public function usahaDashboard()
+    public function usahaDashboard(Request $request): View
     {
-        // ------------------------------------------------------------------
-        // DATA DUMMY SESUAI STRUKTUR TIKET JIRA & TAHAPAN EC
-        // ------------------------------------------------------------------
+        $businesses = $request->user()->businesses()->with('devices')->get();
+        $businessIds = $businesses->pluck('id')->all();
+        $devices = $businesses->flatMap(fn ($business) => $business->devices)->values();
+        $deviceIds = $devices->pluck('id')->all();
 
-        // Nilai awal air limbah sebelum masuk reaktor EC
-        $dasar = [
-            ['nama' => 'COD',            'satuan' => 'mg/L', 'nilai' => 900, 'tipe' => 'polutan'],
-            ['nama' => 'BOD',            'satuan' => 'mg/L', 'nilai' => 480, 'tipe' => 'polutan'],
-            ['nama' => 'TSS',            'satuan' => 'mg/L', 'nilai' => 420, 'tipe' => 'polutan'],
-            ['nama' => 'Minyak & Lemak', 'satuan' => 'mg/L', 'nilai' => 60,  'tipe' => 'polutan'],
-            ['nama' => 'Kekeruhan',      'satuan' => 'NTU',  'nilai' => 180, 'tipe' => 'polutan'],
-            ['nama' => 'pH',             'satuan' => '',     'nilai' => 6.2, 'tipe' => 'netral'],
-        ];
+        $latestSensorData = collect();
 
-        // Sisa polutan setelah tiap tahap (1 = 100% masih ada)
-        $sisa = [1, 0.85, 0.70, 0.50, 0.30];
+        if ($deviceIds !== []) {
+            $latestSensorTimestamps = SensorData::query()
+                ->whereIn('device_id', $deviceIds)
+                ->selectRaw('device_id, MAX(recorded_at) as recorded_at')
+                ->groupBy('device_id');
 
-        // Selisih hasil lab terhadap sensor
-        $selisihLab = [0.02, -0.03, 0.04, 0.12, -0.01, 0.01];
-
-        $tahap = [
-            [
-                'slug' => 'pembentukan-koagulan', 'tiket' => 'WAT-10',
-                'nama' => 'Pembentukan Koagulan',
-                'deskripsi' => 'Anoda terlarut dan menghasilkan ion logam (koagulan) secara elektrolitis.',
-                'story' => 'Sebagai pelaku usaha kuliner, saya dapat melihat data awal dan akhir serta perbandingan pengukuran kualitas air limbah pada tahap pembentukan koagulan secara elektrolitis.',
-            ],
-            [
-                'slug' => 'destabilisasi', 'tiket' => 'WAT-11',
-                'nama' => 'Destabilisasi Kontaminan',
-                'deskripsi' => 'Muatan partikel pencemar dinetralkan sehingga tidak lagi saling tolak.',
-                'story' => 'Sebagai pelaku usaha kuliner, saya dapat melihat data awal dan akhir serta perbandingan pengukuran kualitas air limbah pada tahap Destabilisasi Kontaminan.',
-            ],
-            [
-                'slug' => 'agregasi-flok', 'tiket' => 'WAT-12',
-                'nama' => 'Agregasi & Flok',
-                'deskripsi' => 'Partikel yang sudah netral menggumpal menjadi flok yang lebih besar.',
-                'story' => 'Sebagai pelaku usaha kuliner, saya dapat melihat data awal dan akhir serta perbandingan pengukuran kualitas air limbah pada tahap Agregasi dan Pembentukan Flok.',
-            ],
-            [
-                'slug' => 'pemisahan', 'tiket' => 'WAT-13',
-                'nama' => 'Pemisahan',
-                'deskripsi' => 'Flok dipisahkan dari air dengan cara mengendap atau mengapung.',
-                'story' => 'Sebagai pelaku usaha kuliner, saya dapat melihat data awal dan akhir serta perbandingan pengukuran kualitas air limbah pada tahap Pemisahan.',
-            ],
-        ];
-
-        $stages = [];
-        foreach ($tahap as $i => $t) {
-            $parameter = [];
-            foreach ($dasar as $k => $d) {
-                if ($d['tipe'] === 'polutan') {
-                    $awal  = round($d['nilai'] * $sisa[$i], 2);
-                    $akhir = round($d['nilai'] * $sisa[$i + 1], 2);
-                } else { // pH naik perlahan
-                    $awal  = round($d['nilai'] + $i * 0.25, 2);
-                    $akhir = round($awal + 0.25, 2);
-                }
-
-                $parameter[] = [
-                    'nama'   => $d['nama'],
-                    'satuan' => $d['satuan'],
-                    'tipe'   => $d['tipe'],
-                    'awal'   => $awal,
-                    'akhir'  => $akhir,
-                    'lab'    => round($akhir * (1 + $selisihLab[$k]), 2),
-                ];
-            }
-
-            $stages[] = [
-                'slug'      => $t['slug'],
-                'tiket'     => $t['tiket'],
-                'tahap'     => $t['nama'],
-                'deskripsi' => $t['deskripsi'],
-                'story'     => $t['story'],
-                'parameter' => $parameter,
-            ];
+            $latestSensorData = SensorData::query()
+                ->joinSub($latestSensorTimestamps, 'latest_sensor', function ($join) {
+                    $join->on('sensor_data.device_id', '=', 'latest_sensor.device_id')
+                        ->on('sensor_data.recorded_at', '=', 'latest_sensor.recorded_at');
+                })
+                ->select('sensor_data.*')
+                ->get()
+                ->keyBy('device_id');
         }
 
-        // Disesuaikan agar memanggil view folder usaha dengan variabel $stages
-        return view('usaha.dashboard', compact('stages'));
+        $latestLabData = collect();
+        $labSampleCount = 0;
+
+        if ($businessIds !== []) {
+            $businessLabData = LabData::query()->whereIn('business_id', $businessIds);
+            $labSampleCount = (clone $businessLabData)->count();
+
+            $latestLabSamples = (clone $businessLabData)
+                ->selectRaw('business_id, process_stage, waste_type, MAX(sampled_at) as sampled_at')
+                ->groupBy('business_id', 'process_stage', 'waste_type');
+
+            $latestLabData = LabData::query()
+                ->joinSub($latestLabSamples, 'latest_lab', function ($join) {
+                    $join->on('lab_data.business_id', '=', 'latest_lab.business_id')
+                        ->on('lab_data.process_stage', '=', 'latest_lab.process_stage')
+                        ->on('lab_data.waste_type', '=', 'latest_lab.waste_type')
+                        ->on('lab_data.sampled_at', '=', 'latest_lab.sampled_at');
+                })
+                ->with('business')
+                ->select('lab_data.*')
+                ->orderByDesc('lab_data.sampled_at')
+                ->orderByDesc('lab_data.id')
+                ->get();
+        }
+
+        $stageDefinitions = [
+            [
+                'slug' => 'pembentukan',
+                'nama' => 'Pembentukan koagulan',
+                'deskripsi' => 'Anoda terlarut menghasilkan ion koagulan melalui proses elektrolisis.',
+            ],
+            [
+                'slug' => 'destabilisasi',
+                'nama' => 'Destabilisasi kontaminan',
+                'deskripsi' => 'Muatan partikel pencemar dinetralkan agar dapat bergabung.',
+            ],
+            [
+                'slug' => 'agregasi',
+                'nama' => 'Agregasi dan pembentukan flok',
+                'deskripsi' => 'Partikel yang telah netral berkumpul membentuk flok.',
+            ],
+            [
+                'slug' => 'pemisahan',
+                'nama' => 'Pemisahan',
+                'deskripsi' => 'Flok dipisahkan dari air melalui pengendapan atau pengapungan.',
+            ],
+        ];
+
+        $stages = collect($stageDefinitions)->map(function (array $stage) use ($latestLabData) {
+            $stage['samples'] = $latestLabData
+                ->where('process_stage', $stage['slug'])
+                ->groupBy('business_id')
+                ->map(function ($samples) {
+                    $first = $samples->first();
+
+                    return [
+                        'business' => $first->business?->name,
+                        'raw' => $samples->firstWhere('waste_type', 'raw'),
+                        'treated' => $samples->firstWhere('waste_type', 'treated'),
+                    ];
+                })
+                ->values();
+
+            return $stage;
+        });
+
+        $latestSensorAt = $latestSensorData
+            ->pluck('recorded_at')
+            ->filter()
+            ->max();
+        $latestLabAt = $latestLabData->pluck('sampled_at')->filter()->max();
+
+        return view('usaha.dashboard', [
+            'businesses' => $businesses,
+            'devices' => $devices,
+            'latestSensorData' => $latestSensorData,
+            'stages' => $stages,
+            'summary' => [
+                'device_count' => $devices->count(),
+                'online_device_count' => $devices->where('status', 'online')->count(),
+                'lab_sample_count' => $labSampleCount,
+                'latest_sensor_at' => $latestSensorAt,
+                'latest_lab_at' => $latestLabAt,
+            ],
+        ]);
     }
 }
