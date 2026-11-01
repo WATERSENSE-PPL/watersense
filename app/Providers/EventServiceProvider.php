@@ -6,6 +6,7 @@ use App\Events\AnomalyDetected;
 use App\Events\SensorDataReceived;
 use App\Listeners\DetectAnomalyListener;
 use App\Listeners\NotifyBusinessOwnerListener;
+use App\Listeners\NotifyTechnicianListener;
 use Illuminate\Foundation\Support\Providers\EventServiceProvider as ServiceProvider;
 
 class EventServiceProvider extends ServiceProvider
@@ -16,6 +17,7 @@ class EventServiceProvider extends ServiceProvider
         ],
         AnomalyDetected::class => [
             NotifyBusinessOwnerListener::class,
+            NotifyTechnicianListener::class,
         ],
     ];
 }

@@ -5,7 +5,6 @@ namespace Tests\Feature;
 use App\Enums\Role;
 use App\Models\Business;
 use App\Models\Device;
-use App\Models\LabData;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -30,6 +29,21 @@ class LabDataTest extends TestCase
             'cod' => 320,
             'tss' => 55,
             'oil_grease' => 18,
+        ]);
+
+        $response->assertRedirect('/lab-data');
+        $this->assertDatabaseHas('lab_data', ['business_id' => $business->id, 'input_by' => $user->id]);
+    }
+
+    public function test_teknisi_operasional_bisa_menyimpan_data_lab_valid(): void
+    {
+        $user = User::factory()->create(['role' => Role::TeknisiOperasional]);
+        $business = Business::factory()->create(['owner_id' => $user->id]);
+
+        $response = $this->actingAs($user)->post('/lab-data', [
+            'business_id' => $business->id,
+            'waste_type' => 'raw',
+            'sampled_at' => now()->toDateString(),
         ]);
 
         $response->assertRedirect('/lab-data');

@@ -21,6 +21,6 @@ class LabDataPolicy
 
     public function create(User $user): bool
     {
-        return $user->role === Role::Teknisi;
+        return in_array($user->role, [Role::Teknisi, Role::TeknisiOperasional], true);
     }
 }

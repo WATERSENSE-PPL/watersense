@@ -19,7 +19,7 @@ class AnomalyDetectionServiceTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->service = new AnomalyDetectionService();
+        $this->service = new AnomalyDetectionService;
     }
 
     public function test_nilai_normal_tidak_menghasilkan_incident(): void
