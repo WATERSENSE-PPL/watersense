@@ -15,7 +15,7 @@ class LabDataTest extends TestCase
 
     public function test_teknisi_bisa_menyimpan_data_lab_valid(): void
     {
-        $user = User::factory()->create(['role' => Role::TeknisiOperasional]);
+        $user = User::factory()->create(['role' => Role::Teknisi]);
         $business = Business::factory()->create(['owner_id' => $user->id]);
 
         $response = $this->actingAs($user)->post('/lab-data', [
@@ -74,7 +74,7 @@ class LabDataTest extends TestCase
 
     public function test_validasi_gagal_untuk_input_lab_invalid(): void
     {
-        $user = User::factory()->create(['role' => Role::TeknisiOperasional]);
+        $user = User::factory()->create(['role' => Role::Teknisi]);
         $business = Business::factory()->create(['owner_id' => $user->id]);
 
         $this->actingAs($user)->post('/lab-data', [

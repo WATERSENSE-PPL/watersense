@@ -14,7 +14,8 @@ class DatabaseSeeder extends Seeder
     {
         $akun = [
             ['Pelaku Usaha Demo', 'usaha@watersense.test', Role::PelakuUsaha],
-            ['Teknisi Demo', 'teknisi@watersense.test', Role::TeknisiOperasional],
+            ['Teknisi Demo', 'teknisi@watersense.test', Role::Teknisi],
+            ['Teknisi Operasional Demo', 'teknisiops@watersense.test', Role::TeknisiOperasional],
             ['Pengawas Demo', 'pengawas@watersense.test', Role::PengawasKawasan],
         ];
 
