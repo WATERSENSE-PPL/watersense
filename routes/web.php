@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DeviceController;
 use App\Http\Controllers\IncidentController;
 use App\Http\Controllers\LabDataController;
@@ -24,7 +25,7 @@ Route::middleware('auth')->group(function () {
 
     // Pelaku usaha kuliner
     Route::middleware('role:pelaku_usaha')->prefix('usaha')->group(function () {
-        Route::view('/dashboard', 'usaha.dashboard')->name('usaha.dashboard');
+        Route::get('/dashboard', [DashboardController::class, 'usahaDashboard'])->name('usaha.dashboard');
     });
 
     // Dashboard bersama Teknisi dan Teknisi Operasional
