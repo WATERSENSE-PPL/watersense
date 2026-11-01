@@ -35,6 +35,21 @@ class LabDataTest extends TestCase
         $this->assertDatabaseHas('lab_data', ['business_id' => $business->id, 'input_by' => $user->id]);
     }
 
+    public function test_teknisi_operasional_bisa_menyimpan_data_lab_valid(): void
+    {
+        $user = User::factory()->create(['role' => Role::TeknisiOperasional]);
+        $business = Business::factory()->create(['owner_id' => $user->id]);
+
+        $response = $this->actingAs($user)->post('/lab-data', [
+            'business_id' => $business->id,
+            'waste_type' => 'raw',
+            'sampled_at' => now()->toDateString(),
+        ]);
+
+        $response->assertRedirect('/lab-data');
+        $this->assertDatabaseHas('lab_data', ['business_id' => $business->id, 'input_by' => $user->id]);
+    }
+
     public function test_pelaku_usaha_dan_pengawas_tidak_bisa_menyimpan(): void
     {
         $businessOwner = User::factory()->create(['role' => Role::PelakuUsaha]);
