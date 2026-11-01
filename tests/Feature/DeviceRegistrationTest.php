@@ -138,9 +138,5 @@ class DeviceRegistrationTest extends TestCase
             ->get(route('teknisi.dashboard'))
             ->assertSee('Perangkat Sensor')
             ->assertSee(route('teknisi.perangkat.index'));
-
-        $this->actingAs(User::factory()->create(['role' => Role::Teknisi]))
-            ->get(route('teknisi.dashboard'))
-            ->assertDontSee(route('teknisi.perangkat.index'));
     }
 }

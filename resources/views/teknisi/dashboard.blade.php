@@ -62,8 +62,8 @@
                 Halo, {{ auth()->user()->name }}!
             </div>
 
-            {{-- Menu fitur khusus Teknisi --}}
-            @if (auth()->user()->role === \App\Enums\Role::Teknisi)
+            {{-- Menu fitur Teknisi --}}
+            @if (auth()->user()->role === \App\Enums\Role::TeknisiOperasional)
                 <div class="grid gap-6 md:grid-cols-3">
                     @foreach (array_slice($menus, 0, 3) as $menu)
                         <div class="flex flex-col bg-white p-6 shadow-sm sm:rounded-lg">
