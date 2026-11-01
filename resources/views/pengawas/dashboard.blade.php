@@ -13,7 +13,7 @@
 
             <a href="{{ route('pengawas.histori-data') }}"
                 class="inline-flex items-center justify-center rounded-lg bg-primary-700 px-4 py-2.5 font-mono text-xs font-semibold uppercase tracking-widest text-white transition hover:bg-primary-800 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2">
-                Buka Histori Data EC
+                Buka Histori Data Sensor
             </a>
         </div>
     </div>

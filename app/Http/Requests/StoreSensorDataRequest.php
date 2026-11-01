@@ -16,9 +16,17 @@ class StoreSensorDataRequest extends FormRequest
     {
         return [
             'device_id' => ['required', 'exists:devices,id'],
+            ...self::parameterRules(),
+        ];
+    }
+
+    /** Aturan parameter kualitas air yang dipakai bersama form teknisi dan API perangkat. */
+    public static function parameterRules(): array
+    {
+        return [
             'ph' => ['nullable', 'required_without_all:turbidity,tds,temperature', 'numeric', 'between:0,14'],
-            'turbidity' => ['nullable', 'required_without_all:ph,tds,temperature', 'numeric', 'min:0'],
-            'tds' => ['nullable', 'required_without_all:ph,turbidity,temperature', 'numeric', 'min:0'],
+            'turbidity' => ['nullable', 'required_without_all:ph,tds,temperature', 'numeric', 'min:0', 'max:99999999.99'],
+            'tds' => ['nullable', 'required_without_all:ph,turbidity,temperature', 'numeric', 'min:0', 'max:99999999.99'],
             'temperature' => ['nullable', 'required_without_all:ph,turbidity,tds', 'numeric', 'between:-10,100'],
         ];
     }

@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Str;
 
 class Device extends Model
@@ -60,6 +61,11 @@ class Device extends Model
     public function sensorData(): HasMany
     {
         return $this->hasMany(SensorData::class);
+    }
+
+    public function latestSensorData(): HasOne
+    {
+        return $this->hasOne(SensorData::class)->latestOfMany('recorded_at');
     }
 
     public function incidents(): HasMany
