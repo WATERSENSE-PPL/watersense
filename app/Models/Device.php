@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Str;
 
 class Device extends Model
 {
@@ -17,11 +18,39 @@ class Device extends Model
         'name', 'installation_point', 'installed_at',
     ];
 
+    protected $hidden = ['api_token_hash'];
+
     protected $casts = [
         'last_seen_at' => 'datetime',
         'installed_at' => 'date',
         'installation_point' => InstallationPoint::class,
+        'api_token_generated_at' => 'datetime',
     ];
+
+    /**
+     * Membuat token baru dan menyimpan hash-nya. Teks asli hanya tersedia
+     * dari nilai kembalian ini, jadi token lama langsung tidak berlaku.
+     */
+    public function issueApiToken(): string
+    {
+        $token = 'wsd_'.Str::random(60);
+
+        $this->forceFill([
+            'api_token_hash' => hash('sha256', $token),
+            'api_token_generated_at' => now(),
+        ])->save();
+
+        return $token;
+    }
+
+    public static function findByApiToken(?string $token): ?self
+    {
+        if (blank($token)) {
+            return null;
+        }
+
+        return static::query()->where('api_token_hash', hash('sha256', $token))->first();
+    }
 
     public function business(): BelongsTo
     {
