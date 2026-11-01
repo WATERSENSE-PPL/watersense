@@ -40,6 +40,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/perangkat', [DeviceController::class, 'index'])->name('perangkat.index');
         Route::get('/perangkat/daftar', [DeviceController::class, 'create'])->name('perangkat.create');
         Route::post('/perangkat', [DeviceController::class, 'store'])->name('perangkat.store');
+        Route::post('/perangkat/{device}/token', [DeviceController::class, 'regenerateToken'])->name('perangkat.token');
 
         // Workbench insiden anomali (WAT-6)
         Route::get('/insiden', [IncidentController::class, 'index'])->name('insiden.index');

@@ -7,15 +7,22 @@ use App\Http\Requests\StoreDeviceRequest;
 use App\Models\Business;
 use App\Models\Device;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Response;
 use Illuminate\View\View;
 
 class DeviceController extends Controller
 {
-    public function index(): View
+    public function index(): Response
     {
-        return view('teknisi.perangkat.index', [
+        $tokenBaru = session('token_baru');
+
+        $response = response()->view('teknisi.perangkat.index', [
             'devices' => Device::query()->latest('id')->paginate(15),
+            'tokenBaru' => $tokenBaru ? decrypt($tokenBaru) : null,
         ]);
+
+        // Token hanya tampil sekali, jadi halamannya tidak boleh tersimpan di cache browser.
+        return $tokenBaru ? $response->header('Cache-Control', 'no-store') : $response;
     }
 
     public function create(): View
@@ -37,12 +44,30 @@ class DeviceController extends Controller
             ]);
         }
 
-        Device::query()->create([
+        $device = Device::query()->create([
             ...$request->validated(),
             'business_id' => $businessId,
         ]);
 
+        return $this->keDaftarDenganTokenBaru($device, 'Perangkat berhasil didaftarkan.');
+    }
+
+    public function regenerateToken(Device $device): RedirectResponse
+    {
+        return $this->keDaftarDenganTokenBaru($device, 'Token perangkat berhasil dibuat ulang.');
+    }
+
+    /**
+     * Flash session disimpan di session store, jadi token dienkripsi agar
+     * teks aslinya tidak tersimpan apa adanya.
+     */
+    private function keDaftarDenganTokenBaru(Device $device, string $pesan): RedirectResponse
+    {
         return to_route('teknisi.perangkat.index')
-            ->with('status', 'Perangkat berhasil didaftarkan.');
+            ->with('status', $pesan)
+            ->with('token_baru', encrypt([
+                'device_code' => $device->device_code,
+                'token' => $device->issueApiToken(),
+            ]));
     }
 }

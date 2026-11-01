@@ -43,6 +43,40 @@
                 </div>
             @endif
 
+            @if ($tokenBaru)
+                <section aria-labelledby="token-baru-judul" class="flex gap-3 rounded-lg bg-secondary-50 p-4 text-sm text-secondary-800 sm:p-6"
+                    x-data="{
+                        dapatSalin: Boolean(navigator.clipboard),
+                        tersalin: false,
+                        gagalSalin: false,
+                        salin() {
+                            navigator.clipboard.writeText(this.$refs.token.textContent.trim())
+                                .then(() => { this.tersalin = true; this.gagalSalin = false })
+                                .catch(() => { this.tersalin = false; this.gagalSalin = true })
+                        },
+                    }">
+                    <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="7.5" cy="15.5" r="5.5" />
+                        <path d="m21 2-9.6 9.6M15.5 7.5l3 3L22 7l-3-3" />
+                    </svg>
+                    <div class="min-w-0 flex-1">
+                        <h3 id="token-baru-judul" class="font-semibold text-base text-neutral">
+                            Token API perangkat {{ $tokenBaru['device_code'] }}
+                        </h3>
+                        <p class="mt-1">Salin token ini sekarang. Token tidak akan ditampilkan lagi.</p>
+                        <div class="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center">
+                            <code x-ref="token" class="min-w-0 flex-1 select-all break-all rounded-lg bg-white px-3 py-2.5 font-mono text-sm text-neutral-900">{{ $tokenBaru['token'] }}</code>
+                            <button type="button" x-show="dapatSalin" x-on:click="salin()" style="display: none;"
+                                class="inline-flex shrink-0 items-center justify-center rounded-lg bg-primary-700 px-4 py-2.5 font-mono text-xs font-semibold uppercase tracking-widest text-white transition hover:bg-primary-800 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2">
+                                <span x-text="tersalin ? 'Tersalin' : 'Salin Token'">Salin Token</span>
+                            </button>
+                            <span class="sr-only" aria-live="polite" x-text="tersalin ? 'Token tersalin' : ''"></span>
+                        </div>
+                        <p x-show="gagalSalin" role="alert" class="mt-2 font-medium" style="display: none;">Token belum tersalin. Pilih teks token, lalu salin manual.</p>
+                    </div>
+                </section>
+            @endif
+
             @if ($devices->isEmpty())
                 <section class="flex flex-col items-center rounded-lg bg-white px-6 py-16 text-center shadow-sm sm:rounded-lg">
                     <span class="flex h-14 w-14 items-center justify-center rounded-full bg-primary-50 text-primary-700">
@@ -77,6 +111,8 @@
                                     <th scope="col" class="px-6 py-3 text-left font-mono text-xs uppercase tracking-widest text-neutral-500">Tanggal pasang</th>
                                     <th scope="col" class="px-6 py-3 text-left font-mono text-xs uppercase tracking-widest text-neutral-500">Status</th>
                                     <th scope="col" class="px-6 py-3 text-left font-mono text-xs uppercase tracking-widest text-neutral-500">Terakhir terlihat</th>
+                                    <th scope="col" class="px-6 py-3 text-left font-mono text-xs uppercase tracking-widest text-neutral-500">Token API</th>
+                                    <th scope="col" class="px-6 py-3 text-left font-mono text-xs uppercase tracking-widest text-neutral-500">Aksi</th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-neutral-200 bg-white">
@@ -97,6 +133,15 @@
                                             </span>
                                         </td>
                                         <td class="whitespace-nowrap px-6 py-4 text-sm text-neutral-500">{{ $device->last_seen_at?->format('d-m-Y H:i') ?? '—' }}</td>
+                                        <td class="whitespace-nowrap px-6 py-4 text-sm text-neutral-700">
+                                            {{ $device->api_token_generated_at ? 'Aktif sejak '.$device->api_token_generated_at->format('d-m-Y') : '—' }}
+                                        </td>
+                                        <td class="whitespace-nowrap px-6 py-4 text-sm">
+                                            <x-secondary-button x-data="" x-on:click="$dispatch('open-modal', 'buat-ulang-token-{{ $device->id }}')"
+                                                aria-label="Buat ulang token perangkat {{ $device->device_code }}">
+                                                Buat Ulang Token
+                                            </x-secondary-button>
+                                        </td>
                                     </tr>
                                 @endforeach
                             </tbody>
@@ -106,6 +151,27 @@
                         <div class="border-t border-neutral-200 px-6 py-4">{{ $devices->links() }}</div>
                     @endif
                 </section>
+
+                @foreach ($devices as $device)
+                    <x-modal name="buat-ulang-token-{{ $device->id }}" maxWidth="md" focusable>
+                        <form method="post" action="{{ route('teknisi.perangkat.token', $device) }}" class="p-6">
+                            @csrf
+
+                            <h2 class="font-semibold text-lg text-neutral">
+                                Buat ulang token {{ $device->device_code }}?
+                            </h2>
+
+                            <p class="mt-1 text-sm text-neutral-600">
+                                Token lama langsung tidak berlaku. Perangkat akan berhenti terhubung sampai token baru dipasang.
+                            </p>
+
+                            <div class="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+                                <x-secondary-button class="justify-center" x-on:click="$dispatch('close')">Batal</x-secondary-button>
+                                <x-danger-button class="justify-center">Buat Ulang Token</x-danger-button>
+                            </div>
+                        </form>
+                    </x-modal>
+                @endforeach
             @endif
         </div>
     </div>
