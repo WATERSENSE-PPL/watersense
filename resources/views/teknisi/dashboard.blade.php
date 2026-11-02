@@ -37,6 +37,13 @@
                 'rute' => 'teknisi.ec.monitor',
                 'warna' => 'bg-secondary-700',
                 'ikon' => '<path d="M2 12h4l3-9 6 18 3-9h4" />',
+            ],                                              
+            [                                              
+                'judul' => 'Status Mutu Air Reaktor',
+                'deskripsi' => 'Lihat status Hijau, Kuning, atau Merah tiap reaktor tanpa keliling manual.',
+                'rute' => 'teknisi.reaktor.index',
+                'warna' => 'bg-primary-700',
+                'ikon' => '<path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" />',
             ],
             [
                 'judul' => 'Perangkat Sensor',
@@ -86,7 +93,7 @@
             @endif
 
             @if (auth()->user()->role === \App\Enums\Role::TeknisiOperasional)
-                <div class="grid gap-6 md:grid-cols-3">
+                <div class="grid gap-6 md:grid-cols-2 xl:grid-cols-4">
                     @foreach ($menusOperasional as $menu)
                         <div class="flex flex-col bg-white p-6 shadow-sm sm:rounded-lg">
                             <span class="flex h-11 w-11 items-center justify-center rounded-full text-white {{ $menu['warna'] }}">
