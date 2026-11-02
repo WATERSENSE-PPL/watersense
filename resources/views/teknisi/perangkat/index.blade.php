@@ -90,6 +90,23 @@
                     </a>
                 </section>
             @else
+                <dl class="grid grid-cols-2 gap-4 lg:grid-cols-4">
+                    @foreach ([
+                        ['kunci' => 'total', 'label' => 'Total perangkat', 'border' => 'border-primary'],
+                        ['kunci' => 'online', 'label' => 'Online', 'border' => 'border-tertiary'],
+                        ['kunci' => 'offline', 'label' => 'Offline', 'border' => 'border-neutral-300'],
+                        ['kunci' => 'error', 'label' => 'Gangguan', 'border' => 'border-red-500'],
+                    ] as $tile)
+                        <div class="rounded-lg border-l-4 {{ $tile['border'] }} bg-white p-4 shadow-sm">
+                            <dt class="font-mono text-xs uppercase tracking-widest text-neutral-500">{{ $tile['label'] }}</dt>
+                            <dd data-ringkasan="{{ $tile['kunci'] }}" class="mt-1 text-3xl font-bold text-neutral">{{ $ringkasan[$tile['kunci']] }}</dd>
+                        </div>
+                    @endforeach
+                </dl>
+                <p class="text-sm text-neutral-500">
+                    Perangkat dianggap offline jika tidak mengirim data lebih dari {{ $batasOfflineMenit }} menit.
+                </p>
+
                 <section class="overflow-hidden rounded-lg bg-white shadow-sm sm:rounded-lg">
                     <div class="overflow-x-auto">
                         <table class="min-w-full divide-y divide-neutral-200">
@@ -108,15 +125,18 @@
                             </thead>
                             <tbody class="divide-y divide-neutral-200 bg-white">
                                 @foreach ($devices as $device)
-                                    <tr>
+                                    <tr data-device-id="{{ $device->id }}">
                                         <td class="whitespace-nowrap px-6 py-4 font-mono text-sm font-medium text-neutral-900">{{ $device->device_code }}</td>
                                         <td class="px-6 py-4 text-sm text-neutral-700">{{ $device->name ?? '—' }}</td>
                                         <td class="whitespace-nowrap px-6 py-4 text-sm text-neutral-700">{{ $device->installation_point?->label() ?? '—' }}</td>
                                         <td class="whitespace-nowrap px-6 py-4 text-sm text-neutral-700">{{ $device->installed_at?->format('d-m-Y') ?? '—' }}</td>
-                                        <td class="whitespace-nowrap px-6 py-4 text-sm">
-                                            <x-status-perangkat :status="$device->status" />
+                                        <td data-kolom="status" class="whitespace-nowrap px-6 py-4 text-sm">
+                                            <x-status-perangkat :status="$device->connection_status" />
                                         </td>
-                                        <td class="whitespace-nowrap px-6 py-4 text-sm text-neutral-500">{{ $device->last_seen_at?->format('d-m-Y H:i') ?? '—' }}</td>
+                                        <td class="whitespace-nowrap px-6 py-4 text-sm text-neutral-500">
+                                            <span data-kolom="relatif" class="block text-neutral-700">{{ $device->last_seen_human }}</span>
+                                            <span data-kolom="absolut" class="block text-xs">{{ $device->last_seen_at?->format('d-m-Y H:i') ?? '—' }}</span>
+                                        </td>
                                         <td class="whitespace-nowrap px-6 py-4 text-sm text-neutral-700">
                                             {{ $device->api_token_generated_at ? 'Aktif sejak '.$device->api_token_generated_at->format('d-m-Y') : '—' }}
                                         </td>
@@ -156,6 +176,51 @@
                         </form>
                     </x-modal>
                 @endforeach
+
+                <script>
+                    (function () {
+                        const statusUrl = @json(route('teknisi.perangkat.status'));
+
+                        async function perbaruiStatus() {
+                            try {
+                                const response = await fetch(statusUrl, {
+                                    headers: { Accept: 'application/json' },
+                                    cache: 'no-store',
+                                });
+
+                                if (!response.ok) {
+                                    throw new Error(`HTTP ${response.status}`);
+                                }
+
+                                const data = await response.json();
+
+                                Object.entries(data.perangkat).forEach(([id, perangkat]) => {
+                                    const baris = document.querySelector(`[data-device-id="${id}"]`);
+
+                                    if (!baris) {
+                                        return;
+                                    }
+
+                                    baris.querySelector('[data-kolom="status"]').innerHTML = perangkat.badge;
+                                    baris.querySelector('[data-kolom="relatif"]').textContent = perangkat.terakhir_relatif;
+                                    baris.querySelector('[data-kolom="absolut"]').textContent = perangkat.terakhir_absolut;
+                                });
+
+                                Object.entries(data.ringkasan).forEach(([kunci, jumlah]) => {
+                                    const el = document.querySelector(`[data-ringkasan="${kunci}"]`);
+
+                                    if (el) {
+                                        el.textContent = jumlah;
+                                    }
+                                });
+                            } catch (error) {
+                                console.error('Gagal memperbarui status perangkat:', error);
+                            }
+                        }
+
+                        window.setInterval(perbaruiStatus, 15000);
+                    })();
+                </script>
             @endif
         </div>
     </div>

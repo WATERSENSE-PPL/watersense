@@ -6,8 +6,10 @@ use App\Enums\InstallationPoint;
 use App\Http\Requests\StoreDeviceRequest;
 use App\Models\Business;
 use App\Models\Device;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Blade;
 use Illuminate\View\View;
 
 class DeviceController extends Controller
@@ -18,11 +20,34 @@ class DeviceController extends Controller
 
         $response = response()->view('teknisi.perangkat.index', [
             'devices' => Device::query()->latest('id')->paginate(15),
+            'ringkasan' => $this->ringkasanKoneksi(),
+            'batasOfflineMenit' => Device::offlineAfterMinutes(),
             'tokenBaru' => $tokenBaru ? decrypt($tokenBaru) : null,
         ]);
 
         // Token hanya tampil sekali, jadi halamannya tidak boleh tersimpan di cache browser.
         return $tokenBaru ? $response->header('Cache-Control', 'no-store') : $response;
+    }
+
+    /** Dipanggil halaman daftar tiap beberapa detik agar badge dan "terakhir terlihat" tetap terbaru (WAT-5). */
+    public function status(): JsonResponse
+    {
+        $perangkat = Device::query()->get()->mapWithKeys(fn (Device $device) => [
+            $device->id => [
+                'badge' => Blade::render(
+                    '<x-status-perangkat :status="$status" />',
+                    ['status' => $device->connection_status],
+                ),
+                'terakhir_relatif' => $device->last_seen_human,
+                'terakhir_absolut' => $device->last_seen_at?->format('d-m-Y H:i') ?? '—',
+            ],
+        ]);
+
+        return response()->json([
+            'perangkat' => $perangkat,
+            'ringkasan' => $this->ringkasanKoneksi(),
+            'server_time' => now()->toIso8601String(),
+        ]);
     }
 
     public function create(): View
@@ -55,6 +80,16 @@ class DeviceController extends Controller
     public function regenerateToken(Device $device): RedirectResponse
     {
         return $this->keDaftarDenganTokenBaru($device, 'Token perangkat berhasil dibuat ulang.');
+    }
+
+    private function ringkasanKoneksi(): array
+    {
+        return [
+            'total' => Device::query()->count(),
+            'online' => Device::query()->online()->count(),
+            'offline' => Device::query()->offline()->count(),
+            'error' => Device::query()->where('status', 'error')->count(),
+        ];
     }
 
     /**
