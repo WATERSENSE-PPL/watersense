@@ -13,14 +13,14 @@ class IncidentController extends Controller
     public function index(): View
     {
         return view('teknisi.insiden.index', [
-            'incidents' => Incident::query()->with('device', 'business')->latest('id')->paginate(15),
+            'incidents' => Incident::query()->with('device', 'business', 'labData')->latest('id')->paginate(15),
         ]);
     }
 
     public function show(Incident $incident): View
     {
         return view('teknisi.insiden.show', [
-            'incident' => $incident->load('device', 'business', 'handler', 'photos'),
+            'incident' => $incident->load('device', 'business', 'labData', 'handler', 'photos'),
         ]);
     }
 

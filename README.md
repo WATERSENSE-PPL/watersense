@@ -40,7 +40,7 @@ php artisan queue:work
 ```
 
 - Login sebagai `teknisiops@watersense.test` dengan password `password`, lalu buka dashboard Teknisi Operasional. **Input Data Hasil Lab** membuka form untuk limbah kotor dan limbah yang sudah diolah (WAT-12).
-- Untuk menguji alur notifikasi, buka **Catat Pembacaan Sensor**, pilih perangkat demo `WS-DEMO-01`, lalu masukkan pH `10.5` dan simpan. Worker memproses deteksi anomaly dan notifikasi.
+- Untuk menguji alur notifikasi, buka **Catat Pembacaan Sensor**, pilih perangkat demo `WS-DEMO-01`, lalu masukkan pH `10.5` dan simpan. Sampel data lab `raw` maupun `treated` dengan pH di luar batas normal juga membuat insiden dan notifikasi; worker memproses pengiriman notifikasi.
 - Login sebagai `usaha@watersense.test` dengan password `password`, lalu buka **Notifikasi** dari navigasi atau `http://127.0.0.1:8000/notifications` untuk melihat peringatan (WAT-14).
 
 Jangan gunakan `php artisan migrate:fresh` pada database yang berisi data yang ingin dipertahankan.

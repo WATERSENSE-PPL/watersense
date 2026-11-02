@@ -50,7 +50,7 @@
                     </span>
                     <h3 class="mt-4 font-semibold text-lg text-neutral">Belum ada insiden anomali.</h3>
                     <p class="mt-1 max-w-md text-sm text-neutral-600">
-                        Insiden muncul otomatis saat sensor mendeteksi pembacaan di luar ambang batas.
+                        Insiden muncul otomatis saat pembacaan sensor atau pH sampel lab raw/treated berada di luar ambang batas.
                     </p>
                 </section>
             @else
@@ -60,7 +60,7 @@
                             <caption class="sr-only">Daftar insiden anomali, terbaru di atas</caption>
                             <thead class="bg-neutral-50">
                                 <tr>
-                                    <th scope="col" class="px-6 py-3 text-left font-mono text-xs uppercase tracking-widest text-neutral-500">Perangkat</th>
+                                    <th scope="col" class="px-6 py-3 text-left font-mono text-xs uppercase tracking-widest text-neutral-500">Perangkat / sumber</th>
                                     <th scope="col" class="px-6 py-3 text-left font-mono text-xs uppercase tracking-widest text-neutral-500">Usaha</th>
                                     <th scope="col" class="px-6 py-3 text-left font-mono text-xs uppercase tracking-widest text-neutral-500">Parameter</th>
                                     <th scope="col" class="px-6 py-3 text-left font-mono text-xs uppercase tracking-widest text-neutral-500">Nilai</th>
@@ -81,7 +81,7 @@
                                         <td class="whitespace-nowrap px-6 py-4 font-mono text-sm font-medium text-neutral-900">
                                             <a href="{{ route('teknisi.insiden.show', $incident) }}"
                                                 class="rounded underline decoration-neutral-300 underline-offset-2 hover:text-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2">
-                                                {{ $incident->device->device_code }}
+                                                {{ $incident->labData ? 'Lab ('.$incident->labData->waste_type.')' : ($incident->device?->device_code ?? 'Sensor') }}
                                             </a>
                                         </td>
                                         <td class="px-6 py-4 text-sm text-neutral-700">{{ $incident->business->name }}</td>

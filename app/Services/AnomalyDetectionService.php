@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Incident;
+use App\Models\LabData;
 use App\Models\SensorData;
 use Illuminate\Support\Collection;
 
@@ -50,6 +51,39 @@ class AnomalyDetectionService
         }
 
         return $incidents;
+    }
+
+    public function evaluateLab(LabData $labData): Collection
+    {
+        if (Incident::query()->where('lab_data_id', $labData->id)->exists()) {
+            return collect();
+        }
+
+        if ($labData->ph === null) {
+            return collect();
+        }
+
+        $parameter = 'ph';
+        $value = (float) $labData->ph;
+        $config = config("water_quality.thresholds.{$parameter}");
+        $severity = $this->detectSeverity($parameter, $value, $config);
+
+        if ($severity === null) {
+            return collect();
+        }
+
+        $incident = Incident::query()->create([
+            'device_id' => $labData->device_id,
+            'business_id' => $labData->business_id,
+            'lab_data_id' => $labData->id,
+            'parameter' => $parameter,
+            'value' => $value,
+            'threshold' => $this->resolveThreshold($parameter, $config, $value),
+            'severity' => $severity,
+            'status' => 'open',
+        ]);
+
+        return collect([$incident]);
     }
 
     protected function detectSeverity(string $parameter, float $value, array $config): ?string

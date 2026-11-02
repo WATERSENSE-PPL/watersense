@@ -36,7 +36,7 @@
                             </svg>
                         </span>
                         <h2 class="mt-4 text-lg font-semibold text-neutral">Belum ada notifikasi</h2>
-                        <p class="mx-auto mt-2 max-w-lg text-sm text-neutral-500">Jika sensor mendeteksi kondisi anomali pada usaha Anda, peringatannya akan muncul di halaman ini.</p>
+                        <p class="mx-auto mt-2 max-w-lg text-sm text-neutral-500">Jika pembacaan sensor atau pH sampel lab mendeteksi kondisi anomali pada usaha Anda, peringatannya akan muncul di halaman ini.</p>
                     </div>
                 @else
                     <ul class="divide-y divide-gray-200">

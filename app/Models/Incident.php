@@ -15,6 +15,7 @@ class Incident extends Model
         'device_id',
         'business_id',
         'sensor_data_id',
+        'lab_data_id',
         'parameter',
         'value',
         'threshold',
@@ -44,6 +45,11 @@ class Incident extends Model
     public function sensorData(): BelongsTo
     {
         return $this->belongsTo(SensorData::class);
+    }
+
+    public function labData(): BelongsTo
+    {
+        return $this->belongsTo(LabData::class);
     }
 
     public function handler(): BelongsTo

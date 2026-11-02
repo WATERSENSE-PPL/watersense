@@ -49,8 +49,8 @@
             <section class="rounded-lg bg-white shadow-sm sm:rounded-lg">
                 <dl class="divide-y divide-neutral-200">
                     <div class="grid gap-1 px-6 py-4 sm:grid-cols-3">
-                        <dt class="font-mono text-xs uppercase tracking-widest text-neutral-500">Perangkat</dt>
-                        <dd class="font-mono text-sm font-medium text-neutral-900 sm:col-span-2">{{ $incident->device->device_code }}</dd>
+                        <dt class="font-mono text-xs uppercase tracking-widest text-neutral-500">Perangkat / sumber</dt>
+                        <dd class="font-mono text-sm font-medium text-neutral-900 sm:col-span-2">{{ $incident->labData ? 'Lab ('.$incident->labData->waste_type.')' : ($incident->device?->device_code ?? 'Sensor') }}</dd>
                     </div>
                     <div class="grid gap-1 px-6 py-4 sm:grid-cols-3">
                         <dt class="font-mono text-xs uppercase tracking-widest text-neutral-500">Usaha</dt>

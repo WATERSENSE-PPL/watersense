@@ -39,6 +39,7 @@ class LabDataController extends Controller
     {
         return view('lab-data.create', [
             'businesses' => Business::query()->with('devices')->orderBy('name')->get(),
+            'thresholds' => config('water_quality.thresholds'),
         ]);
     }
 
@@ -66,6 +67,7 @@ class LabDataController extends Controller
             return response()->json($labData, 201);
         }
 
-        return redirect()->route('lab-data.index')->with('success', 'Data lab berhasil disimpan.');
+        return redirect()->route('lab-data.index')
+            ->with('success', 'Data lab berhasil disimpan. Deteksi anomali langsung diperiksa; notifikasi diproses melalui antrean.');
     }
 }

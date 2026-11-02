@@ -90,7 +90,9 @@
 
                 <section>
                     <h2 class="text-base font-semibold text-neutral">Hasil pengujian</h2>
-                    <p class="mt-1 text-sm text-neutral-500">Isi parameter yang tertera pada hasil lab. Parameter yang tidak diukur boleh dikosongkan.</p>
+                    <p class="mt-1 text-sm text-neutral-500">
+                        Isi parameter yang tertera pada hasil lab. pH sampel raw maupun treated diperiksa untuk anomali di luar rentang {{ $thresholds['ph']['min'] }}–{{ $thresholds['ph']['max'] }}; parameter lab lainnya tidak memicu notifikasi.
+                    </p>
                     <div class="mt-4 grid gap-6 sm:grid-cols-2">
                         @foreach (['ph' => ['pH', '14'], 'bod' => ['BOD', ''], 'cod' => ['COD', ''], 'tss' => ['TSS', ''], 'oil_grease' => ['Minyak dan lemak', '']] as $name => [$label, $max])
                             <div>

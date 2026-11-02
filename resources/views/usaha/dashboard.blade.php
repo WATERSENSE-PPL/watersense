@@ -82,7 +82,7 @@
                 </div>
 
                 @if ($recentNotifications->isEmpty())
-                    <p class="px-5 py-6 text-sm text-slate-600">Belum ada pemberitahuan. Notifikasi akan muncul jika sistem mendeteksi pembacaan sensor di luar batas normal.</p>
+                    <p class="px-5 py-6 text-sm text-slate-600">Belum ada pemberitahuan. Notifikasi muncul jika pembacaan sensor atau pH sampel lab berada di luar batas normal.</p>
                 @else
                     <ul class="divide-y divide-slate-200">
                         @foreach ($recentNotifications as $notification)
