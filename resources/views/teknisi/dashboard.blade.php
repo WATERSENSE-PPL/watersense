@@ -52,6 +52,13 @@
                 'warna' => 'bg-tertiary-700',
                 'ikon' => '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />',
             ],
+            [
+                'judul' => 'Input Data Hasil Lab',
+                'deskripsi' => 'Catat hasil uji limbah kotor maupun limbah yang sudah diolah.',
+                'rute' => 'lab-data.index',
+                'warna' => 'bg-primary-700',
+                'ikon' => '<path d="M9 3h6" /><path d="M10 3v7.5L5.5 19a1.5 1.5 0 0 0 1.3 2.2h10.4a1.5 1.5 0 0 0 1.3-2.2L14 10.5V3" /><path d="M8 16h8" />',
+            ],
         ];
     @endphp
 
