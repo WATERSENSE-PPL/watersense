@@ -44,6 +44,7 @@ Route::middleware('auth')->group(function () {
         // Registrasi perangkat sensor (WAT-4)
         Route::get('/perangkat', [DeviceController::class, 'index'])->name('perangkat.index');
         Route::get('/perangkat/daftar', [DeviceController::class, 'create'])->name('perangkat.create');
+        Route::get('/perangkat/status', [DeviceController::class, 'status'])->name('perangkat.status');
         Route::post('/perangkat', [DeviceController::class, 'store'])->name('perangkat.store');
         Route::post('/perangkat/{device}/token', [DeviceController::class, 'regenerateToken'])->name('perangkat.token');
 

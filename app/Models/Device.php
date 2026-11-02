@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\InstallationPoint;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -51,6 +52,58 @@ class Device extends Model
         }
 
         return static::query()->where('api_token_hash', hash('sha256', $token))->first();
+    }
+
+    /**
+     * Status koneksi (WAT-5), dihitung dari last_seen_at. Batas waktunya ada di
+     * config/devices.php. Status 'error' dari kolom status tetap dipertahankan.
+     */
+    public static function offlineAfterMinutes(): int
+    {
+        return max(1, (int) config('devices.offline_after_minutes', 5));
+    }
+
+    public function isConnected(): bool
+    {
+        return $this->last_seen_at !== null
+            && $this->last_seen_at->gte(now()->subMinutes(static::offlineAfterMinutes()));
+    }
+
+    /** @return 'online'|'offline'|'error' */
+    public function getConnectionStatusAttribute(): string
+    {
+        if ($this->status === 'error') {
+            return 'error';
+        }
+
+        return $this->isConnected() ? 'online' : 'offline';
+    }
+
+    public function getLastSeenHumanAttribute(): string
+    {
+        return $this->last_seen_at
+            ? $this->last_seen_at->copy()->locale('id')->diffForHumans()
+            : 'Belum pernah terhubung';
+    }
+
+    /** Perangkat yang tidak mengirim data dalam batas waktu (atau belum pernah). */
+    public function scopeSilent(Builder $query): Builder
+    {
+        return $query->where(function (Builder $query) {
+            $query->whereNull('last_seen_at')
+                ->orWhere('last_seen_at', '<', now()->subMinutes(static::offlineAfterMinutes()));
+        });
+    }
+
+    public function scopeOnline(Builder $query): Builder
+    {
+        return $query->where('status', '!=', 'error')
+            ->where('last_seen_at', '>=', now()->subMinutes(static::offlineAfterMinutes()));
+    }
+
+    public function scopeOffline(Builder $query): Builder
+    {
+        return $query->where('status', '!=', 'error')->silent();
     }
 
     public function business(): BelongsTo
