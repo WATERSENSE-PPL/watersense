@@ -1,7 +1,7 @@
 <x-app-layout>
     <x-slot name="header">
         <h2 class="font-semibold text-xl text-neutral leading-tight">
-            Histori Data EC
+            Histori Data Sensor
         </h2>
     </x-slot>
 
@@ -37,20 +37,27 @@
                         <thead class="bg-neutral-50">
                             <tr>
                                 <th scope="col" class="px-6 py-3 text-left font-mono text-xs uppercase tracking-widest text-neutral-500">Waktu pengukuran</th>
-                                <th scope="col" class="px-6 py-3 text-left font-mono text-xs uppercase tracking-widest text-neutral-500">Sensor</th>
-                                <th scope="col" class="px-6 py-3 text-right font-mono text-xs uppercase tracking-widest text-neutral-500">EC (µS/cm)</th>
+                                <th scope="col" class="px-6 py-3 text-left font-mono text-xs uppercase tracking-widest text-neutral-500">Perangkat</th>
+                                <th scope="col" class="px-6 py-3 text-right font-mono text-xs uppercase tracking-widest text-neutral-500">pH</th>
+                                <th scope="col" class="px-6 py-3 text-right font-mono text-xs uppercase tracking-widest text-neutral-500">Kekeruhan (NTU)</th>
+                                <th scope="col" class="px-6 py-3 text-right font-mono text-xs uppercase tracking-widest text-neutral-500">TDS (ppm)</th>
+                                <th scope="col" class="px-6 py-3 text-right font-mono text-xs uppercase tracking-widest text-neutral-500">Suhu (°C)</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-neutral-200 bg-white">
                             @forelse ($readings as $reading)
                                 <tr>
-                                    <td class="whitespace-nowrap px-6 py-4 text-sm text-neutral-700">{{ $reading->measured_at->format('d-m-Y H:i:s') }}</td>
-                                    <td class="whitespace-nowrap px-6 py-4 text-sm text-neutral-700">{{ $reading->sensor_name }}</td>
-                                    <td class="whitespace-nowrap px-6 py-4 text-right font-mono text-sm text-neutral-900">{{ $reading->ec_value }}</td>
+                                    <td class="whitespace-nowrap px-6 py-4 text-sm text-neutral-700">{{ $reading->recorded_at->format('d-m-Y H:i:s') }}</td>
+                                    <td class="whitespace-nowrap px-6 py-4 font-mono text-sm text-neutral-700">{{ $reading->device->device_code }}</td>
+                                    @foreach (['ph', 'turbidity', 'tds', 'temperature'] as $kolom)
+                                        <td class="whitespace-nowrap px-6 py-4 text-right font-mono text-sm text-neutral-900">
+                                            {{ $reading->{$kolom} !== null ? number_format((float) $reading->{$kolom}, 2, ',', '.') : '—' }}
+                                        </td>
+                                    @endforeach
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="3" class="px-6 py-10 text-center text-sm text-neutral-500">Belum ada data pembacaan EC untuk periode ini.</td>
+                                    <td colspan="6" class="px-6 py-10 text-center text-sm text-neutral-500">Belum ada data sensor untuk periode ini.</td>
                                 </tr>
                             @endforelse
                         </tbody>

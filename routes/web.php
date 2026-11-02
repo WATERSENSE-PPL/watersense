@@ -4,10 +4,10 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DeviceController;
 use App\Http\Controllers\IncidentController;
 use App\Http\Controllers\LabDataController;
+use App\Http\Controllers\MonitoringController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SensorDataController;
-use App\Http\Controllers\SensorReadingController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -38,9 +38,8 @@ Route::middleware('auth')->group(function () {
         Route::get('/pembacaan-sensor', [SensorDataController::class, 'create'])->name('pembacaan-sensor');
         Route::post('/sensor-data', [SensorDataController::class, 'store'])->name('sensor-data.store');
 
-        Route::get('/monitoring-ec', [SensorReadingController::class, 'monitor'])->name('ec.monitor');
-        Route::get('/monitoring-ec/latest', [SensorReadingController::class, 'latest'])->name('ec.latest');
-        Route::post('/monitoring-ec', [SensorReadingController::class, 'store'])->name('ec.store');
+        Route::get('/monitoring-ec', [MonitoringController::class, 'monitor'])->name('ec.monitor');
+        Route::get('/monitoring-ec/latest', [MonitoringController::class, 'latest'])->name('ec.latest');
 
         // Registrasi perangkat sensor (WAT-4)
         Route::get('/perangkat', [DeviceController::class, 'index'])->name('perangkat.index');
@@ -78,7 +77,7 @@ Route::middleware('auth')->group(function () {
     // Pengawas kawasan
     Route::middleware('role:pengawas_kawasan')->prefix('pengawas')->group(function () {
         Route::view('/dashboard', 'pengawas.dashboard')->name('pengawas.dashboard');
-        Route::get('/histori-data', [SensorReadingController::class, 'history'])->name('pengawas.histori-data');
+        Route::get('/histori-data', [MonitoringController::class, 'history'])->name('pengawas.histori-data');
     });
 
     Route::middleware('role:teknisi,teknisi_operasional')->group(function () {

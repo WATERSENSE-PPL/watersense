@@ -22,15 +22,6 @@
         </div>
     </x-slot>
 
-    @php
-        // Status mengikuti enum kolom devices.status (milik WAT-12/WAT-14).
-        $statusPerangkat = [
-            'online' => ['label' => 'Online', 'kelas' => 'bg-tertiary-100 text-tertiary-800', 'titik' => 'bg-tertiary-600'],
-            'offline' => ['label' => 'Offline', 'kelas' => 'bg-neutral-100 text-neutral-700', 'titik' => 'bg-neutral-400'],
-            'error' => ['label' => 'Gangguan', 'kelas' => 'bg-red-100 text-red-700', 'titik' => 'bg-red-600'],
-        ];
-    @endphp
-
     <div class="py-12">
         <div class="max-w-7xl mx-auto space-y-6 sm:px-6 lg:px-8">
             @if (session('status'))
@@ -117,20 +108,13 @@
                             </thead>
                             <tbody class="divide-y divide-neutral-200 bg-white">
                                 @foreach ($devices as $device)
-                                    @php
-                                        $status = $statusPerangkat[$device->status]
-                                            ?? ['label' => ucfirst($device->status), 'kelas' => 'bg-neutral-100 text-neutral-700', 'titik' => 'bg-neutral-400'];
-                                    @endphp
                                     <tr>
                                         <td class="whitespace-nowrap px-6 py-4 font-mono text-sm font-medium text-neutral-900">{{ $device->device_code }}</td>
                                         <td class="px-6 py-4 text-sm text-neutral-700">{{ $device->name ?? '—' }}</td>
                                         <td class="whitespace-nowrap px-6 py-4 text-sm text-neutral-700">{{ $device->installation_point?->label() ?? '—' }}</td>
                                         <td class="whitespace-nowrap px-6 py-4 text-sm text-neutral-700">{{ $device->installed_at?->format('d-m-Y') ?? '—' }}</td>
                                         <td class="whitespace-nowrap px-6 py-4 text-sm">
-                                            <span class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-mono text-xs {{ $status['kelas'] }}">
-                                                <span class="h-1.5 w-1.5 rounded-full {{ $status['titik'] }}" aria-hidden="true"></span>
-                                                {{ $status['label'] }}
-                                            </span>
+                                            <x-status-perangkat :status="$device->status" />
                                         </td>
                                         <td class="whitespace-nowrap px-6 py-4 text-sm text-neutral-500">{{ $device->last_seen_at?->format('d-m-Y H:i') ?? '—' }}</td>
                                         <td class="whitespace-nowrap px-6 py-4 text-sm text-neutral-700">

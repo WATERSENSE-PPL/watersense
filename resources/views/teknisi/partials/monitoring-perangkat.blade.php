@@ -1,0 +1,64 @@
+@php
+    $parameter = [
+        'ph' => ['label' => 'pH', 'satuan' => ''],
+        'turbidity' => ['label' => 'Kekeruhan', 'satuan' => 'NTU'],
+        'tds' => ['label' => 'TDS', 'satuan' => 'ppm'],
+        'temperature' => ['label' => 'Suhu', 'satuan' => '°C'],
+    ];
+@endphp
+
+@if ($devices->isEmpty())
+    <section class="flex flex-col items-center rounded-lg bg-white px-6 py-16 text-center shadow-sm sm:rounded-lg">
+        <span class="flex h-14 w-14 items-center justify-center rounded-full bg-primary-50 text-primary-700">
+            <svg class="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="4" y="4" width="16" height="16" rx="2" />
+                <rect x="9" y="9" width="6" height="6" />
+                <path d="M15 2v2M15 20v2M2 15h2M2 9h2M20 15h2M20 9h2M9 2v2M9 20v2" />
+            </svg>
+        </span>
+        <h3 class="mt-4 font-semibold text-lg text-neutral">Belum ada perangkat terdaftar</h3>
+        <p class="mt-1 max-w-md text-sm text-neutral-600">
+            Perangkat yang didaftarkan akan langsung muncul di halaman ini.
+        </p>
+        <a href="{{ route('teknisi.perangkat.create') }}"
+            class="mt-6 inline-flex items-center gap-2 rounded-lg bg-primary-700 px-4 py-2.5 font-mono text-xs font-semibold uppercase tracking-widest text-white transition hover:bg-primary-800 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2">
+            Daftarkan Perangkat
+        </a>
+    </section>
+@else
+    <div class="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+        @foreach ($devices as $device)
+            <section class="flex flex-col rounded-lg bg-white p-6 shadow-sm sm:rounded-lg" aria-labelledby="perangkat-{{ $device->id }}">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="min-w-0">
+                        <h3 id="perangkat-{{ $device->id }}" class="break-words font-mono text-sm font-medium text-neutral-900">{{ $device->device_code }}</h3>
+                        <p class="mt-1 text-sm text-neutral-600">{{ $device->name ?? 'Tanpa nama' }}</p>
+                    </div>
+                    <x-status-perangkat :status="$device->status" />
+                </div>
+
+                @if ($device->latestSensorData)
+                    <dl class="mt-5 grid grid-cols-2 gap-4">
+                        @foreach ($parameter as $kolom => $info)
+                            @php($nilai = $device->latestSensorData->{$kolom})
+                            <div>
+                                <dt class="font-mono text-xs uppercase tracking-widest text-neutral-500">{{ $info['label'] }}</dt>
+                                <dd class="mt-1 text-2xl font-bold text-neutral">
+                                    {{ $nilai !== null ? number_format((float) $nilai, 2, ',', '.') : '—' }}
+                                    @if ($nilai !== null && $info['satuan'])
+                                        <span class="text-sm font-medium text-neutral-600">{{ $info['satuan'] }}</span>
+                                    @endif
+                                </dd>
+                            </div>
+                        @endforeach
+                    </dl>
+                    <p class="mt-5 text-sm text-neutral-500">
+                        Data terakhir {{ $device->latestSensorData->recorded_at->format('d-m-Y H:i:s') }}
+                    </p>
+                @else
+                    <p class="mt-5 text-sm text-neutral-600">Belum ada data dari perangkat ini.</p>
+                @endif
+            </section>
+        @endforeach
+    </div>
+@endif

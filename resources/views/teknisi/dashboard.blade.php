@@ -32,8 +32,8 @@
 
         $menusOperasional = [
             [
-                'judul' => 'Monitoring EC Real-time',
-                'deskripsi' => 'Pantau pembacaan EC terbaru dan catat hasil pengukuran.',
+                'judul' => 'Monitoring Real-time',
+                'deskripsi' => 'Pantau data terbaru dari setiap perangkat sensor.',
                 'rute' => 'teknisi.ec.monitor',
                 'warna' => 'bg-secondary-700',
                 'ikon' => '<path d="M2 12h4l3-9 6 18 3-9h4" />',
