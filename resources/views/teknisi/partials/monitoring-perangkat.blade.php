@@ -34,7 +34,7 @@
                         <h3 id="perangkat-{{ $device->id }}" class="break-words font-mono text-sm font-medium text-neutral-900">{{ $device->device_code }}</h3>
                         <p class="mt-1 text-sm text-neutral-600">{{ $device->name ?? 'Tanpa nama' }}</p>
                     </div>
-                    <x-status-perangkat :status="$device->connection_status" />
+                    <x-status-perangkat :status="$device->status" />
                 </div>
 
                 @if ($device->latestSensorData)
