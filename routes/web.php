@@ -8,6 +8,7 @@ use App\Http\Controllers\MonitoringController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SensorDataController;
+use App\Http\Controllers\WaterQualityController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -40,6 +41,10 @@ Route::middleware('auth')->group(function () {
 
         Route::get('/monitoring-ec', [MonitoringController::class, 'monitor'])->name('ec.monitor');
         Route::get('/monitoring-ec/latest', [MonitoringController::class, 'latest'])->name('ec.latest');
+        
+        // Status mutu air per reaktor (WAT-13)
+        Route::get('/reaktor', [WaterQualityController::class, 'index'])->name('reaktor.index');
+        Route::get('/reaktor/latest', [WaterQualityController::class, 'latest'])->name('reaktor.latest');
 
         // Registrasi perangkat sensor (WAT-4)
         Route::get('/perangkat', [DeviceController::class, 'index'])->name('perangkat.index');

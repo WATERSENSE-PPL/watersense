@@ -1,6 +1,9 @@
 <?php
 
 return [
+    // Pembacaan terakhir yang lebih lama dari ini ditandai usang di halaman status reaktor (WAT-13).
+    'stale_after_minutes' => 30,
+
     'thresholds' => [
         'ph' => [
             'min' => 6.0,
