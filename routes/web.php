@@ -4,6 +4,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DeviceController;
 use App\Http\Controllers\IncidentController;
 use App\Http\Controllers\LabDataController;
+use App\Http\Controllers\MaintenanceLogController;
 use App\Http\Controllers\MonitoringController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
@@ -52,6 +53,11 @@ Route::middleware('auth')->group(function () {
         Route::get('/perangkat/status', [DeviceController::class, 'status'])->name('perangkat.status');
         Route::post('/perangkat', [DeviceController::class, 'store'])->name('perangkat.store');
         Route::post('/perangkat/{device}/token', [DeviceController::class, 'regenerateToken'])->name('perangkat.token');
+
+        // Riwayat perawatan perangkat (WAT-23)
+        Route::get('/riwayat-perawatan', [MaintenanceLogController::class, 'index'])->name('riwayat.index');
+        Route::get('/riwayat-perawatan/catat', [MaintenanceLogController::class, 'create'])->name('riwayat.create');
+        Route::post('/riwayat-perawatan', [MaintenanceLogController::class, 'store'])->name('riwayat.store');
 
         // Workbench insiden anomali (WAT-6)
         Route::get('/insiden', [IncidentController::class, 'index'])->name('insiden.index');

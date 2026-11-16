@@ -163,6 +163,16 @@
                 <p class="text-sm text-neutral-600">Insiden telah selesai.</p>
             @endif
 
+            @if (in_array($incident->status, ['in_progress', 'resolved'], true))
+                <div class="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-white p-6 shadow-sm sm:rounded-lg">
+                    <p class="text-sm text-neutral-700">Sudah memperbaiki perangkat ini? Simpan hasilnya ke riwayat perawatan.</p>
+                    <a href="{{ route('teknisi.riwayat.create', ['incident' => $incident->id]) }}"
+                        class="inline-flex items-center justify-center rounded-lg bg-primary-700 px-4 py-2.5 font-mono text-xs font-semibold uppercase tracking-widest text-white transition hover:bg-primary-800 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2">
+                        Catat perbaikan
+                    </a>
+                </div>
+            @endif
+
             <section class="rounded-lg bg-white shadow-sm sm:rounded-lg">
                 @if ($errors->has('photo'))
                     <div x-data x-init="$el.focus()" tabindex="-1" role="alert" aria-labelledby="ringkasan-foto-judul"
