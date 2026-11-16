@@ -55,4 +55,9 @@ class Incident extends Model
     {
         return $this->hasMany(IncidentPhoto::class);
     }
+
+    public function warningLetters(): HasMany
+    {
+        return $this->hasMany(WarningLetter::class);
+    }
 }
