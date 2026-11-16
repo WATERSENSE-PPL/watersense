@@ -7,6 +7,9 @@
 #
 # Then open http://127.0.0.1:8000 and log in as teknisiops@watersense.test / password
 # Stop with Ctrl+C. Override the port with: PORT=8010 ./run.sh
+#
+# The scheduler (php artisan schedule:work) runs next to the server, so devices:sync-status
+# (WAT-5) marks silent devices offline every minute. Its output goes to storage/logs/schedule-work.log.
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -57,7 +60,19 @@ fi
 echo
 echo "  Login: teknisiops@watersense.test / password"
 echo "  URL:   http://127.0.0.1:${PORT}"
+echo "  Scheduler: running (devices:sync-status every minute)"
 echo "  Stop:  Ctrl+C"
 echo
 export APP_URL="http://127.0.0.1:${PORT}"
-exec php artisan serve --port="$PORT"
+
+# Start the scheduler in the background and stop it together with the server.
+mkdir -p storage/logs
+php artisan schedule:work >> storage/logs/schedule-work.log 2>&1 &
+SCHEDULER_PID=$!
+cleanup() { kill "$SCHEDULER_PID" 2>/dev/null || true; }
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+# No "exec" here: the shell must stay alive so the trap can stop the scheduler on exit.
+php artisan serve --port="$PORT"
