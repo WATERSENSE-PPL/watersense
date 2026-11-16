@@ -60,7 +60,7 @@ class Device extends Model
      */
     public static function offlineAfterMinutes(): int
     {
-        return max(1, (int) config('devices.offline_after_minutes', 5));
+        return max(1, (int) config('devices.offline_after_minutes', 10));
     }
 
     public function isConnected(): bool
