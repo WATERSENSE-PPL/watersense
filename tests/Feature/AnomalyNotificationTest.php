@@ -97,4 +97,14 @@ class AnomalyNotificationTest extends TestCase
         Notification::assertSentToTimes($teknisi, AnomalyAlarmNotification::class, 1);
         Notification::assertSentToTimes($owner, AnomalyWarningNotification::class, 1);
     }
+
+    public function test_teknisi_melihat_pintu_masuk_notifikasi_di_navigasi(): void
+    {
+        $teknisi = User::factory()->create(['role' => Role::TeknisiOperasional]);
+
+        $response = $this->actingAs($teknisi)->get(route('notifications.index'));
+
+        $response->assertOk()
+            ->assertSee('aria-label="Notifikasi"', false);
+    }
 }
