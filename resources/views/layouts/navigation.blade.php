@@ -26,19 +26,18 @@
                             </svg>
                         </a>
                     @endif
-                    @if (Auth::user()->role === \App\Enums\Role::PelakuUsaha)
-                        <a href="{{ route('notifications.index') }}" aria-label="Notifikasi" title="Notifikasi"
-                            class="inline-flex h-10 w-10 items-center justify-center rounded-lg transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700 {{ request()->routeIs('notifications.*') ? 'bg-primary-50 text-primary-800' : 'text-gray-500 hover:bg-gray-100 hover:text-gray-800' }}">
-                            <span class="sr-only">Notifikasi</span>
-                            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5">
-                                <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
-                                <path d="M10 21h4" />
-                            </svg>
-                            @if (Auth::user()->unreadNotifications()->count() > 0)
-                                <span class="sr-only">{{ Auth::user()->unreadNotifications()->count() }} belum dibaca</span>
-                            @endif
-                        </a>
-                    @endif
+                    <a href="{{ route('notifications.index') }}" aria-label="Notifikasi" title="Notifikasi"
+                        class="relative inline-flex h-10 w-10 items-center justify-center rounded-lg transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700 {{ request()->routeIs('notifications.*') ? 'bg-primary-50 text-primary-800' : (Auth::user()->unreadNotifications()->count() > 0 ? 'text-primary-700 hover:bg-primary-50 hover:text-primary-800' : 'text-gray-500 hover:bg-gray-100 hover:text-gray-800') }}">
+                        <span class="sr-only">Notifikasi</span>
+                        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5">
+                            <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
+                            <path d="M10 21h4" />
+                        </svg>
+                        @if (Auth::user()->unreadNotifications()->count() > 0)
+                            <span class="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-primary-600" aria-hidden="true"></span>
+                            <span class="sr-only">{{ Auth::user()->unreadNotifications()->count() }} belum dibaca</span>
+                        @endif
+                    </a>
                     <a href="{{ route('profile.edit') }}" aria-label="Profil" title="Profil"
                         class="inline-flex h-10 w-10 items-center justify-center rounded-lg transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700 {{ request()->routeIs('profile.edit') ? 'bg-primary-50 text-primary-800' : 'text-gray-500 hover:bg-gray-100 hover:text-gray-800' }}">
                         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5">
@@ -113,18 +112,16 @@
                     Search
                 </a>
             @endif
-                @if (Auth::user()->role === \App\Enums\Role::PelakuUsaha)
-                    <a href="{{ route('notifications.index') }}" @click="open = false" class="flex min-h-11 items-center gap-3 px-4 text-sm font-medium hover:bg-gray-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-700 {{ request()->routeIs('notifications.*') ? 'bg-primary-50 text-primary-800' : 'text-gray-700 hover:text-primary-800' }}">
-                        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5">
-                            <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
-                            <path d="M10 21h4" />
-                        </svg>
-                        Notifikasi
-                        @if (Auth::user()->unreadNotifications()->count() > 0)
-                            <span class="rounded-full bg-primary-100 px-2 py-0.5 text-xs font-semibold text-primary-800">{{ Auth::user()->unreadNotifications()->count() }}</span>
-                        @endif
-                    </a>
+            <a href="{{ route('notifications.index') }}" @click="open = false" class="flex min-h-11 items-center gap-3 px-4 text-sm font-medium hover:bg-gray-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-700 {{ request()->routeIs('notifications.*') ? 'bg-primary-50 text-primary-800' : 'text-gray-700 hover:text-primary-800' }}">
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5">
+                    <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
+                    <path d="M10 21h4" />
+                </svg>
+                Notifikasi
+                @if (Auth::user()->unreadNotifications()->count() > 0)
+                    <span class="rounded-full bg-primary-100 px-2 py-0.5 text-xs font-semibold text-primary-800">{{ Auth::user()->unreadNotifications()->count() }}</span>
                 @endif
+            </a>
                 <a href="{{ route('profile.edit') }}" @click="open = false" class="flex min-h-11 items-center gap-3 px-4 text-sm font-medium text-gray-700 hover:bg-gray-100 hover:text-primary-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-700">
                 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5">
                     <circle cx="12" cy="8" r="4" />

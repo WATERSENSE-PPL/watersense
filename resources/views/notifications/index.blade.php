@@ -8,7 +8,7 @@
             @if ($unreadCount > 0)
                 <form method="POST" action="{{ route('notifications.read-all') }}">
                     @csrf
-                    <button type="submit" class="rounded-lg border border-gray-300 px-4 py-2.5 text-xs font-semibold uppercase tracking-widest text-gray-700 transition hover:bg-gray-50">
+                    <button type="submit" class="rounded-lg border border-neutral-300 px-4 py-2.5 text-xs font-semibold uppercase tracking-widest text-neutral-700 transition hover:bg-neutral-100">
                         Tandai semua dibaca
                     </button>
                 </form>
@@ -23,7 +23,7 @@
                     <p class="text-sm text-neutral-500">Belum dibaca</p>
                     <p class="mt-1 text-2xl font-bold text-neutral">{{ $unreadCount }}</p>
                 </div>
-                <a href="{{ route('usaha.dashboard') }}" class="text-sm font-semibold text-primary-700 hover:text-primary-800">Kembali ke dashboard</a>
+                <a href="{{ route('dashboard') }}" class="text-sm font-semibold text-primary-700 hover:text-primary-800">Kembali ke dashboard</a>
             </div>
 
             <div class="overflow-hidden rounded-lg bg-white shadow-sm">
@@ -36,19 +36,19 @@
                             </svg>
                         </span>
                         <h2 class="mt-4 text-lg font-semibold text-neutral">Belum ada notifikasi</h2>
-                        <p class="mx-auto mt-2 max-w-lg text-sm text-neutral-500">Jika sensor mendeteksi kondisi anomali pada usaha Anda, peringatannya akan muncul di halaman ini.</p>
+                        <p class="mx-auto mt-2 max-w-lg text-sm text-neutral-500">Jika sensor mendeteksi kondisi anomali, peringatannya akan muncul di halaman ini.</p>
                     </div>
                 @else
-                    <ul class="divide-y divide-gray-200">
+                    <ul class="divide-y divide-neutral-200">
                         @foreach ($notifications as $notification)
                             @php
                                 $severity = $notification->data['severity'] ?? 'warning';
                                 $isCritical = $severity === 'critical';
-                                $parameter = strtoupper($notification->data['parameter'] ?? 'parameter');
+                                $parameter = $notification->data['parameter'] ?? 'parameter';
                             @endphp
-                            <li class="flex flex-col gap-5 p-6 sm:flex-row sm:items-start sm:justify-between {{ $notification->read_at ? '' : 'bg-primary-50/40' }}">
+                            <li class="flex flex-col gap-5 p-6 sm:flex-row sm:items-start sm:justify-between {{ $notification->read_at ? '' : 'bg-primary-50' }}">
                                 <div class="flex gap-4">
-                                    <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full {{ $isCritical ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-700' }}">
+                                    <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full {{ $isCritical ? 'bg-primary-700 text-white' : 'bg-secondary-100 text-secondary-800' }}">
                                         <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                             <path d="M10.3 3.9 1.8 18.1A2 2 0 0 0 3.5 21h17a2 2 0 0 0 1.7-2.9L13.7 3.9a2 2 0 0 0-3.4 0Z" />
                                             <path d="M12 9v4m0 4h.01" />
@@ -57,7 +57,7 @@
                                     <div class="min-w-0">
                                         <div class="flex flex-wrap items-center gap-2">
                                             <h2 class="font-semibold text-neutral">{{ $isCritical ? 'Anomali kritis' : 'Peringatan anomali' }}</h2>
-                                            <span class="rounded-full px-2.5 py-0.5 text-xs font-semibold {{ $isCritical ? 'bg-red-100 text-red-800' : 'bg-amber-100 text-amber-800' }}">{{ $isCritical ? 'KRITIS' : 'PERINGATAN' }}</span>
+                                            <span class="rounded-full px-2.5 py-0.5 text-xs font-semibold {{ $isCritical ? 'bg-primary-700 text-white' : 'bg-secondary-100 text-secondary-800' }}">{{ $isCritical ? 'KRITIS' : 'PERINGATAN' }}</span>
                                             @unless ($notification->read_at)
                                                 <span class="rounded-full bg-primary-100 px-2.5 py-0.5 text-xs font-semibold text-primary-800">BARU</span>
                                             @endunless
@@ -71,15 +71,17 @@
                                 @unless ($notification->read_at)
                                     <form method="POST" action="{{ route('notifications.read', $notification->id) }}" class="sm:shrink-0">
                                         @csrf
-                                        <button type="submit" class="rounded-lg border border-gray-300 px-3 py-2 text-xs font-semibold uppercase tracking-widest text-gray-700 transition hover:bg-white">Tandai dibaca</button>
+                                        <button type="submit" class="rounded-lg border border-neutral-300 px-3 py-2 text-xs font-semibold uppercase tracking-widest text-neutral-700 transition hover:bg-white">Tandai dibaca</button>
                                     </form>
                                 @endunless
                             </li>
                         @endforeach
                     </ul>
-                    <div class="border-t border-gray-200 px-6 py-4">
-                        {{ $notifications->links() }}
-                    </div>
+                    @if ($notifications->hasPages())
+                        <div class="border-t border-neutral-200 px-6 py-4">
+                            {{ $notifications->links() }}
+                        </div>
+                    @endif
                 @endif
             </div>
         </div>
