@@ -22,14 +22,21 @@ class DeviceConnectionStatusTest extends TestCase
     public function test_status_koneksi_dihitung_dari_last_seen_at(): void
     {
         $this->assertSame('online', $this->perangkat(now()->subMinute())->connection_status);
-        $this->assertSame('offline', $this->perangkat(now()->subMinutes(6))->connection_status);
+        $this->assertSame('offline', $this->perangkat(now()->subMinutes(11))->connection_status);
         $this->assertSame('offline', $this->perangkat(null, 'offline')->connection_status);
     }
 
     public function test_tepat_di_batas_masih_online_lewat_satu_detik_offline(): void
     {
-        $this->assertSame('online', $this->perangkat(now()->subMinutes(5))->connection_status);
-        $this->assertSame('offline', $this->perangkat(now()->subMinutes(5)->subSecond())->connection_status);
+        $this->assertSame('online', $this->perangkat(now()->subMinutes(10))->connection_status);
+        $this->assertSame('offline', $this->perangkat(now()->subMinutes(10)->subSecond())->connection_status);
+    }
+
+    public function test_batas_bawaan_offline_adalah_10_menit(): void
+    {
+        $this->assertSame(10, Device::offlineAfterMinutes());
+        $this->assertSame('online', $this->perangkat(now()->subMinutes(9))->connection_status);
+        $this->assertSame('offline', $this->perangkat(now()->subMinutes(11))->connection_status);
     }
 
     public function test_batas_waktu_bisa_diatur_lewat_config(): void
@@ -58,7 +65,7 @@ class DeviceConnectionStatusTest extends TestCase
     public function test_scope_online_dan_offline_konsisten_dengan_accessor(): void
     {
         $this->perangkat(now()->subMinute());
-        $this->perangkat(now()->subMinutes(10));
+        $this->perangkat(now()->subMinutes(11));
         $this->perangkat(null);
         $this->perangkat(now(), 'error');
 
@@ -72,9 +79,9 @@ class DeviceConnectionStatusTest extends TestCase
 
     public function test_perintah_sinkron_menandai_offline_hanya_yang_sudah_lama_diam(): void
     {
-        $lama = $this->perangkat(now()->subMinutes(10), 'online');
+        $lama = $this->perangkat(now()->subMinutes(11), 'online');
         $baru = $this->perangkat(now()->subMinute(), 'online');
-        $error = $this->perangkat(now()->subMinutes(10), 'error');
+        $error = $this->perangkat(now()->subMinutes(11), 'error');
 
         $this->artisan('devices:sync-status')->assertSuccessful();
 
@@ -101,7 +108,7 @@ class DeviceConnectionStatusTest extends TestCase
             ->assertSee('data-status="online"', false)
             ->assertSee('data-status="offline"', false)
             ->assertSee('1 jam yang lalu')
-            ->assertSee('lebih dari 5 menit');
+            ->assertSee('lebih dari 10 menit');
     }
 
     public function test_endpoint_status_mengembalikan_badge_dan_ringkasan(): void
