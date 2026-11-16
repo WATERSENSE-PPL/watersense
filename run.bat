@@ -7,6 +7,9 @@ rem           --alarm  trigger the full anomaly pipeline: new incident + alarm t
 rem
 rem Then open http://127.0.0.1:8000 and log in as teknisiops@watersense.test / password
 rem Stop with Ctrl+C. Override the port with: set PORT=8010 && run.bat
+rem
+rem The scheduler (php artisan schedule:work) runs in its own minimized window, so devices:sync-status
+rem (WAT-5) marks silent devices offline every minute. Its output goes to storage\logs\schedule-work.log.
 setlocal
 cd /d "%~dp0"
 
@@ -36,6 +39,17 @@ if "%ALARM%"=="1" php artisan tinker --execute="$o = App\Models\User::factory()-
 echo.
 echo   Login: teknisiops@watersense.test / password
 echo   URL:   http://127.0.0.1:%PORT%
+echo   Scheduler: running in the "Watersense Scheduler" window (devices:sync-status every minute)
 echo   Stop:  Ctrl+C
 echo.
+
+rem Start the scheduler in its own minimized window. A window left over from a previous run is closed first.
+if not exist storage\logs mkdir storage\logs
+taskkill /fi "WINDOWTITLE eq Watersense Scheduler*" /t /f >nul 2>&1
+start "Watersense Scheduler" /min cmd /c "php artisan schedule:work >> storage\logs\schedule-work.log 2>&1"
+
 php artisan serve --port=%PORT%
+
+rem Stop the scheduler together with the server. If you answered Y to "Terminate batch job" this line is
+rem skipped: close the "Watersense Scheduler" window by hand (the next run also closes it).
+taskkill /fi "WINDOWTITLE eq Watersense Scheduler*" /t /f >nul 2>&1
