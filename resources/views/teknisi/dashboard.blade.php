@@ -60,6 +60,13 @@
                 'ikon' => '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />',
             ],
             [
+                'judul' => 'Riwayat Perawatan',
+                'deskripsi' => 'Catat hasil perbaikan perangkat dan lihat riwayat perawatannya.',
+                'rute' => 'teknisi.riwayat.index',
+                'warna' => 'bg-tertiary-700',
+                'ikon' => '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />',
+            ],
+            [
                 'judul' => 'Input Data Hasil Lab',
                 'deskripsi' => 'Catat hasil uji limbah kotor maupun limbah yang sudah diolah.',
                 'rute' => 'lab-data.index',
