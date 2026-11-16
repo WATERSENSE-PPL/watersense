@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\BusinessLetterController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DeviceController;
 use App\Http\Controllers\IncidentController;
@@ -8,6 +9,7 @@ use App\Http\Controllers\MonitoringController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SensorDataController;
+use App\Http\Controllers\WarningLetterController;
 use App\Http\Controllers\WaterQualityController;
 use Illuminate\Support\Facades\Route;
 
@@ -27,6 +29,10 @@ Route::middleware('auth')->group(function () {
     // Pelaku usaha kuliner
     Route::middleware('role:pelaku_usaha')->prefix('usaha')->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'usahaDashboard'])->name('usaha.dashboard');
+
+        // Surat peringatan/rekomendasi dari pengawas kawasan (WAT-28)
+        Route::get('/surat', [BusinessLetterController::class, 'index'])->name('usaha.surat.index');
+        Route::get('/surat/{letter}', [BusinessLetterController::class, 'show'])->name('usaha.surat.show');
     });
 
     // Dashboard bersama Teknisi dan Teknisi Operasional
@@ -84,6 +90,13 @@ Route::middleware('auth')->group(function () {
     Route::middleware('role:pengawas_kawasan')->prefix('pengawas')->group(function () {
         Route::view('/dashboard', 'pengawas.dashboard')->name('pengawas.dashboard');
         Route::get('/histori-data', [MonitoringController::class, 'history'])->name('pengawas.histori-data');
+
+        // Surat peringatan/rekomendasi digital ke UMKM (WAT-28)
+        Route::get('/pelanggaran', [WarningLetterController::class, 'violations'])->name('pengawas.pelanggaran.index');
+        Route::get('/pelanggaran/{incident}/surat/buat', [WarningLetterController::class, 'create'])->name('pengawas.surat.create');
+        Route::post('/pelanggaran/{incident}/surat', [WarningLetterController::class, 'store'])->name('pengawas.surat.store');
+        Route::get('/surat', [WarningLetterController::class, 'index'])->name('pengawas.surat.index');
+        Route::get('/surat/{letter}', [WarningLetterController::class, 'show'])->name('pengawas.surat.show');
     });
 
     Route::middleware('role:teknisi,teknisi_operasional')->group(function () {
