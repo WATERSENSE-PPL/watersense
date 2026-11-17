@@ -136,7 +136,7 @@
                 <div class="flex flex-col gap-4 border-b border-slate-200 pb-4 sm:flex-row sm:items-end sm:justify-between">
                     <div>
                         <h2 id="tahapan-title" class="text-lg font-bold text-neutral-900">Tahapan pengolahan</h2>
-                        <p class="mt-1 text-sm text-slate-600">Pilih satu tahap untuk melihat catatan sampel yang tersedia.</p>
+                        <p class="mt-1 text-sm text-slate-600">Bandingkan hasil lab awal dan akhir untuk usaha yang sama. Perangkat input dan output dapat berbeda.</p>
                     </div>
                     <div class="flex flex-wrap gap-2">
                         <button type="button" @click="toggleAllStages()" x-text="openStages.length === stageSlugs.length ? 'Tutup semua tahap' : 'Buka semua tahap'"
@@ -289,7 +289,6 @@
                                 @forelse ($stage['samples'] as $sample)
                                     <article class="mb-4 rounded-lg border border-slate-200 bg-white p-4 last:mb-0">
                                         <h4 class="font-semibold text-neutral-900">{{ $sample['business'] ?? 'Usaha' }}</h4>
-                                        <p class="mt-1 text-xs text-slate-600">Nilai berikut berasal dari catatan sampel terbaru masing-masing jenis, bukan pengukuran berpasangan.</p>
 
                                         <div class="mt-4 grid gap-4 lg:grid-cols-2">
                                             @foreach ([
@@ -307,6 +306,10 @@
                                                         </span>
                                                     </div>
                                                     @if ($sampleRecord)
+                                                        <p class="mt-1 text-xs text-slate-600">
+                                                            Perangkat:
+                                                            {{ $sampleRecord->device?->device_code ?? 'Tidak dikaitkan ke perangkat' }}
+                                                        </p>
                                                         <dl class="mt-3 grid grid-cols-2 gap-3">
                                                             @foreach ($parameters as $parameter)
                                                                 <div class="border-t border-slate-100 pt-2">
@@ -318,10 +321,55 @@
                                                             @endforeach
                                                         </dl>
                                                     @else
-                                                        <p class="mt-3 text-sm text-slate-600">Belum ada catatan untuk jenis sampel ini.</p>
+                                                        @if ($sampleType['key'] === 'treated' && $sample['raw'] && ! $sample['treated'])
+                                                            <p class="mt-3 text-sm text-slate-600">Sampel air limbah sudah dicatat. Belum ada catatan sampel air olahan untuk tahap ini.</p>
+                                                        @endif
                                                     @endif
+
+                                                    @php
+                                                        $sensorReading = $sample[$sampleType['key'] . '_sensor'];
+                                                    @endphp
+                                                    <div class="mt-4 rounded-md bg-slate-50 p-3">
+                                                        <h6 class="text-xs font-semibold text-slate-800">Perbandingan pH laboratorium dan sensor</h6>
+                                                        @if ($sampleRecord && $sensorReading && $sampleRecord->ph !== null && $sensorReading->ph !== null)
+                                                            @php
+                                                                $sensorLabDifference = (float) $sensorReading->ph - (float) $sampleRecord->ph;
+                                                            @endphp
+                                                            <p class="mt-1 text-xs leading-5 text-slate-700">
+                                                                Lab {{ $sampleRecord->ph }} — sensor {{ $sensorReading->ph }}
+                                                                (selisih sensor − lab:
+                                                                {{ $sensorLabDifference >= 0 ? '+' : '' }}{{ number_format($sensorLabDifference, 2, ',', '.') }})
+                                                            </p>
+                                                            <p class="mt-1 text-xs text-slate-500">
+                                                                Perangkat {{ $sampleRecord->device?->device_code }} dan tanggal {{ $sensorReading->recorded_at->format('d M Y') }} cocok dengan sampel lab ini. Sensor tidak mencatat tahap proses.
+                                                            </p>
+                                                        @else
+                                                            <p class="mt-1 text-xs leading-5 text-slate-600">
+                                                                Perbandingan pH belum tersedia. Diperlukan hasil lab dan pembacaan sensor untuk perangkat sampel ini pada tanggal yang sama.
+                                                            </p>
+                                                        @endif
+                                                    </div>
                                                 </div>
                                             @endforeach
+                                        </div>
+
+                                        <div class="mt-5 border-t border-slate-200 pt-4">
+                                            <h5 class="text-sm font-semibold text-slate-800">Perbandingan pengukuran awal dan akhir</h5>
+                                            @if ($sample['comparison'] !== null)
+                                                <dl class="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+                                                    @foreach ($parameters as $parameter)
+                                                        @php
+                                                            $difference = $sample['comparison'][$parameter['key']];
+                                                        @endphp
+                                                        <div class="border-t border-slate-100 pt-2">
+                                                            <dt class="text-xs text-slate-600">{{ $parameter['label'] }}</dt>
+                                                            <dd class="mt-1 font-mono text-sm font-semibold text-neutral-900">
+                                                                {{ $difference !== null ? (($difference >= 0 ? '+' : '') . number_format($difference, 2, ',', '.') . ' ' . $parameter['unit']) : 'Data belum lengkap' }}
+                                                            </dd>
+                                                        </div>
+                                                    @endforeach
+                                                </dl>
+                                            @endif
                                         </div>
                                     </article>
                                 @empty
