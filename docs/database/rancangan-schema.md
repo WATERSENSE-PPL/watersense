@@ -56,9 +56,9 @@ erDiagram
 | `lab_data` | Hasil lab raw (awal) / treated (akhir) per tahap | #7–#12 | lama |
 | `incidents` | Anomali + status penanganan | #14, #15 | lama |
 | `incident_photos` | Foto bukti servis | #15 | lama |
-| `maintenances` | Jadwal, persetujuan, pengingat, dan hasil perawatan | #17–#21 | **baru** |
+| `maintenances` | Jadwal, persetujuan, dan pengingat perawatan bak | #17–#19, #21 | **baru** |
 | `warning_letters` | Surat peringatan/rekomendasi, terkait insiden (dari WAT-28) | #25 | dari main |
-| `maintenance_logs` | Catatan hasil perbaikan per perangkat (dari WAT-23) | #20 | dari main |
+| `maintenance_logs` | Catatan hasil perbaikan per perangkat; satu-satunya tempat hasil pekerjaan (dari WAT-23) | #20 | dari main |
 | `guides` | Panduan baku mutu & SOP (Markdown) | #26 | **baru** |
 | ~~`sensor_readings`~~ | Tabel EC manual lama, tidak dipakai kode | — | **dihapus** |
 

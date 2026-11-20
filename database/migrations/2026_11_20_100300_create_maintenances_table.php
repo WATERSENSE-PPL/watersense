@@ -8,7 +8,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        // Jadwal sekaligus hasil perawatan bak (PBI #17-#21).
+        // Jadwal perawatan bak (PBI #17-#19, #21). Hasil pekerjaan dicatat di maintenance_logs.
         Schema::create('maintenances', function (Blueprint $table) {
             $table->id();
             $table->foreignId('tank_id')->constrained()->cascadeOnDelete();
@@ -22,10 +22,6 @@ return new class extends Migration
             $table->timestamp('approved_at')->nullable();
             $table->enum('status', ['scheduled', 'done', 'cancelled'])->default('scheduled');
             $table->foreignId('created_by')->constrained('users');
-            $table->foreignId('done_by')->nullable()->constrained('users')->nullOnDelete();
-            $table->timestamp('done_at')->nullable();
-            $table->text('result_notes')->nullable();
-            $table->string('photo_path')->nullable();
             $table->timestamps();
 
             $table->index(['tank_id', 'scheduled_at']);

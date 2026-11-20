@@ -5,20 +5,19 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** Jadwal sekaligus hasil perawatan bak (PBI #17-#21). */
+/** Jadwal perawatan bak (PBI #17-#19, #21). Hasil pekerjaan dicatat di MaintenanceLog. */
 class Maintenance extends Model
 {
     protected $fillable = [
         'tank_id', 'type', 'title', 'scheduled_at', 'cycle_days', 'reminded_at',
         'approval_status', 'approved_by', 'approved_at', 'status',
-        'created_by', 'done_by', 'done_at', 'result_notes', 'photo_path',
+        'created_by',
     ];
 
     protected $casts = [
         'scheduled_at' => 'datetime',
         'reminded_at' => 'datetime',
         'approved_at' => 'datetime',
-        'done_at' => 'datetime',
     ];
 
     public function tank(): BelongsTo
@@ -34,10 +33,5 @@ class Maintenance extends Model
     public function approver(): BelongsTo
     {
         return $this->belongsTo(User::class, 'approved_by');
-    }
-
-    public function performer(): BelongsTo
-    {
-        return $this->belongsTo(User::class, 'done_by');
     }
 }
