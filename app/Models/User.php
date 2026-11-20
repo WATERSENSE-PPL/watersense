@@ -27,6 +27,12 @@ class User extends Authenticatable
         return $this->hasMany(Business::class, 'owner_id');
     }
 
+    /** Kawasan yang dipegang pengawas kawasan. */
+    public function areas()
+    {
+        return $this->belongsToMany(Area::class);
+    }
+
     public function labEntries()
     {
         return $this->hasMany(LabData::class, 'input_by');

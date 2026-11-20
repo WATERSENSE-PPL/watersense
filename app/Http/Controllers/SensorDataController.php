@@ -22,7 +22,7 @@ class SensorDataController extends Controller
     public function store(StoreSensorDataRequest $request): RedirectResponse
     {
         $sensorData = SensorData::query()->create([
-            ...$request->safe()->only(['device_id', 'ph', 'turbidity', 'tds', 'temperature']),
+            ...$request->safe()->only(['device_id', 'ph', 'turbidity', 'tds', 'temperature', 'ec']),
             'recorded_at' => now(),
         ]);
 

@@ -2,7 +2,9 @@
 
 namespace Database\Seeders;
 
+use App\Enums\InstallationPoint;
 use App\Enums\Role;
+use App\Models\Area;
 use App\Models\Business;
 use App\Models\Device;
 use App\Models\User;
@@ -26,15 +28,19 @@ class DatabaseSeeder extends Seeder
             );
         }
 
+        $area = Area::firstOrCreate(['name' => 'Kawasan Demo']);
+        User::where('email', 'pengawas@watersense.test')->firstOrFail()
+            ->areas()->syncWithoutDetaching([$area->id]);
+
         $owner = User::where('email', 'usaha@watersense.test')->firstOrFail();
         $business = Business::firstOrCreate(
             ['owner_id' => $owner->id, 'name' => 'Usaha Demo'],
-            ['area_code' => 'DEMO'],
+            ['area_id' => $area->id],
         );
 
         Device::firstOrCreate(
             ['device_code' => 'WS-DEMO-01'],
-            ['business_id' => $business->id, 'status' => 'online'],
+            ['business_id' => $business->id, 'installation_point' => InstallationPoint::Outlet, 'status' => 'online'],
         );
     }
 }

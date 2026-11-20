@@ -19,6 +19,7 @@ class SensorData extends Model
         'turbidity',
         'tds',
         'temperature',
+        'ec',
         'quality_status',
         'recorded_at',
     ];
