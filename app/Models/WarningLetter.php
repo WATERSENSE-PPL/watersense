@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/** Surat peringatan / rekomendasi dari pengawas kawasan (PBI #25). */
 class WarningLetter extends Model
 {
     use HasFactory;

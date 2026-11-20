@@ -16,7 +16,7 @@ class Device extends Model
     use HasFactory;
 
     protected $fillable = [
-        'business_id', 'device_code', 'status', 'last_seen_at',
+        'business_id', 'tank_id', 'device_code', 'status', 'last_seen_at',
         'name', 'installation_point', 'installed_at',
     ];
 
@@ -28,6 +28,19 @@ class Device extends Model
         'installation_point' => InstallationPoint::class,
         'api_token_generated_at' => 'datetime',
     ];
+
+    /**
+     * Perangkat selalu terhubung ke bak sesuai titik pemasangannya, jadi
+     * form registrasi tetap cukup memilih titik pemasangan.
+     */
+    protected static function booted(): void
+    {
+        static::saving(function (Device $device) {
+            if ($device->business_id && $device->installation_point && $device->isDirty(['business_id', 'installation_point'])) {
+                $device->tank_id = Tank::forPoint($device->business_id, $device->installation_point)->id;
+            }
+        });
+    }
 
     /**
      * Membuat token baru dan menyimpan hash-nya. Teks asli hanya tersedia
@@ -109,6 +122,11 @@ class Device extends Model
     public function business(): BelongsTo
     {
         return $this->belongsTo(Business::class);
+    }
+
+    public function tank(): BelongsTo
+    {
+        return $this->belongsTo(Tank::class);
     }
 
     public function sensorData(): HasMany

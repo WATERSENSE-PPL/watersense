@@ -15,7 +15,6 @@ class BusinessFactory extends Factory
         return [
             'owner_id' => User::factory(),
             'name' => $this->faker->company(),
-            'area_code' => $this->faker->postcode(),
         ];
     }
 }

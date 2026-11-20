@@ -11,11 +11,26 @@ class Business extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['owner_id', 'name', 'area_code'];
+    protected $fillable = ['owner_id', 'area_id', 'name', 'address'];
 
     public function owner(): BelongsTo
     {
         return $this->belongsTo(User::class, 'owner_id');
+    }
+
+    public function area(): BelongsTo
+    {
+        return $this->belongsTo(Area::class);
+    }
+
+    public function tanks(): HasMany
+    {
+        return $this->hasMany(Tank::class)->orderBy('sequence');
+    }
+
+    public function warningLetters(): HasMany
+    {
+        return $this->hasMany(WarningLetter::class);
     }
 
     public function devices(): HasMany

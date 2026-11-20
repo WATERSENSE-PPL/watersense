@@ -18,7 +18,7 @@ class SensorDataController extends Controller
 
         $sensorData = DB::transaction(function () use ($request, $device) {
             $sensorData = SensorData::query()->create([
-                ...$request->safe()->only(['ph', 'turbidity', 'tds', 'temperature']),
+                ...$request->safe()->only(['ph', 'turbidity', 'tds', 'temperature', 'ec']),
                 'device_id' => $device->id,
                 'recorded_at' => $this->waktuBaca($request->validated('recorded_at')),
             ]);

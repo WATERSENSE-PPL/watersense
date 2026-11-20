@@ -28,6 +28,7 @@ class StoreSensorDataRequest extends FormRequest
             'turbidity' => ['nullable', 'required_without_all:ph,tds,temperature', 'numeric', 'min:0', 'max:99999999.99'],
             'tds' => ['nullable', 'required_without_all:ph,turbidity,temperature', 'numeric', 'min:0', 'max:99999999.99'],
             'temperature' => ['nullable', 'required_without_all:ph,turbidity,tds', 'numeric', 'between:-10,100'],
+            'ec' => ['nullable', 'numeric', 'min:0', 'max:99999999.99'],
         ];
     }
 }
