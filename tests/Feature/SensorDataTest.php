@@ -94,7 +94,7 @@ class SensorDataTest extends TestCase
         $this->actingAs($owner)
             ->get(route('notifications.index'))
             ->assertOk()
-            ->assertSee('Notifikasi Anomali')
+            ->assertSee('Peringatan anomali kualitas air dan surat dari pengawas kawasan')
             ->assertSee('Tandai dibaca');
 
         $this->actingAs($owner)

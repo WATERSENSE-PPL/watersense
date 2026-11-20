@@ -57,7 +57,8 @@ erDiagram
 | `incidents` | Anomali + status penanganan | #14, #15 | lama |
 | `incident_photos` | Foto bukti servis | #15 | lama |
 | `maintenances` | Jadwal, persetujuan, pengingat, dan hasil perawatan | #17–#21 | **baru** |
-| `warning_letters` | Surat peringatan/rekomendasi | #25 | **baru** |
+| `warning_letters` | Surat peringatan/rekomendasi, terkait insiden (dari WAT-28) | #25 | dari main |
+| `maintenance_logs` | Catatan hasil perbaikan per perangkat (dari WAT-23) | #20 | dari main |
 | `guides` | Panduan baku mutu & SOP (Markdown) | #26 | **baru** |
 | ~~`sensor_readings`~~ | Tabel EC manual lama, tidak dipakai kode | — | **dihapus** |
 
@@ -76,6 +77,6 @@ Keduanya ada di `config/water_quality.php`:
 
 ## Belum dikerjakan
 
-Tabel untuk Sprint 2 sudah ada, tetapi fiturnya belum: halaman maintenance,
-surat peringatan, panduan, laporan kepatuhan, serta pembatasan data pengawas per
+Tabel untuk Sprint 2 sudah ada, tetapi fiturnya belum: jadwal maintenance
+(`maintenances`), panduan, laporan kepatuhan, serta pembatasan data pengawas per
 kawasan (#24).
