@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Device;
 use App\Models\LabData;
 use App\Models\SensorData;
 use Illuminate\Http\Request;
@@ -36,6 +37,7 @@ class DashboardController extends Controller
 
         $latestLabData = collect();
         $labSampleCount = 0;
+        $sensorReadingsBySample = collect();
 
         if ($businessIds !== []) {
             $businessLabData = LabData::query()->whereIn('business_id', $businessIds);
@@ -52,11 +54,41 @@ class DashboardController extends Controller
                         ->on('lab_data.waste_type', '=', 'latest_lab.waste_type')
                         ->on('lab_data.sampled_at', '=', 'latest_lab.sampled_at');
                 })
-                ->with('business')
+                ->with(['business', 'device'])
                 ->select('lab_data.*')
                 ->orderByDesc('lab_data.sampled_at')
                 ->orderByDesc('lab_data.id')
                 ->get();
+
+            $deviceBusinessIds = $devices->mapWithKeys(
+                fn ($device) => [$device->id => $device->business_id]
+            );
+            $samplePairs = $latestLabData
+                ->filter(fn (LabData $sample) => $sample->device_id !== null
+                    && $deviceBusinessIds->get($sample->device_id) === $sample->business_id)
+                ->map(fn (LabData $sample) => [
+                    'device_id' => $sample->device_id,
+                    'sampled_at' => $sample->sampled_at->toDateString(),
+                ])
+                ->unique(fn (array $sample) => $sample['device_id'].'|'.$sample['sampled_at'])
+                ->values();
+
+            if ($samplePairs->isNotEmpty()) {
+                $sensorReadingsBySample = SensorData::query()
+                    ->where(function ($query) use ($samplePairs) {
+                        foreach ($samplePairs as $sample) {
+                            $query->orWhere(function ($query) use ($sample) {
+                                $query->where('device_id', $sample['device_id'])
+                                    ->whereDate('recorded_at', $sample['sampled_at']);
+                            });
+                        }
+                    })
+                    ->orderByDesc('recorded_at')
+                    ->orderByDesc('id')
+                    ->get()
+                    ->unique(fn (SensorData $reading) => $reading->device_id.'|'.$reading->recorded_at->toDateString())
+                    ->keyBy(fn (SensorData $reading) => $reading->device_id.'|'.$reading->recorded_at->toDateString());
+            }
         }
 
         $stageDefinitions = [
@@ -82,17 +114,49 @@ class DashboardController extends Controller
             ],
         ];
 
-        $stages = collect($stageDefinitions)->map(function (array $stage) use ($latestLabData) {
+        $deviceBusinessIds = $devices->mapWithKeys(
+            fn ($device) => [$device->id => $device->business_id]
+        );
+        $stages = collect($stageDefinitions)->map(function (array $stage) use ($latestLabData, $sensorReadingsBySample, $deviceBusinessIds) {
             $stage['samples'] = $latestLabData
                 ->where('process_stage', $stage['slug'])
                 ->groupBy('business_id')
-                ->map(function ($samples) {
+                ->map(function ($samples) use ($sensorReadingsBySample, $deviceBusinessIds) {
                     $first = $samples->first();
+                    $raw = $samples->firstWhere('waste_type', 'raw');
+                    $treated = $samples->firstWhere('waste_type', 'treated');
+                    $hasPairedSamples = $raw !== null && $treated !== null;
+
+                    $sensorReadingFor = function (?LabData $sample) use ($sensorReadingsBySample, $deviceBusinessIds, $first): ?SensorData {
+                        if (! $sample
+                            || $sample->device_id === null
+                            || $deviceBusinessIds->get($sample->device_id) !== $first->business_id) {
+                            return null;
+                        }
+
+                        return $sensorReadingsBySample->get(
+                            $sample->device_id.'|'.$sample->sampled_at->toDateString()
+                        );
+                    };
 
                     return [
                         'business' => $first->business?->name,
-                        'raw' => $samples->firstWhere('waste_type', 'raw'),
-                        'treated' => $samples->firstWhere('waste_type', 'treated'),
+                        'raw' => $raw,
+                        'treated' => $treated,
+                        'comparison' => $hasPairedSamples
+                            ? collect(['ph', 'bod', 'cod', 'tss', 'oil_grease'])
+                                ->mapWithKeys(fn (string $parameter) => [
+                                    $parameter => $raw->{$parameter} !== null && $treated->{$parameter} !== null
+                                        ? (float) $treated->{$parameter} - (float) $raw->{$parameter}
+                                        : null,
+                                ])
+                                ->all()
+                            : null,
+                        'comparison_context' => $hasPairedSamples
+                            ? 'Sampel berasal dari usaha dan tahap yang sama; perangkat input dan output dapat berbeda.'
+                            : null,
+                        'raw_sensor' => $sensorReadingFor($raw),
+                        'treated_sensor' => $sensorReadingFor($treated),
                     ];
                 })
                 ->values();
@@ -113,7 +177,9 @@ class DashboardController extends Controller
             'stages' => $stages,
             'summary' => [
                 'device_count' => $devices->count(),
-                'online_device_count' => $devices->where('status', 'online')->count(),
+                'online_device_count' => $devices
+                    ->filter(fn (Device $device) => $device->connection_status === 'online')
+                    ->count(),
                 'lab_sample_count' => $labSampleCount,
                 'latest_sensor_at' => $latestSensorAt,
                 'latest_lab_at' => $latestLabAt,
