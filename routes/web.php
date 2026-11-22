@@ -36,9 +36,24 @@ Route::middleware('auth')->group(function () {
         Route::get('/surat/{letter}', [BusinessLetterController::class, 'show'])->name('usaha.surat.show');
     });
 
-    // Dashboard bersama Teknisi dan Teknisi Operasional
-    Route::middleware('role:teknisi,teknisi_operasional')->prefix('teknisi')->group(function () {
+    // Dashboard dan fitur operasional teknisi
+    Route::middleware('role:teknisi_operasional')->prefix('teknisi')->group(function () {
         Route::view('/dashboard', 'teknisi.dashboard')->name('teknisi.dashboard');
+
+        Route::view('/sensor', 'teknisi.halaman', [
+            'judul' => 'Pemantauan Kinerja Sensor',
+            'deskripsi' => 'Pantau kinerja dan kondisi sensor di lapangan.',
+        ])->name('teknisi.sensor');
+
+        Route::view('/pengolahan', 'teknisi.halaman', [
+            'judul' => 'Proses Pengolahan Limbah',
+            'deskripsi' => 'Kelola proses pengolahan limbah cair.',
+        ])->name('teknisi.pengolahan');
+
+        Route::view('/perawatan', 'teknisi.halaman', [
+            'judul' => 'Tindakan Perawatan',
+            'deskripsi' => 'Catat dan lakukan tindakan perawatan perangkat dan instalasi.',
+        ])->name('teknisi.perawatan');
     });
 
     Route::middleware('role:teknisi_operasional')->prefix('teknisi')->name('teknisi.')->group(function () {
@@ -74,24 +89,6 @@ Route::middleware('auth')->group(function () {
         Route::post('/insiden/{incident}/photos', [IncidentController::class, 'storePhoto'])->name('insiden.store-photo');
     });
 
-    // Fitur khusus Teknisi (WAT-2)
-    Route::middleware('role:teknisi')->prefix('teknisi')->group(function () {
-        Route::view('/sensor', 'teknisi.halaman', [
-            'judul' => 'Pemantauan Kinerja Sensor',
-            'deskripsi' => 'Pantau kinerja dan kondisi sensor di lapangan.',
-        ])->name('teknisi.sensor');
-
-        Route::view('/pengolahan', 'teknisi.halaman', [
-            'judul' => 'Proses Pengolahan Limbah',
-            'deskripsi' => 'Kelola proses pengolahan limbah cair.',
-        ])->name('teknisi.pengolahan');
-
-        Route::view('/perawatan', 'teknisi.halaman', [
-            'judul' => 'Tindakan Perawatan',
-            'deskripsi' => 'Catat dan lakukan tindakan perawatan perangkat dan instalasi.',
-        ])->name('teknisi.perawatan');
-    });
-
     // Pengawas kawasan
     Route::middleware('role:pengawas_kawasan')->prefix('pengawas')->group(function () {
         Route::view('/dashboard', 'pengawas.dashboard')->name('pengawas.dashboard');
@@ -105,7 +102,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/surat/{letter}', [WarningLetterController::class, 'show'])->name('pengawas.surat.show');
     });
 
-    Route::middleware('role:teknisi,teknisi_operasional')->group(function () {
+    Route::middleware('role:teknisi_operasional')->group(function () {
         Route::get('/lab-data', [LabDataController::class, 'index'])->name('lab-data.index');
         Route::get('/lab-data/create', [LabDataController::class, 'create'])->name('lab-data.create');
         Route::post('/lab-data', [LabDataController::class, 'store'])->name('lab-data.store');
