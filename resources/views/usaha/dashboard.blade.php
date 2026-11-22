@@ -69,6 +69,9 @@
                     <a href="#hasil-lab" class="inline-flex min-h-11 items-center rounded-lg bg-secondary-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-secondary-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary-700">
                         Lihat hasil lab
                     </a>
+                    <a href="{{ route('usaha.jadwal-pembersihan.index') }}" class="inline-flex min-h-11 items-center rounded-lg border border-primary-700 px-4 py-2 text-sm font-semibold text-primary-700 transition hover:bg-primary-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700">
+                        Jadwal pembersihan bak
+                    </a>
                 </div>
             </header>
 

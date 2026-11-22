@@ -20,6 +20,7 @@ class RoleAccessTest extends TestCase
     {
         return [
             '/usaha/dashboard' => [Role::PelakuUsaha],
+            '/usaha/jadwal-pembersihan' => [Role::PelakuUsaha],
             '/teknisi/dashboard' => [Role::Teknisi, Role::TeknisiOperasional],
             '/teknisi/sensor' => [Role::Teknisi],
             '/teknisi/pengolahan' => [Role::Teknisi],
@@ -33,6 +34,7 @@ class RoleAccessTest extends TestCase
             '/teknisi/perangkat/status' => [Role::TeknisiOperasional],
             '/teknisi/pembacaan-sensor' => [Role::TeknisiOperasional],
             '/teknisi/insiden' => [Role::TeknisiOperasional],
+            '/teknisi/jadwal-pembersihan' => [Role::TeknisiOperasional],
             '/lab-data' => [Role::Teknisi, Role::TeknisiOperasional],
             '/lab-data/create' => [Role::Teknisi, Role::TeknisiOperasional],
             '/pengawas/dashboard' => [Role::PengawasKawasan],
