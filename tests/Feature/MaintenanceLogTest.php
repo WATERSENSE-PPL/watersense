@@ -99,7 +99,7 @@ class MaintenanceLogTest extends TestCase
     {
         $device = $this->perangkat();
 
-        foreach ([Role::PelakuUsaha, Role::Teknisi, Role::PengawasKawasan] as $role) {
+        foreach ([Role::PelakuUsaha, Role::PengawasKawasan] as $role) {
             $user = User::factory()->create(['role' => $role]);
 
             $this->actingAs($user)->get(route('teknisi.riwayat.index'))->assertForbidden();

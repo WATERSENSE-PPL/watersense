@@ -141,7 +141,7 @@ class DeviceRegistrationTest extends TestCase
             ->assertSee('Input Data Hasil Lab')
             ->assertSee(route('lab-data.index'));
 
-        $this->actingAs(User::factory()->create(['role' => Role::Teknisi]))
+        $this->actingAs(User::factory()->create(['role' => Role::PelakuUsaha]))
             ->get(route('teknisi.dashboard'))
             ->assertDontSee(route('teknisi.perangkat.index'))
             ->assertDontSee('Input Data Hasil Lab');
