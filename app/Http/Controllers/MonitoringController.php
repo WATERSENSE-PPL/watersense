@@ -2,11 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Business;
 use App\Models\Device;
 use App\Models\SensorData;
+use App\Services\WaterQualityStatusService;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class MonitoringController extends Controller
@@ -28,23 +31,83 @@ class MonitoringController extends Controller
         ]);
     }
 
-    public function history(Request $request): View
+    public function history(Request $request, WaterQualityStatusService $statusService): View
     {
         $filters = $request->validate([
             'from' => ['nullable', 'date'],
             'to' => ['nullable', 'date', 'after_or_equal:from'],
+            'business_id' => ['nullable', 'integer', 'exists:businesses,id'],
         ]);
-
-        $readings = SensorData::query()
-            ->with('device')
+        $supervisorId = $request->user()->id;
+        $businesses = Business::query()
+            ->whereHas('area.supervisors', function ($query) use ($supervisorId) {
+                $query->where('users.id', $supervisorId);
+            })
+            ->orderBy('name')
+            ->get(['id', 'name']);
+        $readingsInAssignedAreas = SensorData::query()
+            ->whereHas('device.tank.business.area.supervisors', function ($query) use ($supervisorId) {
+                $query->where('users.id', $supervisorId);
+            })
+            ->when($filters['business_id'] ?? null, function ($query, $businessId) {
+                $query->whereHas('device.tank.business', fn ($query) => $query->whereKey($businessId));
+            })
             ->when($filters['from'] ?? null, fn ($query, $from) => $query->whereDate('recorded_at', '>=', $from))
-            ->when($filters['to'] ?? null, fn ($query, $to) => $query->whereDate('recorded_at', '<=', $to))
-            ->latest('recorded_at')
+            ->when($filters['to'] ?? null, fn ($query, $to) => $query->whereDate('recorded_at', '<=', $to));
+
+        $readingDates = (clone $readingsInAssignedAreas)
+            ->selectRaw('DATE(sensor_data.recorded_at) as reading_date')
+            ->distinct()
+            ->orderByDesc('reading_date')
             ->paginate(25)
             ->withQueryString();
+        $datesOnPage = $readingDates->getCollection()->pluck('reading_date')->all();
+        $readingsByDate = collect();
+
+        if ($datesOnPage !== []) {
+            $latestReadings = SensorData::query()
+                ->join('devices as history_devices', 'sensor_data.device_id', '=', 'history_devices.id')
+                ->select('sensor_data.*')
+                ->selectRaw('DATE(sensor_data.recorded_at) as reading_date')
+                ->with(['device.tank.business'])
+                ->whereHas('device.tank.business.area.supervisors', function ($query) use ($supervisorId) {
+                    $query->where('users.id', $supervisorId);
+                })
+                ->when($filters['business_id'] ?? null, fn ($query, $businessId) => $query->where('history_devices.business_id', $businessId))
+                ->whereNotNull('history_devices.tank_id')
+                ->whereIn(DB::raw('DATE(sensor_data.recorded_at)'), $datesOnPage)
+                ->whereNotExists(function ($query) {
+                    $query->selectRaw('1')
+                        ->from('sensor_data as newer_readings')
+                        ->join('devices as newer_devices', 'newer_readings.device_id', '=', 'newer_devices.id')
+                        ->whereColumn('newer_devices.tank_id', 'history_devices.tank_id')
+                        ->whereRaw('DATE(newer_readings.recorded_at) = DATE(sensor_data.recorded_at)')
+                        ->where(function ($query) {
+                            $query->whereColumn('newer_readings.recorded_at', '>', 'sensor_data.recorded_at')
+                                ->orWhere(function ($query) {
+                                    $query->whereColumn('newer_readings.recorded_at', '=', 'sensor_data.recorded_at')
+                                        ->whereColumn('newer_readings.id', '>', 'sensor_data.id');
+                                });
+                        });
+                })
+                ->orderBy('history_devices.tank_id')
+                ->orderByDesc('sensor_data.recorded_at')
+                ->orderByDesc('sensor_data.id')
+                ->get();
+
+            $readingsByDate = $latestReadings->groupBy('reading_date');
+            $qualityAssessments = $latestReadings->mapWithKeys(
+                fn (SensorData $reading) => [$reading->id => $statusService->assess($reading)]
+            );
+        } else {
+            $qualityAssessments = collect();
+        }
 
         return view('pengawas.histori-data', [
-            'readings' => $readings,
+            'businesses' => $businesses,
+            'readingDates' => $readingDates,
+            'readingsByDate' => $readingsByDate,
+            'qualityAssessments' => $qualityAssessments,
             'filters' => $filters,
         ]);
     }
