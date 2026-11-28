@@ -10,6 +10,7 @@ use App\Models\SensorData;
 use App\Models\User;
 use App\Notifications\AnomalyAlarmNotification;
 use App\Notifications\AnomalyWarningNotification;
+use App\Notifications\LabDataAnomalyWarningNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
@@ -30,6 +31,73 @@ class AnomalyNotificationTest extends TestCase
         event(new SensorDataReceived($sensor));
 
         Notification::assertSentTo($owner, AnomalyWarningNotification::class);
+    }
+
+    public function test_owner_menerima_notifikasi_untuk_hasil_lab_raw_dan_treated_di_luar_baku_mutu(): void
+    {
+        Notification::fake();
+
+        $owner = User::factory()->create(['role' => Role::PelakuUsaha]);
+        $business = Business::factory()->create(['owner_id' => $owner->id]);
+        $teknisi = User::factory()->create(['role' => Role::TeknisiOperasional]);
+
+        $this->actingAs($teknisi)
+            ->post(route('lab-data.store'), [
+                'business_id' => $business->id,
+                'waste_type' => 'raw',
+                'sampled_at' => now()->toDateString(),
+                'bod' => 31,
+            ])
+            ->assertRedirect(route('lab-data.index'));
+
+        $this->actingAs($teknisi)
+            ->post(route('lab-data.store'), [
+                'business_id' => $business->id,
+                'waste_type' => 'treated',
+                'sampled_at' => now()->toDateString(),
+                'cod' => 101,
+            ])
+            ->assertRedirect(route('lab-data.index'));
+
+        Notification::assertSentToTimes($owner, LabDataAnomalyWarningNotification::class, 2);
+        Notification::assertSentTo(
+            $owner,
+            LabDataAnomalyWarningNotification::class,
+            fn (LabDataAnomalyWarningNotification $notification) => $notification->labData->waste_type === 'raw'
+                && $notification->anomaly['parameter'] === 'bod'
+                && $notification->anomaly['threshold'] === 30.0,
+        );
+        Notification::assertSentTo(
+            $owner,
+            LabDataAnomalyWarningNotification::class,
+            fn (LabDataAnomalyWarningNotification $notification) => $notification->labData->waste_type === 'treated'
+                && $notification->anomaly['parameter'] === 'cod'
+                && $notification->anomaly['threshold'] === 100.0,
+        );
+    }
+
+    public function test_owner_tidak_menerima_notifikasi_untuk_hasil_lab_dalam_baku_mutu(): void
+    {
+        Notification::fake();
+
+        $owner = User::factory()->create(['role' => Role::PelakuUsaha]);
+        $business = Business::factory()->create(['owner_id' => $owner->id]);
+        $teknisi = User::factory()->create(['role' => Role::TeknisiOperasional]);
+
+        $this->actingAs($teknisi)
+            ->post(route('lab-data.store'), [
+                'business_id' => $business->id,
+                'waste_type' => 'treated',
+                'sampled_at' => now()->toDateString(),
+                'ph' => 7,
+                'bod' => 30,
+                'cod' => 100,
+                'tss' => 30,
+                'oil_grease' => 5,
+            ])
+            ->assertRedirect(route('lab-data.index'));
+
+        Notification::assertNotSentTo($owner, LabDataAnomalyWarningNotification::class);
     }
 
     public function test_owner_lain_tidak_menerima_notifikasi(): void

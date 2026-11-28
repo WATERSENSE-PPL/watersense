@@ -6,6 +6,7 @@ use App\Http\Controllers\DeviceController;
 use App\Http\Controllers\IncidentController;
 use App\Http\Controllers\LabDataController;
 use App\Http\Controllers\MaintenanceLogController;
+use App\Http\Controllers\MaintenanceScheduleController;
 use App\Http\Controllers\MonitoringController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
@@ -30,6 +31,7 @@ Route::middleware('auth')->group(function () {
     // Pelaku usaha kuliner
     Route::middleware('role:pelaku_usaha')->prefix('usaha')->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'usahaDashboard'])->name('usaha.dashboard');
+        Route::get('/jadwal-pembersihan', [MaintenanceScheduleController::class, 'businessIndex'])->name('usaha.jadwal-pembersihan.index');
 
         // Surat peringatan/rekomendasi dari pengawas kawasan (WAT-28)
         Route::get('/surat', [BusinessLetterController::class, 'index'])->name('usaha.surat.index');
@@ -57,6 +59,9 @@ Route::middleware('auth')->group(function () {
     });
 
     Route::middleware('role:teknisi_operasional')->prefix('teknisi')->name('teknisi.')->group(function () {
+        Route::get('/jadwal-pembersihan', [MaintenanceScheduleController::class, 'index'])->name('jadwal-pembersihan.index');
+        Route::post('/jadwal-pembersihan', [MaintenanceScheduleController::class, 'store'])->name('jadwal-pembersihan.store');
+
         Route::get('/sensor-data/create', [SensorDataController::class, 'create'])->name('sensor-data.create');
         Route::get('/pembacaan-sensor', [SensorDataController::class, 'create'])->name('pembacaan-sensor');
         Route::post('/sensor-data', [SensorDataController::class, 'store'])->name('sensor-data.store');
