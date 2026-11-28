@@ -140,7 +140,7 @@ class DeviceConnectionStatusTest extends TestCase
 
     public function test_role_lain_tidak_boleh_membuka_endpoint_status(): void
     {
-        foreach ([Role::Teknisi, Role::PelakuUsaha, Role::PengawasKawasan] as $role) {
+        foreach ([Role::PelakuUsaha, Role::PengawasKawasan] as $role) {
             $this->actingAs(User::factory()->create(['role' => $role]))
                 ->getJson(route('teknisi.perangkat.status'))
                 ->assertForbidden();

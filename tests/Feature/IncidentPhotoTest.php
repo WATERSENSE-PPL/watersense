@@ -109,7 +109,7 @@ class IncidentPhotoTest extends TestCase
     {
         Storage::fake('public');
 
-        $user = User::factory()->create(['role' => Role::Teknisi]);
+        $user = User::factory()->create(['role' => Role::PelakuUsaha]);
         $incident = Incident::factory()->create(['status' => 'in_progress']);
 
         $this->actingAs($user)->post(route('teknisi.insiden.store-photo', $incident), [

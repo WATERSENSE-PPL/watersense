@@ -152,7 +152,7 @@ class IncidentManagementTest extends TestCase
     {
         $insiden = $this->insiden();
 
-        $this->actingAs(User::factory()->create(['role' => Role::Teknisi]))
+        $this->actingAs(User::factory()->create(['role' => Role::PelakuUsaha]))
             ->post(route('teknisi.insiden.acknowledge', $insiden))
             ->assertStatus(403);
 
@@ -192,11 +192,13 @@ class IncidentManagementTest extends TestCase
             ->assertSee(route('teknisi.insiden.index'));
     }
 
-    public function test_teknisi_tidak_melihat_menu_insiden(): void
+    public function test_teknisi_operasional_melihat_menu_sebelumnya_hanya_untuk_teknisi(): void
     {
-        $this->actingAs(User::factory()->create(['role' => Role::Teknisi]))
+        $this->actingAs($this->teknisiOperasional())
             ->get(route('teknisi.dashboard'))
             ->assertOk()
-            ->assertDontSee(route('teknisi.insiden.index'));
+            ->assertSee(route('teknisi.sensor'))
+            ->assertSee(route('teknisi.pengolahan'))
+            ->assertSee(route('teknisi.perawatan'));
     }
 }

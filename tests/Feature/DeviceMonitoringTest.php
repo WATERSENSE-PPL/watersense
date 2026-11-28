@@ -2,9 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Enums\InstallationPoint;
 use App\Enums\Role;
+use App\Models\Area;
+use App\Models\Business;
 use App\Models\Device;
 use App\Models\SensorData;
+use App\Models\Tank;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -106,27 +110,136 @@ class DeviceMonitoringTest extends TestCase
     public function test_histori_menampilkan_data_perangkat_sesuai_filter_tanggal(): void
     {
         $pengawas = User::factory()->create(['role' => Role::PengawasKawasan]);
-        $device = Device::factory()->create(['device_code' => 'WS-HIST-01']);
+        $area = Area::create(['name' => 'Kawasan Historis']);
+        $pengawas->areas()->attach($area);
+        $business = Business::factory()->create(['area_id' => $area->id]);
+        $tank = Tank::forPoint($business->id, InstallationPoint::Inlet);
+        $device = Device::factory()->create([
+            'business_id' => $business->id,
+            'tank_id' => $tank->id,
+            'device_code' => 'WS-HIST-01',
+        ]);
+        $outletTank = Tank::forPoint($business->id, InstallationPoint::Outlet);
+        $outletDevice = Device::factory()->create([
+            'business_id' => $business->id,
+            'tank_id' => $outletTank->id,
+            'device_code' => 'WS-HIST-OUT-01',
+        ]);
         SensorData::factory()->create([
             'device_id' => $device->id,
             'ph' => 7.45,
-            'recorded_at' => now()->startOfDay(),
+            'recorded_at' => now()->startOfDay()->addHours(10),
+        ]);
+        SensorData::factory()->create([
+            'device_id' => $device->id,
+            'ph' => 7.85,
+            'ec' => 930.5,
+            'recorded_at' => now()->startOfDay()->addHours(11),
+        ]);
+        SensorData::factory()->create([
+            'device_id' => $outletDevice->id,
+            'ph' => 8.2,
+            'turbidity' => 60,
+            'ec' => 1100,
+            'recorded_at' => now()->startOfDay()->addHours(10),
         ]);
         SensorData::factory()->create([
             'device_id' => $device->id,
             'ph' => 6.55,
             'recorded_at' => now()->subDays(3),
         ]);
+        $filteredBusiness = Business::factory()->create([
+            'area_id' => $area->id,
+            'name' => 'Usaha Lain di Kawasan',
+        ]);
+        $filteredTank = Tank::forPoint($filteredBusiness->id, InstallationPoint::Inlet);
+        $filteredDevice = Device::factory()->create([
+            'business_id' => $filteredBusiness->id,
+            'tank_id' => $filteredTank->id,
+            'device_code' => 'WS-FILTER-01',
+        ]);
+        SensorData::factory()->create([
+            'device_id' => $filteredDevice->id,
+            'ph' => 4.56,
+            'recorded_at' => now()->startOfDay()->addHours(12),
+        ]);
+        $otherArea = Area::create(['name' => 'Kawasan Lain']);
+        $otherBusiness = Business::factory()->create(['area_id' => $otherArea->id]);
+        $otherTank = Tank::forPoint($otherBusiness->id, InstallationPoint::Inlet);
+        $otherDevice = Device::factory()->create([
+            'business_id' => $otherBusiness->id,
+            'tank_id' => $otherTank->id,
+            'device_code' => 'WS-OTHER-01',
+        ]);
+        SensorData::factory()->create([
+            'device_id' => $otherDevice->id,
+            'ph' => 9.99,
+            'recorded_at' => now()->startOfDay()->addHours(12),
+        ]);
 
         $this->actingAs($pengawas)
             ->get(route('pengawas.histori-data', [
                 'from' => now()->toDateString(),
                 'to' => now()->toDateString(),
+                'business_id' => $business->id,
             ]))
             ->assertOk()
             ->assertSee('WS-HIST-01')
-            ->assertSee('7,45')
-            ->assertDontSee('6,55');
+            ->assertSee('WS-HIST-OUT-01')
+            ->assertSee('Inlet')
+            ->assertSee('Outlet')
+            ->assertSee('7,85')
+            ->assertSee('8,20')
+            ->assertSee('930,50')
+            ->assertSee('1.100,00')
+            ->assertSee('11:00 WIB')
+            ->assertSee('10:00 WIB')
+            ->assertSee('Kritis')
+            ->assertSee('Usaha Lain di Kawasan')
+            ->assertDontSee('7,45')
+            ->assertDontSee('6,55')
+            ->assertDontSee('WS-FILTER-01')
+            ->assertDontSee('4,56')
+            ->assertDontSee('WS-OTHER-01')
+            ->assertDontSee('9,99');
+
+        $this->actingAs($pengawas)
+            ->post(route('pengawas.histori-data'))
+            ->assertStatus(405);
+    }
+
+    public function test_histori_memaginasi_tanggal_dan_menampilkan_empty_state(): void
+    {
+        $pengawas = User::factory()->create(['role' => Role::PengawasKawasan]);
+        $area = Area::create(['name' => 'Kawasan Paginasi']);
+        $pengawas->areas()->attach($area);
+        $business = Business::factory()->create(['area_id' => $area->id]);
+        $tank = Tank::forPoint($business->id, InstallationPoint::Inlet);
+        $device = Device::factory()->create([
+            'business_id' => $business->id,
+            'tank_id' => $tank->id,
+        ]);
+
+        foreach (range(0, 25) as $daysAgo) {
+            SensorData::factory()->create([
+                'device_id' => $device->id,
+                'recorded_at' => now()->startOfDay()->subDays($daysAgo)->addHours(12),
+            ]);
+        }
+
+        $this->actingAs($pengawas)
+            ->get(route('pengawas.histori-data'))
+            ->assertOk()
+            ->assertSee('page=2');
+
+        $this->actingAs($pengawas)
+            ->get(route('pengawas.histori-data', [
+                'from' => now()->addDays(2)->toDateString(),
+                'to' => now()->addDays(3)->toDateString(),
+                'business_id' => $business->id,
+            ]))
+            ->assertOk()
+            ->assertSee('Tidak ada data sensor untuk usaha dan periode yang dipilih.');
     }
 
     private function teknisiOperasional(): User

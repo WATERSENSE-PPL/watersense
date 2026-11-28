@@ -137,7 +137,7 @@ class AnomalyNotificationTest extends TestCase
     {
         Notification::fake();
 
-        $teknisi = User::factory()->create(['role' => Role::Teknisi]);
+        $pelakuUsaha = User::factory()->create(['role' => Role::PelakuUsaha]);
         $pengawas = User::factory()->create(['role' => Role::PengawasKawasan]);
         $owner = User::factory()->create(['role' => Role::PelakuUsaha]);
         $business = Business::factory()->create(['owner_id' => $owner->id]);
@@ -146,7 +146,7 @@ class AnomalyNotificationTest extends TestCase
 
         event(new SensorDataReceived($sensor));
 
-        Notification::assertNotSentTo($teknisi, AnomalyAlarmNotification::class);
+        Notification::assertNotSentTo($pelakuUsaha, AnomalyAlarmNotification::class);
         Notification::assertNotSentTo($pengawas, AnomalyAlarmNotification::class);
     }
 

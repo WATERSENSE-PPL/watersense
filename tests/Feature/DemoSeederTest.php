@@ -6,6 +6,7 @@ use App\Models\Business;
 use App\Models\Device;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class DemoSeederTest extends TestCase
@@ -28,8 +29,33 @@ class DemoSeederTest extends TestCase
             'business_id' => $businessId,
             'device_code' => 'WS-DEMO-01',
         ]);
-        $this->assertSame(4, User::count());
+        $this->assertDatabaseMissing('users', ['email' => 'teknisi@watersense.test']);
+        $this->assertDatabaseHas('users', [
+            'email' => 'teknisiops@watersense.test',
+            'role' => 'teknisi_operasional',
+        ]);
+        $this->assertSame(3, User::count());
         $this->assertSame(1, Business::where('owner_id', $owner->id)->count());
         $this->assertSame(1, Device::where('device_code', 'WS-DEMO-01')->count());
+    }
+
+    public function test_legacy_technician_accounts_are_converted_to_operational_role(): void
+    {
+        DB::table('users')->insert([
+            'name' => 'Teknisi Lama',
+            'email' => 'teknisi-lama@watersense.test',
+            'password' => 'password',
+            'role' => 'teknisi',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $migration = require database_path('migrations/2026_11_22_000000_merge_technician_role_into_operational.php');
+        $migration->up();
+
+        $this->assertDatabaseHas('users', [
+            'email' => 'teknisi-lama@watersense.test',
+            'role' => 'teknisi_operasional',
+        ]);
     }
 }

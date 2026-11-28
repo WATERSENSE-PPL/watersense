@@ -73,7 +73,7 @@ class WarningLetterTest extends TestCase
     {
         [, , $incident] = $this->pelanggaran();
 
-        foreach ([Role::PelakuUsaha, Role::Teknisi, Role::TeknisiOperasional] as $role) {
+        foreach ([Role::PelakuUsaha, Role::TeknisiOperasional] as $role) {
             $user = User::factory()->create(['role' => $role]);
 
             $this->actingAs($user)->get(route('pengawas.pelanggaran.index'))->assertForbidden();
