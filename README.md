@@ -21,6 +21,18 @@ Laravel is a web application framework with expressive, elegant syntax. We belie
 
 Laravel is accessible, powerful, and provides tools required for large, robust applications.
 
+## Pemberitahuan: Build Aset Frontend Sebelum Menjalankan Aplikasi
+
+Sebelum menjalankan aplikasi, jalankan perintah berikut dari folder utama proyek untuk membangun gaya dan skrip terbaru:
+
+```powershell
+npm.cmd run build
+```
+
+Jalankan kembali perintah ini setelah mengubah gaya atau skrip frontend.
+
+## 
+
 ## Demo WAT-12 dan WAT-14
 
 Jalankan migrasi dan data demo tanpa menghapus database:
