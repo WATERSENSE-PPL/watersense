@@ -11,6 +11,8 @@ use App\Http\Controllers\MonitoringController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SensorDataController;
+use App\Http\Controllers\Teknisi\SensorHistoryController;
+use App\Http\Controllers\Usaha\PanduanController;
 use App\Http\Controllers\WarningLetterController;
 use App\Http\Controllers\WaterQualityController;
 use Illuminate\Support\Facades\Route;
@@ -125,3 +127,17 @@ Route::middleware('auth')->group(function () {
 });
 
 require __DIR__.'/auth.php';
+
+// WAT-25: Histori sensor (Teknisi Operasional)
+Route::middleware(['auth', 'role:teknisi_operasional'])
+    ->prefix('teknisi/histori')->name('teknisi.histori.')
+    ->group(function () {
+        Route::get('/', [SensorHistoryController::class, 'index'])->name('index');
+    });
+
+// WAT-29: Panduan umum (Pelaku Usaha Kuliner)
+Route::middleware(['auth', 'role:pelaku_usaha'])
+    ->prefix('usaha/panduan')->name('usaha.panduan.')
+    ->group(function () {
+        Route::get('/', [PanduanController::class, 'index'])->name('index');
+    });

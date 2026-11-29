@@ -5,7 +5,7 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="csrf-token" content="{{ csrf_token() }}">
 
-        <title>Masuk - {{ config('app.name', 'WaterSense') }}</title>
+        <title>Masuk - WaterSense</title>
 
         <link rel="preconnect" href="https://fonts.bunny.net">
         <link href="https://fonts.bunny.net/css?family=plus-jakarta-sans:400,500,600,700|jetbrains-mono:400,500,600&display=swap" rel="stylesheet" />
@@ -26,14 +26,17 @@
                             <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" />
                         </svg>
                     </span>
-                    <span class="text-lg font-bold">{{ config('app.name', 'WaterSense') }}</span>
+                    <span class="text-lg font-bold tracking-tight">WaterSense</span>
                 </div>
 
                 <div class="relative max-w-md">
-                    <p class="font-mono text-xs uppercase tracking-widest text-primary-300">Pemantauan berbasis sensor</p>
-                    <h1 class="mt-4 text-4xl font-bold leading-tight">Pantau kondisi air usaha Anda, kapan saja.</h1>
-                    <p class="mt-4 text-neutral-300">
-                        WaterSense menghubungkan sensor di lapangan ke satu dashboard, sehingga pelaku usaha kuliner, teknisi, dan pengawas kawasan bisa melihat data dan status perangkat secara real time.
+                    <p class="font-mono text-xs font-semibold uppercase tracking-widest text-primary-300">WaterSense</p>
+                    <h1 class="mt-4 text-4xl font-bold leading-tight">Pantau kondisi limbah.</h1>
+                    <p class="mt-3 text-lg font-semibold leading-relaxed text-white">
+                        Pengelolaan Limbah untuk Sektor Rumah Makan dan UMKM
+                    </p>
+                    <p class="mt-3 leading-relaxed text-neutral-300">
+                        Pantau data sensor dan status pengolahan dalam satu dashboard yang dirancang untuk pelaku usaha, teknisi, dan pengawas kawasan.
                     </p>
 
                     <div class="mt-8 flex flex-wrap gap-3">
@@ -43,7 +46,7 @@
                     </div>
                 </div>
 
-                <p class="relative font-mono text-xs text-neutral-400">&copy; {{ date('Y') }} {{ config('app.name', 'WaterSense') }}</p>
+                <p class="relative font-mono text-xs text-neutral-400">&copy; {{ date('Y') }} WaterSense</p>
             </section>
 
             {{-- Panel kanan: form login --}}
@@ -57,7 +60,14 @@
                                 <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" />
                             </svg>
                         </span>
-                        <span class="text-lg font-bold">{{ config('app.name', 'WaterSense') }}</span>
+                        <span class="text-lg font-bold tracking-tight">WaterSense</span>
+                    </div>
+
+                    <div class="mb-6 lg:hidden">
+                        <h1 class="text-2xl font-bold leading-tight text-neutral-900">Pantau kondisi limbah.</h1>
+                        <p class="mt-2 text-sm font-medium leading-relaxed text-neutral-600">
+                            Pengelolaan Limbah untuk Sektor Rumah Makan dan UMKM
+                        </p>
                     </div>
 
                     <div class="rounded-2xl bg-white p-8 shadow-xl shadow-neutral/5 ring-1 ring-neutral-200">
