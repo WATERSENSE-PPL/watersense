@@ -8,16 +8,16 @@
     @php
         // Status mengikuti enum kolom incidents.status (WAT-6).
         $statusInsiden = [
-            'open' => ['label' => 'Terbuka', 'kelas' => 'bg-neutral-100 text-neutral-700', 'titik' => 'bg-neutral-400'],
-            'acknowledged' => ['label' => 'Dikonfirmasi', 'kelas' => 'bg-primary-100 text-primary-800', 'titik' => 'bg-primary-700'],
-            'in_progress' => ['label' => 'Dikerjakan', 'kelas' => 'bg-tertiary-100 text-tertiary-800', 'titik' => 'bg-tertiary-600'],
-            'resolved' => ['label' => 'Selesai', 'kelas' => 'bg-secondary-100 text-secondary-800', 'titik' => 'bg-secondary-600'],
+            'open' => ['label' => 'Terbuka', 'kelas' => 'bg-amber-100 text-amber-800', 'titik' => 'bg-amber-500'],
+            'acknowledged' => ['label' => 'Dikonfirmasi', 'kelas' => 'bg-amber-100 text-amber-800', 'titik' => 'bg-amber-500'],
+            'in_progress' => ['label' => 'Dikerjakan', 'kelas' => 'bg-amber-100 text-amber-800', 'titik' => 'bg-amber-500'],
+            'resolved' => ['label' => 'Selesai', 'kelas' => 'bg-green-100 text-green-800', 'titik' => 'bg-green-600'],
         ];
 
         // Tingkat keparahan mengikuti enum kolom incidents.severity (WAT-6).
         $tingkatInsiden = [
-            'warning' => ['label' => 'Peringatan', 'kelas' => 'bg-tertiary-100 text-tertiary-800'],
-            'critical' => ['label' => 'Kritis', 'kelas' => 'bg-primary-700 text-white'],
+            'warning' => ['label' => 'Peringatan', 'kelas' => 'bg-amber-100 text-amber-800'],
+            'critical' => ['label' => 'Kritis', 'kelas' => 'bg-red-100 text-red-800'],
         ];
 
         $status = $statusInsiden[$incident->status]

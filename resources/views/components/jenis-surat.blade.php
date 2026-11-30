@@ -1,9 +1,9 @@
 @props(['type'])
 
 @php
-    // Warna mengikuti palet proyek: peringatan = primary, rekomendasi = secondary.
+    // Surat peringatan memakai kuning; rekomendasi tetap memakai warna sekunder.
     $kelas = $type === 'warning'
-        ? 'bg-primary-100 text-primary-800'
+        ? 'bg-amber-100 text-amber-800'
         : 'bg-secondary-100 text-secondary-800';
     $label = \App\Models\WarningLetter::TYPES[$type]['label'] ?? ucfirst($type);
 @endphp

@@ -44,13 +44,16 @@
                             @php
                                 $severity = $notification->data['severity'] ?? 'warning';
                                 $isCritical = $severity === 'critical';
+                                $severityClasses = $isCritical
+                                    ? 'bg-red-100 text-red-800'
+                                    : 'bg-amber-100 text-amber-800';
                                 $parameter = strtoupper($notification->data['parameter'] ?? 'parameter');
                                 $isLetter = isset($notification->data['letter_id']);
                                 $letterType = $notification->data['letter_type'] ?? 'warning';
                             @endphp
                             <li class="flex flex-col gap-5 p-6 sm:flex-row sm:items-start sm:justify-between {{ $notification->read_at ? '' : 'bg-primary-50/40' }}">
                                 <div class="flex gap-4">
-                                    <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full {{ $isLetter ? 'bg-primary-100 text-primary-800' : ($isCritical ? 'bg-primary-700 text-white' : 'bg-secondary-100 text-secondary-800') }}">
+                                    <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full {{ $isLetter ? 'bg-primary-100 text-primary-800' : $severityClasses }}">
                                         <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                             @if ($isLetter)
                                                 <rect x="3" y="5" width="18" height="14" rx="2" />
@@ -67,7 +70,7 @@
                                             @if ($isLetter)
                                                 <x-jenis-surat :type="$letterType" class="!px-2.5 !py-0.5 !font-sans !text-xs !font-semibold" />
                                             @else
-                                                <span class="rounded-full px-2.5 py-0.5 text-xs font-semibold {{ $isCritical ? 'bg-primary-700 text-white' : 'bg-secondary-100 text-secondary-800' }}">{{ $isCritical ? 'KRITIS' : 'PERINGATAN' }}</span>
+                                                <span class="rounded-full px-2.5 py-0.5 text-xs font-semibold {{ $severityClasses }}">{{ $isCritical ? 'KRITIS' : 'PERINGATAN' }}</span>
                                             @endif
                                             @unless ($notification->read_at)
                                                 <span class="rounded-full bg-primary-100 px-2.5 py-0.5 text-xs font-semibold text-primary-800">BARU</span>

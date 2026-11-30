@@ -91,11 +91,17 @@
                         @foreach ($recentNotifications as $notification)
                             @php
                                 $severity = $notification->data['severity'] ?? 'warning';
+                                $severityClasses = $severity === 'critical'
+                                    ? 'bg-red-100 text-red-800'
+                                    : 'bg-amber-100 text-amber-800';
                                 $parameter = strtoupper($notification->data['parameter'] ?? 'parameter');
                             @endphp
                             <li class="flex flex-col gap-2 px-5 py-4 sm:flex-row sm:items-start sm:justify-between {{ $notification->read_at ? '' : 'bg-primary-50/40' }}">
                                 <div>
-                                    <p class="font-semibold text-neutral-900">{{ $severity === 'critical' ? 'Anomali kritis' : 'Peringatan anomali' }} — {{ $parameter }}: {{ $notification->data['value'] ?? '—' }}</p>
+                                    <p class="flex flex-wrap items-center gap-2 font-semibold text-neutral-900">
+                                        <span class="rounded-full px-2.5 py-0.5 text-xs {{ $severityClasses }}">{{ $severity === 'critical' ? 'BAHAYA' : 'PERINGATAN' }}</span>
+                                        <span>{{ $severity === 'critical' ? 'Anomali kritis' : 'Peringatan anomali' }} — {{ $parameter }}: {{ $notification->data['value'] ?? '—' }}</span>
+                                    </p>
                                     <p class="mt-1 text-sm text-slate-600">{{ $notification->data['message'] ?? 'Sistem mendeteksi pembacaan di luar batas normal.' }}</p>
                                 </div>
                                 <time class="whitespace-nowrap text-xs text-slate-500">{{ $notification->created_at->format('d M Y, H:i') }}</time>

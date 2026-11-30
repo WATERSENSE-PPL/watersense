@@ -38,6 +38,7 @@ class IncidentManagementTest extends TestCase
             ->get(route('teknisi.insiden.index'))
             ->assertOk()
             ->assertSeeInOrder(['WS-OUT-01', 'ph', 'Peringatan', 'Terbuka'])
+            ->assertSee('bg-amber-100 text-amber-800', false)
             ->assertSee('2 insiden tercatat');
     }
 
@@ -61,7 +62,8 @@ class IncidentManagementTest extends TestCase
         $this->actingAs($this->teknisiOperasional())
             ->get(route('teknisi.insiden.show', $insiden))
             ->assertOk()
-            ->assertSeeInOrder(['WS-OUT-01', 'Warung Makan Bahari', 'ph', 'Peringatan', 'Terbuka']);
+            ->assertSeeInOrder(['WS-OUT-01', 'Warung Makan Bahari', 'ph', 'Peringatan', 'Terbuka'])
+            ->assertSee('bg-amber-100 text-amber-800', false);
     }
 
     public function test_teknisi_operasional_dapat_mengonfirmasi_insiden(): void

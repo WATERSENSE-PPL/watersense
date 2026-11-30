@@ -3,8 +3,8 @@
 @php
     // Tingkat keparahan mengikuti enum kolom incidents.severity.
     $tingkatInsiden = [
-        'warning' => ['label' => 'Peringatan', 'kelas' => 'bg-tertiary-100 text-tertiary-800'],
-        'critical' => ['label' => 'Kritis', 'kelas' => 'bg-primary-700 text-white'],
+        'warning' => ['label' => 'Peringatan', 'kelas' => 'bg-amber-100 text-amber-800'],
+        'critical' => ['label' => 'Kritis', 'kelas' => 'bg-red-100 text-red-800'],
     ];
     $format = fn ($angka) => $angka !== null ? number_format((float) $angka, 2, ',', '.') : 'Tidak ada';
 @endphp

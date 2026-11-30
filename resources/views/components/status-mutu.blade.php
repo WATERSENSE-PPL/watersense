@@ -2,12 +2,12 @@
 
 @php
     // Kelas ditulis utuh di Blade karena Tailwind hanya memindai resources/views.
-    // Hijau = tertiary (#10B981), kuning = amber-500 (#F59E0B), merah = red-500 (#EF4444).
+    // Indikator mutu memakai warna lampu lalu lintas: hijau aman, kuning waspada, merah kritis.
     $tampilan = match ($status?->value) {
         'green' => [
             'label' => 'Aman',
-            'kelas' => 'bg-tertiary-100 text-tertiary-800',
-            'titik' => 'bg-tertiary',
+            'kelas' => 'bg-green-100 text-green-800',
+            'titik' => 'bg-green-600',
             'ikon' => '<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" /><path d="M22 4 12 14.01l-3-3" />',
         ],
         'yellow' => [

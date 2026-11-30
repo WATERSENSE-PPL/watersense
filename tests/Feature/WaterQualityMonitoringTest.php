@@ -28,6 +28,9 @@ class WaterQualityMonitoringTest extends TestCase
             ->assertSee('data-status="yellow"', false)
             ->assertSee('data-status="red"', false)
             ->assertSee('data-status="none"', false)
+            ->assertSee('bg-green-100 text-green-800', false)
+            ->assertSee('bg-amber-100 text-amber-800', false)
+            ->assertSee('bg-red-100 text-red-700', false)
             ->assertSee('pH 11,00 di atas batas kritis 10,50');
     }
 
