@@ -7,6 +7,7 @@ use App\Models\Business;
 use App\Models\Incident;
 use App\Models\User;
 use App\Models\WarningLetter;
+use App\Support\ReportPeriod;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 class WarningLetterFactory extends Factory
@@ -25,6 +26,19 @@ class WarningLetterFactory extends Factory
             'follow_up_deadline' => null,
             'read_at' => null,
         ];
+    }
+
+    /** Surat berbasis laporan bulanan, contoh bulan: 2026-10. Usaha harus sudah punya pelanggaran pada bulan itu. */
+    public function monthly(Business $business, string $month): static
+    {
+        $period = ReportPeriod::parse($month);
+
+        return $this->state(fn () => [
+            'incident_id' => WarningLetter::violationsFor($business->id, $period)->firstOrFail()->id,
+            'business_id' => $business->id,
+        ])->afterCreating(fn (WarningLetter $letter) => $letter->update([
+            'letter_number' => $letter->buildLetterNumber($period),
+        ]));
     }
 
     public function configure(): static

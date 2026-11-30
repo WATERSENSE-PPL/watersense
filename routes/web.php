@@ -103,8 +103,10 @@ Route::middleware('auth')->group(function () {
 
         // Surat peringatan/rekomendasi digital ke UMKM (WAT-28)
         Route::get('/pelanggaran', [WarningLetterController::class, 'violations'])->name('pengawas.pelanggaran.index');
-        Route::get('/pelanggaran/{incident}/surat/buat', [WarningLetterController::class, 'create'])->name('pengawas.surat.create');
-        Route::post('/pelanggaran/{incident}/surat', [WarningLetterController::class, 'store'])->name('pengawas.surat.store');
+        Route::get('/pelanggaran/{business}/{period}/surat/buat', [WarningLetterController::class, 'create'])
+            ->where('period', '\d{4}-\d{2}')->name('pengawas.surat.create');
+        Route::post('/pelanggaran/{business}/{period}/surat', [WarningLetterController::class, 'store'])
+            ->where('period', '\d{4}-\d{2}')->name('pengawas.surat.store');
         Route::get('/surat', [WarningLetterController::class, 'index'])->name('pengawas.surat.index');
         Route::get('/surat/{letter}', [WarningLetterController::class, 'show'])->name('pengawas.surat.show');
     });

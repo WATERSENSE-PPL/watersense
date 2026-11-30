@@ -7,7 +7,7 @@
             </div>
             <a href="{{ route('pengawas.pelanggaran.index') }}"
                 class="inline-flex items-center rounded-lg bg-primary-700 px-4 py-2.5 font-mono text-xs font-semibold uppercase tracking-widest text-white transition hover:bg-primary-800 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2">
-                Pilih pelanggaran
+                Rekap bulanan
             </a>
         </div>
     </x-slot>
@@ -24,7 +24,7 @@
                     </span>
                     <h2 class="mt-4 font-semibold text-lg text-neutral">Belum ada surat yang diterbitkan.</h2>
                     <p class="mt-1 max-w-md text-sm text-neutral-600">
-                        Surat dibuat dari sebuah pelanggaran baku mutu. Pilih pelanggarannya dulu, lalu tulis suratnya.
+                        Surat dibuat dari rekap pelanggaran satu bulan per usaha. Buka rekap bulanan, pilih bulan yang sudah berakhir, lalu tulis suratnya.
                     </p>
                 </section>
             @else
@@ -37,6 +37,7 @@
                                     <th scope="col" class="px-6 py-3 text-left font-mono text-xs uppercase tracking-widest text-neutral-600">Nomor</th>
                                     <th scope="col" class="px-6 py-3 text-left font-mono text-xs uppercase tracking-widest text-neutral-600">Terbit</th>
                                     <th scope="col" class="px-6 py-3 text-left font-mono text-xs uppercase tracking-widest text-neutral-600">Usaha</th>
+                                    <th scope="col" class="px-6 py-3 text-left font-mono text-xs uppercase tracking-widest text-neutral-600">Periode</th>
                                     <th scope="col" class="px-6 py-3 text-left font-mono text-xs uppercase tracking-widest text-neutral-600">Jenis</th>
                                     <th scope="col" class="px-6 py-3 text-left font-mono text-xs uppercase tracking-widest text-neutral-600">Perihal</th>
                                     <th scope="col" class="px-6 py-3 text-left font-mono text-xs uppercase tracking-widest text-neutral-600">Dibaca pemilik</th>
@@ -53,6 +54,7 @@
                                         </td>
                                         <td class="whitespace-nowrap px-6 py-4 text-sm text-neutral-700">{{ $letter->created_at->format('d-m-Y') }}</td>
                                         <td class="px-6 py-4 text-sm text-neutral-700">{{ $letter->business->name }}</td>
+                                        <td class="whitespace-nowrap px-6 py-4 text-sm text-neutral-700">{{ $letter->reportPeriod()?->label() ?? '-' }}</td>
                                         <td class="whitespace-nowrap px-6 py-4"><x-jenis-surat :type="$letter->type" /></td>
                                         <td class="px-6 py-4 text-sm text-neutral-900">{{ $letter->subject }}</td>
                                         <td class="whitespace-nowrap px-6 py-4 text-sm text-neutral-700">
