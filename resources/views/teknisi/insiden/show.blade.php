@@ -5,27 +5,6 @@
         </h2>
     </x-slot>
 
-    @php
-        // Status mengikuti enum kolom incidents.status (WAT-6).
-        $statusInsiden = [
-            'open' => ['label' => 'Terbuka', 'kelas' => 'bg-neutral-100 text-neutral-700', 'titik' => 'bg-neutral-400'],
-            'acknowledged' => ['label' => 'Dikonfirmasi', 'kelas' => 'bg-primary-100 text-primary-800', 'titik' => 'bg-primary-700'],
-            'in_progress' => ['label' => 'Dikerjakan', 'kelas' => 'bg-tertiary-100 text-tertiary-800', 'titik' => 'bg-tertiary-600'],
-            'resolved' => ['label' => 'Selesai', 'kelas' => 'bg-secondary-100 text-secondary-800', 'titik' => 'bg-secondary-600'],
-        ];
-
-        // Tingkat keparahan mengikuti enum kolom incidents.severity (WAT-6).
-        $tingkatInsiden = [
-            'warning' => ['label' => 'Peringatan', 'kelas' => 'bg-tertiary-100 text-tertiary-800'],
-            'critical' => ['label' => 'Kritis', 'kelas' => 'bg-primary-700 text-white'],
-        ];
-
-        $status = $statusInsiden[$incident->status]
-            ?? ['label' => ucfirst($incident->status), 'kelas' => 'bg-neutral-100 text-neutral-700', 'titik' => 'bg-neutral-400'];
-        $tingkat = $tingkatInsiden[$incident->severity]
-            ?? ['label' => ucfirst($incident->severity), 'kelas' => 'bg-neutral-100 text-neutral-700'];
-    @endphp
-
     <div class="py-12">
         <div class="max-w-3xl mx-auto space-y-6 sm:px-6 lg:px-8">
             <a href="{{ route('teknisi.insiden.index') }}"
@@ -82,18 +61,13 @@
                     <div class="grid gap-1 px-6 py-4 sm:grid-cols-3">
                         <dt class="font-mono text-xs uppercase tracking-widest text-neutral-500">Tingkat</dt>
                         <dd class="sm:col-span-2">
-                            <span class="inline-flex items-center rounded-full px-3 py-1 font-mono text-xs {{ $tingkat['kelas'] }}">
-                                {{ $tingkat['label'] }}
-                            </span>
+                            <x-severity-badge :severity="$incident->severity" />
                         </dd>
                     </div>
                     <div class="grid gap-1 px-6 py-4 sm:grid-cols-3">
                         <dt class="font-mono text-xs uppercase tracking-widest text-neutral-500">Status</dt>
                         <dd class="sm:col-span-2">
-                            <span class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-mono text-xs {{ $status['kelas'] }}">
-                                <span class="h-1.5 w-1.5 rounded-full {{ $status['titik'] }}" aria-hidden="true"></span>
-                                {{ $status['label'] }}
-                            </span>
+                            <x-status-insiden :status="$incident->status" />
                         </dd>
                     </div>
                     <div class="grid gap-1 px-6 py-4 sm:grid-cols-3">
@@ -139,11 +113,11 @@
                 <section class="rounded-lg bg-white shadow-sm sm:rounded-lg">
                     @if ($errors->has('resolution_notes'))
                         <div x-data x-init="$el.focus()" tabindex="-1" role="alert" aria-labelledby="ringkasan-catatan-judul"
-                            class="rounded-lg bg-tertiary-100 p-4 text-sm text-tertiary-800 ring-1 ring-tertiary-200 focus:outline-none focus:ring-2 focus:ring-tertiary-500">
+                            class="rounded-lg bg-red-50 p-4 text-sm text-red-900 ring-1 ring-red-200 focus:outline-none focus:ring-2 focus:ring-red-500">
                             <p id="ringkasan-catatan-judul" class="font-semibold">Periksa kembali isian berikut:</p>
                             <ul class="mt-2 list-disc space-y-1 pl-5">
                                 <li>
-                                    <a href="#resolution_notes" class="underline hover:text-tertiary-900">Catatan penyelesaian</a>:
+                                    <a href="#resolution_notes" class="underline hover:text-red-950">Catatan penyelesaian</a>:
                                     {{ $errors->first('resolution_notes') }}
                                 </li>
                             </ul>
@@ -187,11 +161,11 @@
             <section class="rounded-lg bg-white shadow-sm sm:rounded-lg">
                 @if ($errors->has('photo'))
                     <div x-data x-init="$el.focus()" tabindex="-1" role="alert" aria-labelledby="ringkasan-foto-judul"
-                        class="rounded-lg bg-tertiary-100 p-4 text-sm text-tertiary-800 ring-1 ring-tertiary-200 focus:outline-none focus:ring-2 focus:ring-tertiary-500">
+                        class="rounded-lg bg-red-50 p-4 text-sm text-red-900 ring-1 ring-red-200 focus:outline-none focus:ring-2 focus:ring-red-500">
                         <p id="ringkasan-foto-judul" class="font-semibold">Periksa kembali isian berikut:</p>
                         <ul class="mt-2 list-disc space-y-1 pl-5">
                             <li>
-                                <a href="#photo" class="underline hover:text-tertiary-900">Foto bukti</a>:
+                                <a href="#photo" class="underline hover:text-red-950">Foto bukti</a>:
                                 {{ $errors->first('photo') }}
                             </li>
                         </ul>

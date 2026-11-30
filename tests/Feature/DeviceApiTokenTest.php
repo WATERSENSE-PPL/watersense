@@ -140,7 +140,7 @@ class DeviceApiTokenTest extends TestCase
     {
         $this->actingAs($this->teknisiOperasional())
             ->post(route('teknisi.perangkat.store'), $this->dataValid())
-            ->assertSessionHasErrors('business')
+            ->assertSessionHasErrors(['business_id', 'tank_id'])
             ->assertSessionMissing('token_baru');
 
         Business::factory()->create();
@@ -240,6 +240,7 @@ class DeviceApiTokenTest extends TestCase
             : null;
 
         return [
+            'business_id' => $businessId,
             'device_code' => 'EC-OUT-01',
             'name' => 'Sensor outlet',
             'tank_id' => $tankId,

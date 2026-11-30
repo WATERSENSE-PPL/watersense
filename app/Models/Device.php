@@ -30,19 +30,6 @@ class Device extends Model
     ];
 
     /**
-     * Perangkat selalu terhubung ke bak sesuai titik pemasangannya, jadi
-     * form registrasi tetap cukup memilih titik pemasangan.
-     */
-    protected static function booted(): void
-    {
-        static::saving(function (Device $device) {
-            if ($device->business_id && $device->installation_point && $device->isDirty(['business_id', 'installation_point'])) {
-                $device->tank_id = Tank::forPoint($device->business_id, $device->installation_point)->id;
-            }
-        });
-    }
-
-    /**
      * Membuat token baru dan menyimpan hash-nya. Teks asli hanya tersedia
      * dari nilai kembalian ini, jadi token lama langsung tidak berlaku.
      */

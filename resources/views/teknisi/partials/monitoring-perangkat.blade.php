@@ -44,19 +44,23 @@
                     @endif
                 </div>
 
-                <div class="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+                <div class="grid gap-6 {{ $group->count() > 1 ? 'md:grid-cols-2 xl:grid-cols-3' : '' }}">
                     @foreach ($group as $device)
+                        @php($quality = $qualityAssessments[$device->id])
                         <article class="flex flex-col rounded-lg bg-white p-6 shadow-sm" aria-labelledby="perangkat-{{ $device->id }}">
-                            <div class="flex items-start justify-between gap-3">
+                            <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                                 <div class="min-w-0">
                                     <h4 id="perangkat-{{ $device->id }}" class="break-words font-mono text-sm font-medium text-neutral-900">{{ $device->device_code }}</h4>
                                     <p class="mt-1 text-sm text-neutral-600">{{ $device->name ?? 'Tanpa nama' }}</p>
                                 </div>
-                                <x-status-perangkat :status="$device->status" />
+                                <div class="flex flex-wrap gap-2 sm:justify-end">
+                                    <x-status-mutu :status="$quality->status" :stale="$quality->stale" />
+                                    <x-status-perangkat :status="$device->connection_status" />
+                                </div>
                             </div>
 
                             @if ($device->latestSensorData)
-                                <dl class="mt-5 grid grid-cols-2 gap-4">
+                                <dl class="mt-5 grid grid-cols-2 gap-4 {{ $group->count() === 1 ? 'sm:grid-cols-4' : '' }}">
                                     @foreach ($parameter as $kolom => $info)
                                         @php($nilai = $device->latestSensorData->{$kolom})
                                         <div>

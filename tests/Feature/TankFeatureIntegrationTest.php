@@ -105,7 +105,8 @@ class TankFeatureIntegrationTest extends TestCase
             ]))
             ->assertOk()
             ->assertSee($inlet->name)
-            ->assertDontSee($outlet->name);
+            ->assertSee($inletDevice->device_code)
+            ->assertDontSee($outletDevice->device_code);
 
         $trend = app(SensorHistoryService::class)->trend(
             now()->startOfDay(),

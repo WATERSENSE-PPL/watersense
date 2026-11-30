@@ -56,8 +56,25 @@
                                 <path d="M20 5.5A2.5 2.5 0 0 0 17.5 3H13v16h4.5a2.5 2.5 0 0 1 2.5 2.5z" />
                             </svg>
                         </a>
+                        <a href="{{ route('usaha.jadwal-data-lab.index') }}" aria-label="Jadwal Data Lab" title="Jadwal Data Lab"
+                            class="inline-flex h-10 w-10 items-center justify-center rounded-lg transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700 {{ request()->routeIs('usaha.jadwal-data-lab.*') ? 'bg-primary-50 text-primary-800' : 'text-gray-500 hover:bg-gray-100 hover:text-gray-800' }}">
+                            <span class="sr-only">Jadwal Data Lab</span>
+                            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5">
+                                <rect x="3" y="5" width="18" height="16" rx="2" />
+                                <path d="M16 3v4M8 3v4M3 10h18M8 14h3M8 17h6" />
+                            </svg>
+                        </a>
                     @endif
                     @if (Auth::user()->role === \App\Enums\Role::TeknisiOperasional)
+                        <a href="{{ route('teknisi.master.index') }}" aria-label="Master Data" title="Master Data"
+                            class="inline-flex h-10 w-10 items-center justify-center rounded-lg transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700 {{ request()->routeIs('teknisi.master.*') ? 'bg-primary-50 text-primary-800' : 'text-gray-500 hover:bg-gray-100 hover:text-gray-800' }}">
+                            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5">
+                                <path d="M4 5h16M4 12h16M4 19h16" />
+                                <circle cx="7" cy="5" r="1" fill="currentColor" />
+                                <circle cx="12" cy="12" r="1" fill="currentColor" />
+                                <circle cx="17" cy="19" r="1" fill="currentColor" />
+                            </svg>
+                        </a>
                         <a href="{{ route('teknisi.histori.index') }}" aria-label="Histori Data Sensor" title="Histori Data Sensor"
                             class="inline-flex h-10 w-10 items-center justify-center rounded-lg transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700 {{ request()->routeIs('teknisi.histori.*') ? 'bg-primary-50 text-primary-800' : 'text-gray-500 hover:bg-gray-100 hover:text-gray-800' }}">
                             <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5">
@@ -70,6 +87,14 @@
                             <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5">
                                 <path d="M4 5h16l-1.5 15h-13z" />
                                 <path d="M8 5a4 4 0 0 1 8 0M8 10v5m8-5v5" />
+                            </svg>
+                        </a>
+                        <a href="{{ route('teknisi.lab-data-schedules.index') }}" aria-label="Jadwal Input Data Lab" title="Jadwal Input Data Lab"
+                            class="inline-flex h-10 w-10 items-center justify-center rounded-lg transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700 {{ request()->routeIs('teknisi.lab-data-schedules.*') ? 'bg-primary-50 text-primary-800' : 'text-gray-500 hover:bg-gray-100 hover:text-gray-800' }}">
+                            <span class="sr-only">Jadwal Input Data Lab</span>
+                            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5">
+                                <rect x="3" y="5" width="18" height="16" rx="2" />
+                                <path d="M16 3v4M8 3v4M3 10h18M8 14h3M8 17h6" />
                             </svg>
                         </a>
                     @endif
@@ -174,8 +199,24 @@
                         </svg>
                         Panduan Pengelolaan Limbah
                     </a>
+                    <a href="{{ route('usaha.jadwal-data-lab.index') }}" @click="open = false" class="flex min-h-11 items-center gap-3 px-4 text-sm font-medium hover:bg-gray-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-700 {{ request()->routeIs('usaha.jadwal-data-lab.*') ? 'bg-primary-50 text-primary-800' : 'text-gray-700 hover:text-primary-800' }}">
+                        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5">
+                            <rect x="3" y="5" width="18" height="16" rx="2" />
+                            <path d="M16 3v4M8 3v4M3 10h18M8 14h3M8 17h6" />
+                        </svg>
+                        Jadwal Data Lab
+                    </a>
                 @endif
                 @if (Auth::user()->role === \App\Enums\Role::TeknisiOperasional)
+                    <a href="{{ route('teknisi.master.index') }}" @click="open = false" class="flex min-h-11 items-center gap-3 px-4 text-sm font-medium hover:bg-gray-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-700 {{ request()->routeIs('teknisi.master.*') ? 'bg-primary-50 text-primary-800' : 'text-gray-700 hover:text-primary-800' }}">
+                        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5">
+                            <path d="M4 5h16M4 12h16M4 19h16" />
+                            <circle cx="7" cy="5" r="1" fill="currentColor" />
+                            <circle cx="12" cy="12" r="1" fill="currentColor" />
+                            <circle cx="17" cy="19" r="1" fill="currentColor" />
+                        </svg>
+                        Master Data
+                    </a>
                     <a href="{{ route('teknisi.histori.index') }}" @click="open = false" class="flex min-h-11 items-center gap-3 px-4 text-sm font-medium hover:bg-gray-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-700 {{ request()->routeIs('teknisi.histori.*') ? 'bg-primary-50 text-primary-800' : 'text-gray-700 hover:text-primary-800' }}">
                         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5">
                             <path d="M3 3v18h18" />
@@ -189,6 +230,13 @@
                             <path d="M8 5a4 4 0 0 1 8 0M8 10v5m8-5v5" />
                         </svg>
                         Kelola Bak
+                    </a>
+                    <a href="{{ route('teknisi.lab-data-schedules.index') }}" @click="open = false" class="flex min-h-11 items-center gap-3 px-4 text-sm font-medium hover:bg-gray-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-700 {{ request()->routeIs('teknisi.lab-data-schedules.*') ? 'bg-primary-50 text-primary-800' : 'text-gray-700 hover:text-primary-800' }}">
+                        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5">
+                            <rect x="3" y="5" width="18" height="16" rx="2" />
+                            <path d="M16 3v4M8 3v4M3 10h18M8 14h3M8 17h6" />
+                        </svg>
+                        Jadwal Input Data Lab
                     </a>
                 @endif
                 <a href="{{ route('profile.edit') }}" @click="open = false" class="flex min-h-11 items-center gap-3 px-4 text-sm font-medium text-gray-700 hover:bg-gray-100 hover:text-primary-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-700">

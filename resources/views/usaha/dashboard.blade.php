@@ -72,6 +72,9 @@
                     <a href="{{ route('usaha.jadwal-pembersihan.index') }}" class="inline-flex min-h-11 items-center rounded-lg border border-primary-700 px-4 py-2 text-sm font-semibold text-primary-700 transition hover:bg-primary-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700">
                         Jadwal pembersihan bak
                     </a>
+                    <a href="{{ route('usaha.jadwal-data-lab.index') }}" class="inline-flex min-h-11 items-center rounded-lg border border-primary-700 px-4 py-2 text-sm font-semibold text-primary-700 transition hover:bg-primary-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700">
+                        Jadwal data lab
+                    </a>
                 </div>
             </header>
 
@@ -95,7 +98,10 @@
                             @endphp
                             <li class="flex flex-col gap-2 px-5 py-4 sm:flex-row sm:items-start sm:justify-between {{ $notification->read_at ? '' : 'bg-primary-50/40' }}">
                                 <div>
-                                    <p class="font-semibold text-neutral-900">{{ $severity === 'critical' ? 'Anomali kritis' : 'Peringatan anomali' }} — {{ $parameter }}: {{ $notification->data['value'] ?? '—' }}</p>
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <p class="font-semibold text-neutral-900">{{ $severity === 'critical' ? 'Anomali kritis' : 'Peringatan anomali' }} — {{ $parameter }}: {{ $notification->data['value'] ?? '—' }}</p>
+                                        <x-severity-badge :severity="$severity" class="!px-2.5 !py-0.5 !text-xs" />
+                                    </div>
                                     <p class="mt-1 text-sm text-slate-600">{{ $notification->data['message'] ?? 'Sistem mendeteksi pembacaan di luar batas normal.' }}</p>
                                 </div>
                                 <time class="whitespace-nowrap text-xs text-slate-500">{{ $notification->created_at->format('d M Y, H:i') }}</time>
@@ -190,7 +196,7 @@
                 <div class="flex flex-col gap-3 border-b border-slate-200 pb-4 sm:flex-row sm:items-end sm:justify-between">
                     <div>
                         <h2 id="sensor-title" class="text-lg font-bold text-neutral-900">Pembacaan sensor</h2>
-                        <p class="mt-1 text-sm text-slate-600">Menampilkan pembacaan terbaru untuk setiap perangkat terdaftar.</p>
+                        <p class="mt-1 text-sm text-slate-600">Hijau = aman · amber = waspada · merah = kritis. Status koneksi perangkat ditampilkan terpisah.</p>
                     </div>
                     <a href="#dashboard-search" class="inline-flex min-h-10 items-center gap-2 self-start rounded-lg px-3 text-sm font-semibold text-primary-800 underline decoration-primary-300 underline-offset-4 hover:text-primary-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700 sm:self-auto">
                         Cari tahapan
@@ -200,11 +206,7 @@
                 @forelse ($devices as $device)
                     @php
                         $reading = $latestSensorData->get($device->id);
-                        $deviceStatus = [
-                            'online' => ['Online', 'bg-emerald-100 text-emerald-900'],
-                            'offline' => ['Offline', 'bg-slate-100 text-slate-700'],
-                            'error' => ['Perlu diperiksa', 'bg-rose-100 text-rose-900'],
-                        ][$device->connection_status] ?? ['Status tidak diketahui', 'bg-slate-100 text-slate-700'];
+                        $quality = $qualityAssessments->get($device->id);
                     @endphp
                     <article class="border-b border-slate-200 py-5 last:border-b-0">
                         <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -215,7 +217,10 @@
                                     {{ $reading?->recorded_at?->format('d M Y, H:i') ?? 'Belum ada data sensor' }}
                                 </p>
                             </div>
-                            <span class="inline-flex w-fit rounded-md px-2.5 py-1 text-xs font-semibold {{ $deviceStatus[1] }}">{{ $deviceStatus[0] }}</span>
+                            <div class="flex flex-wrap gap-2">
+                                <x-status-mutu :status="$quality?->status" :stale="$quality?->stale ?? false" />
+                                <x-status-perangkat :status="$device->connection_status" />
+                            </div>
                         </div>
 
                         @if ($reading)

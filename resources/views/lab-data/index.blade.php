@@ -9,6 +9,10 @@
                 class="inline-flex items-center rounded-lg bg-primary-700 px-4 py-2.5 text-xs font-semibold uppercase tracking-widest text-white transition hover:bg-primary-800 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2">
                 Input Data Lab
             </a>
+            <a href="{{ route('teknisi.lab-data-schedules.index') }}"
+                class="inline-flex items-center rounded-lg border border-primary-700 px-4 py-2.5 text-xs font-semibold uppercase tracking-widest text-primary-700 transition hover:bg-primary-50">
+                Jadwal Sampling Lab
+            </a>
         </div>
     </x-slot>
 

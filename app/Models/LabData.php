@@ -17,6 +17,7 @@ class LabData extends Model
         'business_id',
         'device_id',
         'input_by',
+        'lab_data_schedule_id',
         'waste_type',
         'process_stage',
         'sampled_at',
@@ -46,6 +47,11 @@ class LabData extends Model
     public function technician(): BelongsTo
     {
         return $this->belongsTo(User::class, 'input_by');
+    }
+
+    public function schedule(): BelongsTo
+    {
+        return $this->belongsTo(LabDataSchedule::class, 'lab_data_schedule_id');
     }
 
     public function scopeForBusiness($query, int $id)

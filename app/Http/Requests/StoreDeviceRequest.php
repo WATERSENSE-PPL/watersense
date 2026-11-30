@@ -2,7 +2,6 @@
 
 namespace App\Http\Requests;
 
-use App\Models\Business;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -21,17 +20,15 @@ class StoreDeviceRequest extends FormRequest
 
     public function rules(): array
     {
-        $businessId = Business::query()->value('id');
-
         return [
+            'business_id' => ['required', 'integer', 'exists:businesses,id'],
             'device_code' => ['required', 'string', 'alpha_dash', 'max:50', 'unique:devices,device_code'],
             'name' => ['required', 'string', 'max:100'],
             'tank_id' => [
-                Rule::requiredIf($businessId !== null),
-                'nullable',
+                'required',
                 'integer',
                 Rule::exists('tanks', 'id')
-                    ->where('business_id', $businessId)
+                    ->where('business_id', $this->input('business_id'))
                     ->where('status', 'active'),
             ],
             'installed_at' => ['required', 'date', 'before_or_equal:today'],
@@ -42,6 +39,8 @@ class StoreDeviceRequest extends FormRequest
     {
         return [
             'device_code.required' => 'Kode perangkat wajib diisi.',
+            'business_id.required' => 'Pilih usaha tempat perangkat dipasang.',
+            'business_id.exists' => 'Usaha yang dipilih tidak tersedia.',
             'device_code.alpha_dash' => 'Kode perangkat hanya boleh berisi huruf, angka, tanda hubung (-), dan garis bawah (_).',
             'device_code.max' => 'Kode perangkat maksimal 50 karakter.',
             'device_code.unique' => 'Kode perangkat sudah terdaftar.',

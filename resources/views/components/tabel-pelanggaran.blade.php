@@ -1,11 +1,6 @@
 @props(['violations', 'period', 'caption'])
 
 @php
-    // Tingkat keparahan mengikuti enum kolom incidents.severity.
-    $tingkatInsiden = [
-        'warning' => ['label' => 'Peringatan', 'kelas' => 'bg-tertiary-100 text-tertiary-800'],
-        'critical' => ['label' => 'Kritis', 'kelas' => 'bg-primary-700 text-white'],
-    ];
     $format = fn ($angka) => $angka !== null ? number_format((float) $angka, 2, ',', '.') : 'Tidak ada';
 @endphp
 
@@ -26,10 +21,6 @@
         </thead>
         <tbody class="divide-y divide-neutral-200 bg-white">
             @foreach ($violations as $violation)
-                @php
-                    $tingkat = $tingkatInsiden[$violation->severity]
-                        ?? ['label' => ucfirst($violation->severity), 'kelas' => 'bg-neutral-100 text-neutral-700'];
-                @endphp
                 <tr>
                     <td class="whitespace-nowrap px-4 py-3 text-sm text-neutral-700">
                         <time datetime="{{ $violation->created_at->toIso8601String() }}">{{ $violation->created_at->format('d-m-Y, H:i') }}</time>
@@ -41,7 +32,7 @@
                     <td class="whitespace-nowrap px-4 py-3 text-right text-sm text-neutral-900">{{ $format($violation->value) }}</td>
                     <td class="whitespace-nowrap px-4 py-3 text-right text-sm text-neutral-700">{{ $format($violation->threshold) }}</td>
                     <td class="whitespace-nowrap px-4 py-3 text-sm">
-                        <span class="inline-flex items-center rounded-full px-3 py-1 font-mono text-xs {{ $tingkat['kelas'] }}">{{ $tingkat['label'] }}</span>
+                        <x-severity-badge :severity="$violation->severity" />
                     </td>
                     <td class="whitespace-nowrap px-4 py-3 font-mono text-sm text-neutral-700">{{ $violation->device->device_code }}</td>
                 </tr>

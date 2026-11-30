@@ -61,6 +61,33 @@ class IncidentManagementTest extends TestCase
             ->assertSee('Belum ada insiden anomali.');
     }
 
+    public function test_tingkat_peringatan_dan_kritis_menggunakan_warna_yang_konsisten(): void
+    {
+        $business = Business::factory()->create();
+        $device = Device::factory()->create(['business_id' => $business->id]);
+        $this->insiden([
+            'device_id' => $device->id,
+            'business_id' => $business->id,
+            'severity' => 'warning',
+            'parameter' => 'ph',
+        ]);
+        $this->insiden([
+            'device_id' => $device->id,
+            'business_id' => $business->id,
+            'severity' => 'critical',
+            'parameter' => 'tds',
+            'value' => 2500,
+        ]);
+
+        $this->actingAs($this->teknisiOperasional())
+            ->get(route('teknisi.insiden.index'))
+            ->assertOk()
+            ->assertSee('Peringatan')
+            ->assertSee('Kritis')
+            ->assertSee('bg-amber-100 text-amber-900', false)
+            ->assertSee('bg-red-100 text-red-900', false);
+    }
+
     public function test_teknisi_operasional_melihat_detail_insiden(): void
     {
         $usaha = Business::factory()->create(['name' => 'Warung Makan Bahari']);
@@ -214,13 +241,13 @@ class IncidentManagementTest extends TestCase
             ->assertSee(route('teknisi.insiden.index'));
     }
 
-    public function test_teknisi_operasional_melihat_menu_sebelumnya_hanya_untuk_teknisi(): void
+    public function test_dashboard_teknisi_tidak_menampilkan_menu_placeholder(): void
     {
         $this->actingAs($this->teknisiOperasional())
             ->get(route('teknisi.dashboard'))
             ->assertOk()
-            ->assertSee(route('teknisi.sensor'))
-            ->assertSee(route('teknisi.pengolahan'))
-            ->assertSee(route('teknisi.perawatan'));
+            ->assertDontSee('Pemantauan Sensor')
+            ->assertDontSee('Pengolahan Limbah')
+            ->assertDontSee('Tindakan Perawatan');
     }
 }

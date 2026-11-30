@@ -69,4 +69,25 @@ class LabDataTest extends TestCase
             'ph' => 20,
         ])->assertSessionHasErrors(['waste_type', 'sampled_at', 'ph']);
     }
+
+    public function test_perangkat_lab_harus_milik_usaha_yang_dipilih(): void
+    {
+        $teknisi = User::factory()->create(['role' => Role::TeknisiOperasional]);
+        $usahaInput = Business::factory()->create();
+        $usahaPerangkat = Business::factory()->create();
+        $device = Device::factory()->create(['business_id' => $usahaPerangkat->id]);
+
+        $this->actingAs($teknisi)
+            ->from('/lab-data/create')
+            ->post('/lab-data', [
+                'business_id' => $usahaInput->id,
+                'device_id' => $device->id,
+                'waste_type' => 'raw',
+                'sampled_at' => now()->toDateString(),
+            ])
+            ->assertRedirect('/lab-data/create')
+            ->assertSessionHasErrors('device_id');
+
+        $this->assertDatabaseCount('lab_data', 0);
+    }
 }

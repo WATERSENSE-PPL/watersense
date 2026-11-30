@@ -8,6 +8,7 @@
     @php
         // Field yang dicek untuk ringkasan error, sesuai urutan form.
         $labelField = [
+            'business_id' => 'Usaha',
             'device_code' => 'Kode perangkat',
             'name' => 'Nama perangkat',
             'tank_id' => 'Bak pemasangan',
@@ -28,20 +29,20 @@
                 Daftar perangkat
             </a>
 
-            @if (! $businessAvailable || $errors->has('business'))
+            @if ($businesses->isEmpty())
                 <div class="flex gap-3 rounded-lg bg-red-50 p-4 text-sm text-red-700 ring-1 ring-red-200" role="alert">
                     <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <circle cx="12" cy="12" r="10" />
                         <path d="M12 8v4M12 16h.01" />
                     </svg>
                     <p>
-                        <span class="font-semibold">Data usaha belum tersedia. Hubungi admin.</span>
-                        Perangkat baru bisa didaftarkan setelah data usaha dibuat.
+                        <span class="font-semibold">Belum ada data usaha.</span>
+                        Tambahkan kawasan dan usaha di <a class="font-semibold underline" href="{{ route('teknisi.master.index') }}">Master Data</a> sebelum mendaftarkan perangkat.
                     </p>
                 </div>
             @elseif ($tanks->isEmpty())
                 <div class="flex gap-3 rounded-lg bg-amber-50 p-4 text-sm text-amber-900 ring-1 ring-amber-200" role="alert">
-                    <p>Belum ada bak aktif untuk perusahaan ini. Tambahkan atau aktifkan bak terlebih dahulu di menu Kelola Bak.</p>
+                    <p>Belum ada bak aktif. Tambahkan atau aktifkan bak terlebih dahulu di menu Kelola Bak.</p>
                 </div>
             @endif
 
@@ -68,8 +69,21 @@
                     x-data="{ menyimpan: false }" @submit="menyimpan = true" class="mt-6">
                     @csrf
 
-                    <fieldset @disabled(! $businessAvailable || $tanks->isEmpty()) class="grid gap-6 md:grid-cols-2">
+                    <fieldset @disabled($businesses->isEmpty() || $tanks->isEmpty()) class="grid gap-6 md:grid-cols-2">
                         <legend class="sr-only">Data perangkat sensor</legend>
+
+                        <div>
+                            <x-input-label for="business_id" value="Usaha" />
+                            <select id="business_id" name="business_id" required
+                                aria-invalid="{{ $errors->has('business_id') ? 'true' : 'false' }}"
+                                class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 disabled:cursor-not-allowed disabled:bg-neutral-100">
+                                <option value="">Pilih usaha</option>
+                                @foreach ($businesses as $business)
+                                    <option value="{{ $business->id }}" @selected((string) old('business_id') === (string) $business->id)>{{ $business->name }}</option>
+                                @endforeach
+                            </select>
+                            <x-input-error :messages="$errors->get('business_id')" class="mt-1" />
+                        </div>
 
                         <div>
                             <x-input-label for="device_code" value="Kode perangkat" />
@@ -101,8 +115,8 @@
                                 class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 disabled:cursor-not-allowed disabled:bg-neutral-100 aria-[invalid=true]:border-red-500">
                                 <option value="" disabled @selected(! old('tank_id'))>Pilih bak pemasangan</option>
                                 @foreach ($tanks as $tank)
-                                    <option value="{{ $tank->id }}" @selected((string) old('tank_id') === (string) $tank->id)>
-                                        {{ $tank->code }} - {{ $tank->name }} ({{ $tank->type_label }})
+                                    <option value="{{ $tank->id }}" data-business-id="{{ $tank->business_id }}" @selected((string) old('tank_id') === (string) $tank->id)>
+                                        {{ $tank->business->name }} — {{ $tank->code }} - {{ $tank->name }} ({{ $tank->type_label }})
                                     </option>
                                 @endforeach
                             </select>
@@ -147,4 +161,23 @@
             </section>
         </div>
     </div>
+    <script>
+        const businessSelect = document.getElementById('business_id');
+        const tankSelect = document.getElementById('tank_id');
+
+        const filterTanks = () => {
+            for (const option of tankSelect.options) {
+                if (!option.value) continue;
+
+                const available = option.dataset.businessId === businessSelect.value;
+                option.hidden = !available;
+                if (!available && option.selected) tankSelect.value = '';
+            }
+
+            tankSelect.disabled = !businessSelect.value;
+        };
+
+        businessSelect.addEventListener('change', filterTanks);
+        filterTanks();
+    </script>
 </x-app-layout>

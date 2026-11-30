@@ -19,6 +19,8 @@ class WarningLetterTest extends TestCase
 {
     use RefreshDatabase;
 
+    private ?User $pengawasAktif = null;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -29,14 +31,20 @@ class WarningLetterTest extends TestCase
 
     private function pengawas(): User
     {
-        return User::factory()->create(['role' => Role::PengawasKawasan]);
+        return $this->pengawasAktif ??= User::factory()->create(['role' => Role::PengawasKawasan]);
     }
 
     /** @return array{0: User, 1: Business, 2: Incident} */
     private function pelanggaran(string $namaUsaha = 'Warung Bu Sari', string $waktu = '2026-10-10 08:00:00'): array
     {
         $owner = User::factory()->create(['role' => Role::PelakuUsaha]);
-        $business = Business::factory()->create(['owner_id' => $owner->id, 'name' => $namaUsaha]);
+        $area = Area::create(['name' => 'Kawasan '.$namaUsaha]);
+        $area->supervisors()->sync([$this->pengawas()->id]);
+        $business = Business::factory()->create([
+            'owner_id' => $owner->id,
+            'area_id' => $area->id,
+            'name' => $namaUsaha,
+        ]);
         $device = Device::factory()->create(['business_id' => $business->id, 'device_code' => 'WS-'.strtoupper(substr(md5($namaUsaha), 0, 4))]);
 
         return [$owner, $business, $this->insiden($device, $waktu)];
@@ -74,7 +82,9 @@ class WarningLetterTest extends TestCase
         [, $business, $incident] = $this->pelanggaran('Warung Bu Sari');
         $this->insiden($incident->device, '2026-10-20 10:00:00', ['severity' => 'warning']);
         $this->pelanggaran('Kedai November', '2026-11-02 10:00:00');
-        $business->update(['area_id' => Area::create(['name' => 'Kawasan Dago'])->id]);
+        $area = Area::create(['name' => 'Kawasan Dago']);
+        $area->supervisors()->sync([$this->pengawas()->id]);
+        $business->update(['area_id' => $area->id]);
 
         $this->actingAs($this->pengawas())
             ->get(route('pengawas.pelanggaran.index'))
@@ -108,6 +118,44 @@ class WarningLetterTest extends TestCase
             ->get(route('pengawas.pelanggaran.index'))
             ->assertOk()
             ->assertSee('Tidak ada pelanggaran pada Oktober 2026');
+    }
+
+    public function test_pengawas_hanya_melihat_usaha_di_kawasan_tugasnya(): void
+    {
+        [, $assignedBusiness] = $this->pelanggaran('Usaha Kawasan Tugas');
+        $otherOwner = User::factory()->create(['role' => Role::PelakuUsaha]);
+        $otherArea = Area::create(['name' => 'Kawasan Pengawas Lain']);
+        $otherBusiness = Business::factory()->create([
+            'owner_id' => $otherOwner->id,
+            'area_id' => $otherArea->id,
+            'name' => 'Usaha Kawasan Lain',
+        ]);
+        $otherDevice = Device::factory()->create(['business_id' => $otherBusiness->id]);
+        $this->insiden($otherDevice, '2026-10-10 08:00:00');
+
+        $this->actingAs($this->pengawas())
+            ->get(route('pengawas.pelanggaran.index'))
+            ->assertOk()
+            ->assertSee('Usaha Kawasan Tugas')
+            ->assertDontSee('Usaha Kawasan Lain');
+
+        $this->actingAs($this->pengawas())
+            ->get(route('pengawas.surat.create', ['business' => $otherBusiness, 'period' => '2026-10']))
+            ->assertNotFound();
+
+        $this->actingAs($this->pengawas())
+            ->post($this->rute('pengawas.surat.store', $assignedBusiness), $this->dataSurat())
+            ->assertRedirect();
+        $letter = WarningLetter::query()->firstOrFail();
+        $unassignedSupervisor = User::factory()->create(['role' => Role::PengawasKawasan]);
+
+        $this->actingAs($unassignedSupervisor)
+            ->get(route('pengawas.surat.index'))
+            ->assertOk()
+            ->assertDontSee($letter->subject);
+        $this->actingAs($unassignedSupervisor)
+            ->get(route('pengawas.surat.show', $letter))
+            ->assertNotFound();
     }
 
     public function test_role_selain_pengawas_tidak_bisa_menerbitkan_surat(): void

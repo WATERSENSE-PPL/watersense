@@ -30,6 +30,31 @@ class DeviceMonitoringTest extends TestCase
             ->assertSee('Belum ada data');
     }
 
+    public function test_dashboard_teknisi_menampilkan_monitoring_dan_memperbarui_otomatis(): void
+    {
+        $device = Device::factory()->create(['device_code' => 'WS-DASHBOARD-01']);
+        SensorData::factory()->create([
+            'device_id' => $device->id,
+            'ph' => 7.35,
+            'recorded_at' => now(),
+        ]);
+
+        $this->actingAs($this->teknisiOperasional())
+            ->get(route('teknisi.dashboard'))
+            ->assertOk()
+            ->assertSee('Monitoring Real-time')
+            ->assertSee('Alur kerja operasional')
+            ->assertSee('Tahap 1')
+            ->assertSee('WS-DASHBOARD-01')
+            ->assertSee('Aman')
+            ->assertSee('Online')
+            ->assertSee('7,35')
+            ->assertSee('sm:grid-cols-4', false)
+            ->assertSee('const latestEndpoint = "\/teknisi\/monitoring-ec\/latest";', false)
+            ->assertSee('setInterval(refreshMonitoring, 5000)', false)
+            ->assertDontSee(route('teknisi.ec.monitor'));
+    }
+
     public function test_pembacaan_terbaru_tiap_perangkat_tampil(): void
     {
         $device = Device::factory()->create();

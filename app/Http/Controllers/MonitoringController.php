@@ -11,28 +11,46 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Collection as SupportCollection;
 use Illuminate\View\View;
 
 class MonitoringController extends Controller
 {
-    public function monitor(Request $request): View
+    public function dashboard(Request $request, WaterQualityStatusService $statusService): View
     {
         $tankId = $this->validatedTankId($request);
+        $devices = $this->perangkatDenganDataTerbaru($tankId);
 
-        return view('teknisi.ec-monitoring', [
-            'devices' => $this->perangkatDenganDataTerbaru($tankId),
+        return view('teknisi.dashboard', [
+            'devices' => $devices,
+            'qualityAssessments' => $this->qualityAssessments($devices, $statusService),
             'baks' => Tank::active()->orderBy('code')->get(['id', 'code', 'name', 'type', 'status']),
             'selectedTankId' => $tankId,
         ]);
     }
 
-    public function latest(Request $request): JsonResponse
+    public function monitor(Request $request, WaterQualityStatusService $statusService): View
     {
         $tankId = $this->validatedTankId($request);
+        $devices = $this->perangkatDenganDataTerbaru($tankId);
+
+        return view('teknisi.ec-monitoring', [
+            'devices' => $devices,
+            'qualityAssessments' => $this->qualityAssessments($devices, $statusService),
+            'baks' => Tank::active()->orderBy('code')->get(['id', 'code', 'name', 'type', 'status']),
+            'selectedTankId' => $tankId,
+        ]);
+    }
+
+    public function latest(Request $request, WaterQualityStatusService $statusService): JsonResponse
+    {
+        $tankId = $this->validatedTankId($request);
+        $devices = $this->perangkatDenganDataTerbaru($tankId);
 
         return response()->json([
             'html' => view('teknisi.partials.monitoring-perangkat', [
-                'devices' => $this->perangkatDenganDataTerbaru($tankId),
+                'devices' => $devices,
+                'qualityAssessments' => $this->qualityAssessments($devices, $statusService),
             ])->render(),
             'server_time' => now()->toIso8601String(),
         ]);
@@ -135,5 +153,12 @@ class MonitoringController extends Controller
             ->when($tankId !== null, fn ($query) => $query->where('tank_id', $tankId))
             ->orderBy('device_code')
             ->get();
+    }
+
+    private function qualityAssessments(Collection $devices, WaterQualityStatusService $statusService): SupportCollection
+    {
+        return $devices->mapWithKeys(
+            fn (Device $device) => [$device->id => $statusService->assess($device->latestSensorData)]
+        );
     }
 }

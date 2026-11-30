@@ -52,40 +52,22 @@ class DeviceController extends Controller
 
     public function create(): View
     {
-        $businessId = Business::query()->value('id');
-
         return view('teknisi.perangkat.create', [
-            'tanks' => $businessId
-                ? Tank::query()
-                    ->where('business_id', $businessId)
-                    ->active()
-                    ->orderBy('sequence')
-                    ->get(['id', 'code', 'name', 'type'])
-                : collect(),
-            'businessAvailable' => $businessId !== null,
+            'businesses' => Business::query()->orderBy('name')->get(['id', 'name']),
+            'tanks' => Tank::query()->active()->with('business:id,name')->orderBy('business_id')->orderBy('sequence')->get(['id', 'business_id', 'code', 'name', 'type']),
         ]);
     }
 
     public function store(StoreDeviceRequest $request): RedirectResponse
     {
-        // Sistem single-tenant: perangkat otomatis milik satu-satunya usaha.
-        $businessId = Business::query()->value('id');
-
-        if (! $businessId) {
-            return back()->withInput()->withErrors([
-                'business' => 'Data usaha belum tersedia. Hubungi admin.',
-            ]);
-        }
-
         $data = $request->validated();
         $tank = Tank::query()
-            ->where('business_id', $businessId)
+            ->where('business_id', $data['business_id'])
             ->where('status', 'active')
             ->findOrFail($data['tank_id']);
 
         $device = Device::query()->create([
             ...$data,
-            'business_id' => $businessId,
             'installation_point' => $tank->type,
         ]);
 

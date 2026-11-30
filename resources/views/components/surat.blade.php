@@ -58,7 +58,7 @@
                     </div>
                     <p class="text-sm text-neutral-700">
                         {{ $violations->count() }} pelanggaran
-                        <span class="text-neutral-600">({{ $violations->where('severity', 'critical')->count() }} kritis)</span>
+                        <span class="font-semibold text-red-800">({{ $violations->where('severity', 'critical')->count() }} kritis)</span>
                     </p>
                 </div>
                 <x-tabel-pelanggaran :violations="$violations" :period="$period" :caption="'Pelanggaran '.$letter->business->name.', '.$period->rangeLabel()"

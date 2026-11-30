@@ -1,7 +1,7 @@
 # Product Requirements Document: WAT-4 Registrasi Perangkat Sensor
 
-**Version**: 1.2 (disinkronkan dengan `origin/development` @ `a6eb6db`)
-**Date**: 2026-10-26
+**Version**: 1.3 (revisi alur master data)
+**Date**: 2026-11-30
 **Author**: Sarah (Product Owner)
 **Quality Score**: 92/100
 **Backlog**: WAT-4
@@ -9,13 +9,13 @@
 
 > **Perubahan dari v1.0:** WAT-3/WAT-6 dan WAT-12/WAT-14 sudah di-merge ke `development`. Tabel sensor ternyata bernama `devices` (model `Device`). PRD ini disesuaikan dengan skema tersebut: field "jenis parameter" dihapus karena satu device mengukur banyak parameter, status memakai enum `devices` yang sudah ada, dan blocker skema sudah selesai.
 >
-> **Keputusan v1.2 (relasi Business, opsi A):** Secara fungsional, sensor WAT-4 **tidak terkait bisnis**. Tidak ada field, halaman, atau logika business yang terlihat pengguna. Kolom `devices.business_id` tetap ada karena wajib di skema WAT-12/WAT-14 dan dipakai alur anomali serta notifikasi (`incidents.business_id`, `NotifyBusinessOwnerListener`). Kolom itu diisi otomatis oleh server. Opsi lain yang ditolak: (B) melepas relasi, karena mengubah 5 file WAT-12/WAT-14 dan harus menjadi tiket refactor sendiri; (C) membuat tabel `sensors` baru, karena redundan dengan `devices`.
+> **Revisi v1.3:** Keputusan single-tenant v1.2 sudah tidak berlaku. Teknisi Operasional mengelola kawasan dan usaha, menghubungkan usaha dengan akun pelaku usaha yang sudah terdaftar, lalu memilih usaha dan bak saat mendaftarkan perangkat. Perangkat tidak lagi ditempatkan ke usaha pertama secara otomatis.
 
 ---
 
 ## Executive Summary
 
-WaterSense memantau IPAL milik satu pelaku usaha kuliner. Perangkat sensor (device) mengirim pembacaan ke `sensor_data`, yang lalu dipakai untuk deteksi anomali (`AnomalyDetectionService`), notifikasi pemilik (WAT-14), dan perbandingan dengan data lab (WAT-12). Saat ini belum ada cara mendaftarkan device lewat aplikasi. Device hanya bisa dibuat lewat factory atau database.
+WaterSense memantau IPAL milik banyak usaha kuliner pada sejumlah kawasan. Alur master data dimulai dari kawasan, usaha dan pemilik, bak IPAL, lalu perangkat sensor. Pembacaan masuk ke `sensor_data` melalui `device_id`.
 
 WAT-4 memberi Teknisi Operasional halaman untuk **mendaftarkan device baru** dan **melihat daftar device terdaftar**, langsung di tabel `devices` yang sudah dipakai modul lain.
 
@@ -65,14 +65,14 @@ WAT-4 memberi Teknisi Operasional halaman untuk **mendaftarkan device baru** dan
 
 **Acceptance Criteria:**
 - [ ] Form dibuka dari kartu "Perangkat Sensor" di dashboard Teknisi Operasional, di samping kartu "Monitoring EC Real-time".
-- [ ] Field wajib: kode perangkat, nama perangkat, titik pemasangan, dan tanggal pemasangan.
+- [ ] Field wajib: usaha, bak aktif milik usaha tersebut, kode perangkat, nama perangkat, dan tanggal pemasangan.
 - [ ] Titik pemasangan dipilih dari daftar tetap: Inlet, Bak Ekualisasi, Bak Pengolahan, Outlet.
-- [ ] Form dan daftar tidak menampilkan apa pun tentang business. `business_id` diisi otomatis oleh server (lihat "Penanganan `business_id`").
+- [ ] `business_id` ditentukan dari pilihan usaha dan divalidasi terhadap kepemilikan bak yang dipilih.
 - [ ] Device baru tersimpan dengan `status = offline` dan `last_seen_at = null`. Status berubah menjadi `online` setelah device mengirim data (di luar WAT-4).
 - [ ] Setelah berhasil, pengguna diarahkan ke daftar device dengan pesan "Perangkat berhasil didaftarkan."
 - [ ] Kode perangkat yang sudah terdaftar ditolak dengan pesan "Kode perangkat sudah terdaftar." Input lain tetap terisi.
 - [ ] Tanggal pemasangan setelah hari ini ditolak.
-- [ ] Jika data usaha belum ada di database, form tidak bisa disubmit dan tampil pesan "Data usaha belum tersedia. Hubungi admin."
+- [ ] Jika belum ada usaha atau bak aktif, form menjelaskan bahwa data master harus dibuat terlebih dahulu.
 
 ### Story 2: Melihat daftar device
 
@@ -116,7 +116,7 @@ Route ditambahkan **ke grup `role:teknisi_operasional` yang sudah ada** di `rout
 
 | Kolom | Dipakai WAT-4 |
 |---|---|
-| `business_id` | diisi otomatis (single-tenant) |
+| `business_id` | dipilih eksplisit dari master usaha |
 | `device_code` (unique) | = kode perangkat |
 | `status` (`online`/`offline`/`error`, default `offline`) | tidak diisi, memakai default |
 | `last_seen_at` | tidak diisi |
@@ -131,19 +131,18 @@ Route ditambahkan **ke grup `role:teknisi_operasional` yang sudah ada** di `rout
 
 Kolom baru dibuat nullable karena device lama dan `DeviceFactory` tidak mengisinya. Kewajiban isi ditegakkan oleh Form Request, bukan oleh database.
 
-### Penanganan `business_id` (detail teknis tersembunyi)
+### Penanganan master usaha dan `business_id`
 
-Sistem single-tenant, jadi dari sisi pengguna sensor tidak punya relasi bisnis. Satu-satunya kode WAT-4 yang menyentuh business adalah pengisian otomatis di `DeviceController@store`:
-
-- Ambil satu record `Business` yang ada (`Business::query()->first()`), lalu isi `business_id` device dengan id-nya.
-- Jika tabel `businesses` kosong, halaman form menampilkan pesan "Data usaha belum tersedia. Hubungi admin." dan `store` menolak penyimpanan tanpa error 500.
-- WAT-4 **tidak** membuat model, factory, form, atau halaman Business, dan tidak mengubah relasi `Device::business()`.
+- Teknisi Operasional mengelola kawasan, menetapkan pengawas, membuat/memperbarui usaha, dan mengaitkannya dengan akun pemilik berperan `pelaku_usaha`.
+- Usaha baru wajib memiliki kawasan dan akun pemilik terdaftar.
+- Pendaftaran perangkat menerima `business_id` secara eksplisit, kemudian memvalidasi bak aktif terhadap usaha tersebut.
+- Data lab yang mengaitkan perangkat juga memvalidasi bahwa perangkat itu milik usaha yang dipilih.
 
 ### Out of Scope
 - Mengubah, menghapus, atau mengganti status device (Phase 2).
 - Mengubah status `online`/`offline`/`error` dan `last_seen_at`. Itu ranah penerimaan data sensor.
 - Token API dan integrasi device IoT fisik.
-- Membuat data `Business` dari UI.
+- Membatasi teknisi operasional ke kawasan tertentu; teknisi saat ini berwenang lintas kawasan.
 - Menyatukan `sensor_readings` (EC, WAT-3/WAT-6) dengan `devices` (lihat Risiko).
 
 ---
@@ -201,7 +200,7 @@ Penamaan mengikuti konvensi yang ada di project (`LabDataController`, `StoreLabD
 
 ### Security
 - Route berada di dalam grup `auth` + `role:teknisi_operasional`. Form memakai `@csrf`.
-- Simpan lewat `$request->validated()`. `business_id` dan `status` diisi oleh server, bukan dari input form.
+- Simpan lewat `$request->validated()`. `business_id` dipilih dari master usaha; status perangkat tetap memakai default server.
 - Validasi: `device_code` → `required|string|max:50|unique:devices,device_code`; `installation_point` → `Rule::enum(InstallationPoint::class)`; `installed_at` → `required|date|before_or_equal:today`.
 
 ### Integration
@@ -236,9 +235,9 @@ Penamaan mengikuti konvensi yang ada di project (`LabDataController`, `StoreLabD
 
 | Risk | Probability | Impact | Mitigation Strategy |
 |------|------------|--------|---------------------|
-| Conflict di `routes/web.php`, dashboard teknisi, dan `RoleAccessTest` (tiga backlog sudah menyentuhnya) | High | Med | Perubahan berupa penambahan baris di grup yang ada. Rebase ke `development` sebelum PR. |
-| Kolom baru `NOT NULL` merusak `DeviceFactory` dan test tim lain | Med | High | Kolom baru wajib nullable. Kewajiban isi ditegakkan di Form Request. |
-| Belum ada record `Business` sehingga insert gagal (FK) | Med | Med | Form diblokir dengan pesan jelas, bukan error 500. Penambahan seeder `Business` disepakati dengan tim, bukan diubah sepihak. |
+| Data perangkat dapat masuk ke usaha pertama yang tidak sesuai | High | High | Usaha dan bak dipilih eksplisit; validasi memastikan bak milik usaha itu. |
+| Data lab mengaitkan perangkat milik usaha lain | Med | High | Validasi perangkat terhadap `business_id` pada request. |
+| Hak pengawas lintas kawasan | Med | High | Histori dan surat dibatasi melalui penugasan `area_user`. |
 | Dua sumber data sensor: `sensor_readings` (EC, `sensor_name` teks) dan `sensor_data` (`device_id`) | High | Med | Di luar scope WAT-4. Diangkat ke tim sebagai catatan teknis. |
 
 ---
@@ -247,13 +246,12 @@ Penamaan mengikuti konvensi yang ada di project (`LabDataController`, `StoreLabD
 
 **Dependencies:**
 - `devices`, `businesses`, `Device`, `Business`, dan `DeviceFactory` dari WAT-12/WAT-14 sudah tersedia di `development`.
-- **Satu baris data `Business` di database lokal/demo.** Ini kebutuhan data, bukan fitur: belum ada tiket yang menyediakan data business, dan `DatabaseSeeder` belum membuatnya.
-  - **Di test:** cukup `Business::factory()->create()`. Tidak bergantung pada siapa pun.
-  - **Di aplikasi:** usulkan ke tim (riis-mk, pembuat `Business`) agar `DatabaseSeeder` membuat satu Business milik akun demo `usaha@watersense.test`. Jika disetujui, penambahan beberapa baris itu boleh masuk PR WAT-4 dan disebutkan di deskripsi PR.
+- Master usaha memerlukan minimal satu kawasan dan akun pemilik berperan `pelaku_usaha`; keduanya dikelola melalui aplikasi.
+- Seeder demo membuat kawasan, usaha, akun pemilik, bak, dan perangkat berelasi eksplisit.
 
 **Known Blockers:** tidak ada. Implementasi bisa dimulai. Seeder hanya dibutuhkan untuk mencoba aplikasi secara manual.
 
-**Catatan untuk tim (di luar WAT-4):** Desain `Business` dari WAT-12/WAT-14 mendukung multi-usaha, sedangkan sistem dipakai satu pelaku usaha. Jika tim ingin menghapus konsep Business, ajukan sebagai tiket refactor terpisah.
+**Catatan cakupan:** Teknisi Operasional saat ini memiliki akses lintas kawasan untuk operasional dan pengelolaan master. Pengawas dibatasi oleh penugasan kawasan; pemilik dibatasi ke usahanya.
 
 ---
 
@@ -262,7 +260,7 @@ Penamaan mengikuti konvensi yang ada di project (`LabDataController`, `StoreLabD
 ### Glossary
 - **Device / perangkat sensor**: unit sensor fisik di IPAL. Satu device mengirim beberapa parameter (pH, turbidity, TDS, suhu) ke `sensor_data`.
 - **Titik pemasangan**: lokasi device di alur IPAL (Inlet → Bak Ekualisasi → Bak Pengolahan → Outlet).
-- **Single-tenant**: satu instalasi sistem melayani satu pelaku usaha.
+- **Multi-usaha**: satu instalasi dapat mengelola banyak kawasan dan usaha.
 
 ### References
 - `docs/contracts.md`: kontrak tabel dan event bersama
