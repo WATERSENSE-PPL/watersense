@@ -12,6 +12,7 @@ use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SensorDataController;
 use App\Http\Controllers\Teknisi\SensorHistoryController;
+use App\Http\Controllers\Usaha\ComplianceReportController;
 use App\Http\Controllers\Usaha\PanduanController;
 use App\Http\Controllers\WarningLetterController;
 use App\Http\Controllers\WaterQualityController;
@@ -140,4 +141,11 @@ Route::middleware(['auth', 'role:pelaku_usaha'])
     ->prefix('usaha/panduan')->name('usaha.panduan.')
     ->group(function () {
         Route::get('/', [PanduanController::class, 'index'])->name('index');
+    });
+
+// WAT-26: Laporan kepatuhan baku mutu lingkungan (Pelaku Usaha Kuliner)
+Route::middleware(['auth', 'role:pelaku_usaha'])
+    ->prefix('usaha/laporan-kepatuhan')->name('usaha.laporan-kepatuhan.')
+    ->group(function () {
+        Route::get('/', [ComplianceReportController::class, 'index'])->name('index');
     });
