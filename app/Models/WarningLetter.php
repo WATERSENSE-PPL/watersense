@@ -2,6 +2,9 @@
 
 namespace App\Models;
 
+use App\Support\ReportPeriod;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -53,18 +56,74 @@ class WarningLetter extends Model
         return $this->belongsTo(User::class, 'issued_by');
     }
 
+    /**
+     * Periode laporan surat bulanan, dibaca dari nomor surat. Surat per kejadian
+     * memakai format nomor lama tanpa bulan, jadi tidak punya periode.
+     */
+    public function reportPeriod(): ?ReportPeriod
+    {
+        if (! preg_match('#^DLH/(?:SP|RK)/(\d{4})/(\d{2})/\d+$#D', (string) $this->letter_number, $bagian)) {
+            return null;
+        }
+
+        return ReportPeriod::parse($bagian[1].'-'.$bagian[2]);
+    }
+
+    /** Surat bulanan untuk satu periode, dicocokkan lewat pola nomor surat. */
+    public function scopeMonthlyFor(Builder $query, ReportPeriod $period): void
+    {
+        $query->where($query->qualifyColumn('letter_number'), 'like', 'DLH/__/'.$period->start->format('Y/m').'/%');
+    }
+
+    /**
+     * Pelanggaran yang dimuat surat ini: seluruh pelanggaran usaha yang berlaku pada periodenya,
+     * atau insiden tunggal untuk surat per kejadian.
+     *
+     * @return Collection<int, Incident>
+     */
+    public function violations(): Collection
+    {
+        $period = $this->reportPeriod();
+
+        if ($period === null) {
+            return new Collection($this->incident ? [$this->incident->loadMissing('device')] : []);
+        }
+
+        return self::violationsFor($this->business_id, $period);
+    }
+
+    /**
+     * Pelanggaran satu usaha yang berlaku pada satu periode, urut dari yang paling lama.
+     *
+     * @return Collection<int, Incident>
+     */
+    public static function violationsFor(int $businessId, ReportPeriod $period): Collection
+    {
+        return Incident::query()
+            ->with('device')
+            ->where('business_id', $businessId)
+            ->activeInPeriod($period)
+            ->orderBy('created_at')
+            ->orderBy('id')
+            ->get();
+    }
+
     public function typeLabel(): string
     {
         return self::TYPES[$this->type]['label'] ?? ucfirst($this->type);
     }
 
-    /** Contoh: DLH/SP/2026/0012. Nomor memakai id agar unik tanpa perlu penghitung terpisah. */
-    public function buildLetterNumber(): string
+    /**
+     * Nomor memakai id agar unik tanpa perlu penghitung terpisah.
+     * Surat bulanan: DLH/SP/2026/10/0012 (tahun dan bulan periode).
+     * Surat per kejadian: DLH/SP/2026/0012 (tahun terbit).
+     */
+    public function buildLetterNumber(?ReportPeriod $period = null): string
     {
         return sprintf(
             'DLH/%s/%s/%04d',
             self::TYPES[$this->type]['code'],
-            ($this->created_at ?? now())->format('Y'),
+            $period ? $period->start->format('Y/m') : ($this->created_at ?? now())->format('Y'),
             $this->id,
         );
     }

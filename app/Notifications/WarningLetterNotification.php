@@ -22,22 +22,32 @@ class WarningLetterNotification extends Notification
 
     public function toArray(object $notifiable): array
     {
-        $incident = $this->letter->incident;
+        $period = $this->letter->reportPeriod();
 
-        return [
+        $data = [
             'letter_id' => $this->letter->id,
             'letter_number' => $this->letter->letter_number,
             'letter_type' => $this->letter->type,
             'subject' => $this->letter->subject,
-            'incident_id' => $incident->id,
-            'severity' => $incident->severity,
-            'parameter' => $incident->parameter,
-            'value' => $incident->value,
+            'period' => $period?->key(),
             'message' => sprintf(
-                '%s dari pengawas kawasan: %s. Buka surat untuk membaca tindak lanjut yang diminta.',
+                '%s dari pengawas kawasan%s: %s. Buka surat untuk membaca tindak lanjut yang diminta.',
                 $this->letter->typeLabel(),
+                $period ? ' atas laporan '.$period->label() : '',
                 $this->letter->subject,
             ),
         ];
+
+        // Surat per kejadian merujuk satu insiden, jadi rinciannya tetap disertakan.
+        if ($period === null && ($incident = $this->letter->incident)) {
+            $data += [
+                'incident_id' => $incident->id,
+                'severity' => $incident->severity,
+                'parameter' => $incident->parameter,
+                'value' => $incident->value,
+            ];
+        }
+
+        return $data;
     }
 }

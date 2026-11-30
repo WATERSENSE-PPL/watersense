@@ -25,6 +25,9 @@
                 <section class="overflow-hidden rounded-lg bg-white shadow-sm sm:rounded-lg">
                     <ul class="divide-y divide-neutral-200">
                         @foreach ($letters as $letter)
+                            @php
+                                $period = $letter->reportPeriod();
+                            @endphp
                             <li>
                                 <a href="{{ route('usaha.surat.show', $letter) }}"
                                     class="flex flex-col gap-2 px-6 py-5 transition hover:bg-neutral-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-500 sm:flex-row sm:items-start sm:justify-between {{ $letter->read_at ? '' : 'bg-primary-50' }}">
@@ -37,7 +40,7 @@
                                         </span>
                                         <span class="mt-2 block font-semibold text-neutral-900">{{ $letter->subject }}</span>
                                         <span class="mt-1 block text-sm text-neutral-600">
-                                            {{ $letter->business->name }} · parameter {{ $letter->incident->parameter }}
+                                            {{ $letter->business->name }} · {{ $period ? 'Laporan '.$period->label() : 'parameter '.$letter->incident->parameter }}
                                         </span>
                                     </span>
                                     <span class="shrink-0 text-sm text-neutral-600 sm:text-right">

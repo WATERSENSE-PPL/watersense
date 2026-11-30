@@ -35,7 +35,7 @@ class BusinessLetterController extends Controller
         }
 
         return view('usaha.surat.show', [
-            'letter' => $letter->load('incident.device', 'business.owner', 'issuer'),
+            'letter' => $letter->load('business.owner', 'business.area', 'issuer', 'incident.device'),
         ]);
     }
 }

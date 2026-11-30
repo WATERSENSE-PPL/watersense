@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Support\ReportPeriod;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -30,6 +32,19 @@ class Incident extends Model
         'acknowledged_at' => 'datetime',
         'resolved_at' => 'datetime',
     ];
+
+    /**
+     * Pelanggaran yang berlaku pada satu bulan laporan: tercatat pada bulan itu, atau
+     * tercatat sebelumnya dan belum selesai saat bulan itu dimulai.
+     */
+    public function scopeActiveInPeriod(Builder $query, ReportPeriod $period): void
+    {
+        $query->where($query->qualifyColumn('created_at'), '<=', $period->end())
+            ->where(fn (Builder $berlaku) => $berlaku
+                ->where($berlaku->qualifyColumn('created_at'), '>=', $period->start)
+                ->orWhere($berlaku->qualifyColumn('status'), '!=', 'resolved')
+                ->orWhere($berlaku->qualifyColumn('resolved_at'), '>=', $period->start));
+    }
 
     public function device(): BelongsTo
     {

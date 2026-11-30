@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\Role;
+use App\Models\Area;
 use App\Models\Business;
 use App\Models\Device;
 use App\Models\Incident;
@@ -10,6 +11,7 @@ use App\Models\User;
 use App\Models\WarningLetter;
 use App\Notifications\WarningLetterNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
@@ -17,26 +19,39 @@ class WarningLetterTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // Oktober 2026 sudah berakhir, November 2026 masih berjalan.
+        $this->travelTo(Carbon::parse('2026-11-15 09:00:00'));
+    }
+
     private function pengawas(): User
     {
         return User::factory()->create(['role' => Role::PengawasKawasan]);
     }
 
     /** @return array{0: User, 1: Business, 2: Incident} */
-    private function pelanggaran(string $namaUsaha = 'Warung Bu Sari'): array
+    private function pelanggaran(string $namaUsaha = 'Warung Bu Sari', string $waktu = '2026-10-10 08:00:00'): array
     {
         $owner = User::factory()->create(['role' => Role::PelakuUsaha]);
         $business = Business::factory()->create(['owner_id' => $owner->id, 'name' => $namaUsaha]);
         $device = Device::factory()->create(['business_id' => $business->id, 'device_code' => 'WS-'.strtoupper(substr(md5($namaUsaha), 0, 4))]);
-        $incident = Incident::factory()->create([
+
+        return [$owner, $business, $this->insiden($device, $waktu)];
+    }
+
+    private function insiden(Device $device, string $waktu, array $override = []): Incident
+    {
+        return Incident::factory()->create(array_merge([
             'device_id' => $device->id,
             'parameter' => 'ph',
             'value' => 10.5,
             'threshold' => 8.5,
             'severity' => 'critical',
-        ]);
-
-        return [$owner, $business, $incident];
+            'created_at' => $waktu,
+        ], $override));
     }
 
     private function dataSurat(array $override = []): array
@@ -49,116 +64,330 @@ class WarningLetterTest extends TestCase
         ], $override);
     }
 
-    public function test_pengawas_melihat_daftar_pelanggaran_baku_mutu(): void
+    private function rute(string $nama, Business $business, string $bulan = '2026-10'): string
     {
-        [, , $incident] = $this->pelanggaran('Warung Bu Sari');
-
-        $this->actingAs($this->pengawas())
-            ->get(route('pengawas.pelanggaran.index'))
-            ->assertOk()
-            ->assertSee('Warung Bu Sari')
-            ->assertSee($incident->device->device_code)
-            ->assertSee('Terbitkan surat');
+        return route($nama, ['business' => $business, 'period' => $bulan]);
     }
 
-    public function test_daftar_pelanggaran_kosong_menjelaskan_penyebab(): void
+    public function test_rekap_bulanan_satu_baris_per_usaha_untuk_bulan_terakhir_yang_selesai(): void
+    {
+        [, $business, $incident] = $this->pelanggaran('Warung Bu Sari');
+        $this->insiden($incident->device, '2026-10-20 10:00:00', ['severity' => 'warning']);
+        $this->pelanggaran('Kedai November', '2026-11-02 10:00:00');
+        $business->update(['area_id' => Area::create(['name' => 'Kawasan Dago'])->id]);
+
+        $this->actingAs($this->pengawas())
+            ->get(route('pengawas.pelanggaran.index'))
+            ->assertOk()
+            ->assertSee('1–31 Oktober 2026')
+            ->assertSee('Warung Bu Sari')
+            ->assertSee('Kawasan Dago')
+            ->assertSee('Terbitkan surat')
+            ->assertDontSee('Kedai November')
+            ->assertSee('bisa disurati mulai 1 Desember 2026')
+            ->assertViewHas('businesses', fn ($rows) => $rows->total() === 1
+                && $rows->first()->violations_count === 2
+                && $rows->first()->critical_count === 1);
+    }
+
+    public function test_bulan_tidak_valid_atau_berjalan_di_rekap_kembali_ke_bulan_terakhir(): void
+    {
+        $this->pelanggaran();
+
+        foreach (['2026-11', '2026-13', 'abc'] as $bulan) {
+            $this->actingAs($this->pengawas())
+                ->get(route('pengawas.pelanggaran.index', ['bulan' => $bulan]))
+                ->assertOk()
+                ->assertSee('1–31 Oktober 2026');
+        }
+    }
+
+    public function test_rekap_kosong_menjelaskan_penyebab(): void
     {
         $this->actingAs($this->pengawas())
             ->get(route('pengawas.pelanggaran.index'))
             ->assertOk()
-            ->assertSee('Belum ada pelanggaran baku mutu');
+            ->assertSee('Tidak ada pelanggaran pada Oktober 2026');
     }
 
     public function test_role_selain_pengawas_tidak_bisa_menerbitkan_surat(): void
     {
-        [, , $incident] = $this->pelanggaran();
+        [, $business] = $this->pelanggaran();
 
         foreach ([Role::PelakuUsaha, Role::TeknisiOperasional] as $role) {
             $user = User::factory()->create(['role' => $role]);
 
             $this->actingAs($user)->get(route('pengawas.pelanggaran.index'))->assertForbidden();
-            $this->actingAs($user)->get(route('pengawas.surat.create', $incident))->assertForbidden();
-            $this->actingAs($user)->post(route('pengawas.surat.store', $incident), $this->dataSurat())->assertForbidden();
+            $this->actingAs($user)->get($this->rute('pengawas.surat.create', $business))->assertForbidden();
+            $this->actingAs($user)->post($this->rute('pengawas.surat.store', $business), $this->dataSurat())->assertForbidden();
         }
 
         $this->assertDatabaseCount('warning_letters', 0);
     }
 
-    public function test_form_surat_menampilkan_ringkasan_pelanggaran(): void
+    public function test_form_surat_merekap_hanya_pelanggaran_usaha_dan_bulan_itu(): void
     {
-        [, , $incident] = $this->pelanggaran('Kedai Mawar');
+        [, $business, $incident] = $this->pelanggaran('Kedai Mawar', '2026-10-01 00:00:00');
+        $device = $incident->device;
+        $akhir = $this->insiden($device, '2026-10-31 23:59:59', ['parameter' => 'tds']);
+        $this->insiden($device, '2026-09-30 23:59:59', ['status' => 'resolved', 'resolved_at' => '2026-09-30 23:59:59']);
+        $this->insiden($device, '2026-11-01 00:00:00');
+        $this->pelanggaran('Warung Lain');
 
         $this->actingAs($this->pengawas())
-            ->get(route('pengawas.surat.create', $incident))
+            ->get($this->rute('pengawas.surat.create', $business))
             ->assertOk()
             ->assertSee('Kedai Mawar')
+            ->assertSee('1–31 Oktober 2026')
             ->assertSee('10,50')
-            ->assertSee('Surat peringatan')
-            ->assertSee('Surat rekomendasi');
+            ->assertViewHas('violations', fn ($rows) => $rows->pluck('id')->all() === [$incident->id, $akhir->id]);
     }
 
-    public function test_pengawas_menerbitkan_surat_peringatan_dan_pemilik_dinotifikasi(): void
+    public function test_bulan_berjalan_tidak_valid_dan_tanpa_pelanggaran_memberi_404(): void
+    {
+        [, $business, $incident] = $this->pelanggaran();
+        $this->insiden($incident->device, '2026-11-02 10:00:00');
+        $pengawas = $this->pengawas();
+
+        foreach (['2026-11', '2026-12', '2026-13', '2026-09'] as $bulan) {
+            $this->actingAs($pengawas)->get($this->rute('pengawas.surat.create', $business, $bulan))->assertNotFound();
+            $this->actingAs($pengawas)->post($this->rute('pengawas.surat.store', $business, $bulan), $this->dataSurat())->assertNotFound();
+        }
+
+        $this->assertDatabaseCount('warning_letters', 0);
+    }
+
+    public function test_periode_tetap_benar_saat_hari_ini_tanggal_31(): void
+    {
+        $this->travelTo(Carbon::parse('2026-03-31 12:00:00'));
+        [, $business] = $this->pelanggaran('Warung Februari', '2026-02-28 12:00:00');
+
+        $this->actingAs($this->pengawas())
+            ->get($this->rute('pengawas.surat.create', $business, '2026-02'))
+            ->assertOk()
+            ->assertSee('1–28 Februari 2026');
+    }
+
+    public function test_pengawas_menerbitkan_surat_bulanan_dan_pemilik_dinotifikasi(): void
     {
         Notification::fake();
         [$owner, $business, $incident] = $this->pelanggaran();
         $pengawas = $this->pengawas();
 
         $response = $this->actingAs($pengawas)
-            ->post(route('pengawas.surat.store', $incident), $this->dataSurat());
+            ->post($this->rute('pengawas.surat.store', $business), $this->dataSurat());
 
         $letter = WarningLetter::firstOrFail();
         $response->assertRedirect(route('pengawas.surat.show', $letter));
 
         $this->assertSame($incident->id, $letter->incident_id);
+        $this->assertSame('2026-10', $letter->reportPeriod()?->key());
         $this->assertSame($business->id, $letter->business_id);
         $this->assertSame($pengawas->id, $letter->issued_by);
-        $this->assertSame('warning', $letter->type);
         $this->assertNull($letter->read_at);
-        $this->assertMatchesRegularExpression('#^DLH/SP/\d{4}/\d{4}$#', $letter->letter_number);
+        $this->assertMatchesRegularExpression('#^DLH/SP/2026/10/\d{4}$#', $letter->letter_number);
 
         Notification::assertSentTo($owner, WarningLetterNotification::class, 1);
+    }
+
+    public function test_satu_usaha_hanya_satu_surat_per_periode(): void
+    {
+        Notification::fake();
+        [, $business] = $this->pelanggaran();
+        $pengawas = $this->pengawas();
+        $this->actingAs($pengawas)->post($this->rute('pengawas.surat.store', $business), $this->dataSurat());
+        $letter = WarningLetter::firstOrFail();
+
+        $this->actingAs($pengawas)
+            ->post($this->rute('pengawas.surat.store', $business), $this->dataSurat(['type' => 'recommendation']))
+            ->assertRedirect(route('pengawas.surat.show', $letter));
+        $this->actingAs($pengawas)
+            ->get($this->rute('pengawas.surat.create', $business))
+            ->assertRedirect(route('pengawas.surat.show', $letter));
+        $this->actingAs($pengawas)->get(route('pengawas.pelanggaran.index'))
+            ->assertSee('Sudah terbit')
+            ->assertDontSee('Terbitkan surat');
+
+        $this->assertDatabaseCount('warning_letters', 1);
+        Notification::assertCount(1);
+    }
+
+    public function test_surat_bulanan_merujuk_pelanggaran_pertama_pada_bulan_itu(): void
+    {
+        Notification::fake();
+        [, $business, $incident] = $this->pelanggaran();
+        $this->insiden($incident->device, '2026-09-30 23:59:59', ['status' => 'resolved', 'resolved_at' => '2026-09-30 23:59:59']);
+        $pertama = $this->insiden($incident->device, '2026-10-03 07:00:00');
+
+        $this->actingAs($this->pengawas())
+            ->post($this->rute('pengawas.surat.store', $business), $this->dataSurat())
+            ->assertRedirect();
+
+        $this->assertSame($pertama->id, WarningLetter::firstOrFail()->incident_id);
+    }
+
+    public function test_surat_per_kejadian_lama_tetap_tampil_dan_tidak_menghalangi_surat_bulanan(): void
+    {
+        Notification::fake();
+        [$owner, $business, $incident] = $this->pelanggaran();
+        $this->insiden($incident->device, '2026-10-21 14:30:00', ['parameter' => 'tds']);
+        // Terbit setelah bulan insidennya berakhir, tetapi nomornya format lama.
+        $lama = WarningLetter::factory()->create([
+            'incident_id' => $incident->id,
+            'business_id' => $business->id,
+            'created_at' => '2026-11-05 09:00:00',
+        ]);
+        $pengawas = $this->pengawas();
+
+        $this->assertMatchesRegularExpression('#^DLH/SP/2026/\d{4}$#', $lama->fresh()->letter_number);
+        $this->assertNull($lama->fresh()->reportPeriod());
+
+        foreach ([[$pengawas, 'pengawas.surat.show'], [$owner, 'usaha.surat.show']] as [$user, $rute]) {
+            $this->actingAs($user)->get(route($rute, $lama))
+                ->assertOk()
+                ->assertSee('Dasar pelanggaran')
+                ->assertDontSee('Jangka waktu laporan')
+                ->assertDontSee('2 pelanggaran');
+        }
+
+        $this->actingAs($owner)->get(route('usaha.surat.index'))
+            ->assertSee('parameter ph')
+            ->assertDontSee('Laporan Oktober 2026');
+
+        $this->actingAs($pengawas)->get(route('pengawas.pelanggaran.index'))
+            ->assertSee('Terbitkan surat')
+            ->assertDontSee('Sudah terbit');
+        $this->actingAs($pengawas)->get($this->rute('pengawas.surat.create', $business))->assertOk();
+        $this->actingAs($pengawas)
+            ->post($this->rute('pengawas.surat.store', $business), $this->dataSurat())
+            ->assertRedirect();
+
+        $this->assertDatabaseCount('warning_letters', 2);
+        Notification::assertCount(1);
+    }
+
+    public function test_pelanggaran_belum_selesai_berlanjut_ke_bulan_berikutnya_dan_bisa_disurati(): void
+    {
+        Notification::fake();
+        [, $business, $incident] = $this->pelanggaran('Warung Bu Sari', '2026-09-10 08:00:00');
+        $pengawas = $this->pengawas();
+
+        $this->actingAs($pengawas)->get(route('pengawas.pelanggaran.index'))
+            ->assertSee('Terbitkan surat')
+            ->assertViewHas('businesses', fn ($rows) => $rows->total() === 1
+                && $rows->first()->violations_count === 1
+                && $rows->first()->critical_count === 1)
+            ->assertViewHas('currentCount', 1);
+        $this->actingAs($pengawas)->get($this->rute('pengawas.surat.create', $business))
+            ->assertOk()
+            ->assertSee('Berlanjut dari bulan sebelumnya');
+        $this->actingAs($pengawas)->get($this->rute('pengawas.surat.create', $business, '2026-09'))
+            ->assertOk()
+            ->assertDontSee('Berlanjut dari bulan sebelumnya');
+
+        // Surat September dan Oktober merujuk insiden yang sama, tetapi periodenya berbeda.
+        foreach (['2026-09', '2026-10'] as $bulan) {
+            $this->actingAs($pengawas)
+                ->post($this->rute('pengawas.surat.store', $business, $bulan), $this->dataSurat())
+                ->assertRedirect();
+        }
+
+        $letters = WarningLetter::orderBy('id')->get();
+        $this->assertSame([$incident->id, $incident->id], $letters->pluck('incident_id')->all());
+        $this->assertSame(['2026-09', '2026-10'], $letters->map(fn ($letter) => $letter->reportPeriod()?->key())->all());
+        $this->assertMatchesRegularExpression('#^DLH/SP/2026/10/\d{4}$#', $letters->last()->letter_number);
+
+        $this->actingAs($pengawas)->get(route('pengawas.surat.show', $letters->last()))
+            ->assertSee('1–31 Oktober 2026')
+            ->assertSee('Berlanjut dari bulan sebelumnya');
+    }
+
+    public function test_pelanggaran_yang_selesai_sebelum_bulan_dimulai_tidak_ikut(): void
+    {
+        $this->pelanggaran('Warung Beres', '2026-09-10 08:00:00')[2]
+            ->update(['status' => 'resolved', 'resolved_at' => '2026-09-30 23:59:59']);
+        $business = Business::where('name', 'Warung Beres')->firstOrFail();
+        $pengawas = $this->pengawas();
+
+        $this->actingAs($pengawas)->get(route('pengawas.pelanggaran.index'))
+            ->assertViewHas('businesses', fn ($rows) => $rows->total() === 0);
+        $this->actingAs($pengawas)->get($this->rute('pengawas.surat.create', $business))->assertNotFound();
+        $this->actingAs($pengawas)->post($this->rute('pengawas.surat.store', $business), $this->dataSurat())->assertNotFound();
+    }
+
+    public function test_pelanggaran_yang_selesai_pada_atau_setelah_bulan_itu_tetap_ikut(): void
+    {
+        [, $business, $incident] = $this->pelanggaran('Warung Bu Sari', '2026-09-10 08:00:00');
+        $incident->update(['status' => 'resolved', 'resolved_at' => '2026-10-01 00:00:00']);
+        $belakangan = $this->insiden($incident->device, '2026-09-11 08:00:00', ['status' => 'resolved', 'resolved_at' => '2026-11-03 08:00:00']);
+
+        $this->actingAs($this->pengawas())
+            ->get($this->rute('pengawas.surat.create', $business))
+            ->assertOk()
+            ->assertViewHas('violations', fn ($rows) => $rows->pluck('id')->all() === [$incident->id, $belakangan->id]);
     }
 
     public function test_surat_rekomendasi_memakai_nomor_rekomendasi(): void
     {
         Notification::fake();
-        [, , $incident] = $this->pelanggaran();
+        [, $business] = $this->pelanggaran();
 
         $this->actingAs($this->pengawas())
-            ->post(route('pengawas.surat.store', $incident), $this->dataSurat(['type' => 'recommendation', 'follow_up_deadline' => null]))
+            ->post($this->rute('pengawas.surat.store', $business), $this->dataSurat(['type' => 'recommendation', 'follow_up_deadline' => null]))
             ->assertRedirect();
 
         $letter = WarningLetter::firstOrFail();
         $this->assertSame('recommendation', $letter->type);
         $this->assertNull($letter->follow_up_deadline);
-        $this->assertMatchesRegularExpression('#^DLH/RK/\d{4}/\d{4}$#', $letter->letter_number);
+        $this->assertMatchesRegularExpression('#^DLH/RK/2026/10/\d{4}$#', $letter->letter_number);
     }
 
     public function test_surat_tidak_valid_ditolak_dan_tidak_mengirim_notifikasi(): void
     {
         Notification::fake();
-        [, , $incident] = $this->pelanggaran();
+        [, $business] = $this->pelanggaran();
 
         $this->actingAs($this->pengawas())
-            ->from(route('pengawas.surat.create', $incident))
-            ->post(route('pengawas.surat.store', $incident), [
+            ->from($this->rute('pengawas.surat.create', $business))
+            ->post($this->rute('pengawas.surat.store', $business), [
                 'type' => 'ancaman',
                 'subject' => '',
                 'body' => 'terlalu pendek',
                 'follow_up_deadline' => now()->subDay()->toDateString(),
             ])
-            ->assertRedirect(route('pengawas.surat.create', $incident))
+            ->assertRedirect($this->rute('pengawas.surat.create', $business))
             ->assertSessionHasErrors(['type', 'subject', 'body', 'follow_up_deadline']);
 
         $this->assertDatabaseCount('warning_letters', 0);
         Notification::assertNothingSent();
     }
 
-    public function test_pelanggaran_yang_tidak_ada_memberi_404(): void
+    public function test_usaha_yang_tidak_ada_memberi_404(): void
     {
         $this->actingAs($this->pengawas())
-            ->get(route('pengawas.surat.create', 9999))
+            ->get(route('pengawas.surat.create', ['business' => 9999, 'period' => '2026-10']))
             ->assertNotFound();
+    }
+
+    public function test_surat_bulanan_menampilkan_jangka_waktu_dan_semua_pelanggaran(): void
+    {
+        [$owner, $business, $incident] = $this->pelanggaran();
+        $this->insiden($incident->device, '2026-10-21 14:30:00', ['parameter' => 'tds', 'value' => 1500]);
+        $business->update(['address' => 'Jalan Merdeka 12']);
+        $letter = WarningLetter::factory()->monthly($business, '2026-10')->create();
+
+        foreach ([[$this->pengawas(), 'pengawas.surat.show'], [$owner, 'usaha.surat.show']] as [$user, $rute]) {
+            $this->actingAs($user)->get(route($rute, $letter))
+                ->assertOk()
+                ->assertSee('1–31 Oktober 2026')
+                ->assertSee('2 pelanggaran')
+                ->assertSee('10,50')
+                ->assertSee('1.500,00')
+                ->assertSee('Jalan Merdeka 12');
+        }
+
+        $this->actingAs($owner)->get(route('usaha.surat.index'))->assertSee('Laporan Oktober 2026');
+        $this->actingAs($this->pengawas())->get(route('pengawas.surat.index'))->assertSee('Oktober 2026');
     }
 
     public function test_pengawas_melihat_daftar_dan_detail_surat_terbit(): void
@@ -240,10 +469,10 @@ class WarningLetterTest extends TestCase
 
     public function test_notifikasi_surat_tampil_di_halaman_notifikasi_pemilik_dengan_tautan_surat(): void
     {
-        [$owner, , $incident] = $this->pelanggaran();
+        [$owner, $business] = $this->pelanggaran();
 
         $this->actingAs($this->pengawas())
-            ->post(route('pengawas.surat.store', $incident), $this->dataSurat(['subject' => 'Perbaiki pengolahan limbah cair']));
+            ->post($this->rute('pengawas.surat.store', $business), $this->dataSurat(['subject' => 'Perbaiki pengolahan limbah cair']));
 
         $letter = WarningLetter::firstOrFail();
 
@@ -251,6 +480,7 @@ class WarningLetterTest extends TestCase
             ->assertOk()
             ->assertSee('Surat dari pengawas')
             ->assertSee('Perbaiki pengolahan limbah cair')
+            ->assertSee('Oktober 2026')
             ->assertSee('Buka surat')
             ->assertSee(route('usaha.surat.show', $letter), false);
     }
