@@ -23,6 +23,7 @@ class MaintenanceScheduleTest extends TestCase
 
         $this->actingAs($teknisi)
             ->post(route('teknisi.jadwal-pembersihan.store'), [
+                'business_id' => $tank->business_id,
                 'tank_id' => $tank->id,
                 'scheduled_at' => $scheduledAt->format('Y-m-d\TH:i'),
                 'cycle_days' => 30,
@@ -42,16 +43,55 @@ class MaintenanceScheduleTest extends TestCase
     public function test_jadwal_membutuhkan_bak_tanggal_mendatang_dan_siklus_valid(): void
     {
         $teknisi = User::factory()->create(['role' => Role::TeknisiOperasional]);
+        $business = Business::factory()->create();
 
         $this->actingAs($teknisi)
             ->from(route('teknisi.jadwal-pembersihan.index'))
             ->post(route('teknisi.jadwal-pembersihan.store'), [
+                'business_id' => $business->id,
                 'tank_id' => 99999,
                 'scheduled_at' => now()->subDay()->format('Y-m-d\TH:i'),
                 'cycle_days' => 0,
             ])
             ->assertRedirect(route('teknisi.jadwal-pembersihan.index'))
             ->assertSessionHasErrors(['tank_id', 'scheduled_at', 'cycle_days']);
+
+        $this->assertDatabaseCount('maintenances', 0);
+    }
+
+    public function test_form_jadwal_menghubungkan_dropdown_bak_dengan_perusahaan(): void
+    {
+        $teknisi = User::factory()->create(['role' => Role::TeknisiOperasional]);
+        $business = Business::factory()->create();
+        $otherBusiness = Business::factory()->create();
+        $tank = $this->bakUntuk($business, 'Bak Usaha A');
+        $otherTank = $this->bakUntuk($otherBusiness, 'Bak Usaha B');
+
+        $this->actingAs($teknisi)
+            ->get(route('teknisi.jadwal-pembersihan.index'))
+            ->assertOk()
+            ->assertSee('data-dependent-select="tank_id"', false)
+            ->assertSee('data-depends-on="'.$tank->business_id.'"', false)
+            ->assertSee('data-depends-on="'.$otherTank->business_id.'"', false);
+    }
+
+    public function test_jadwal_menolak_bak_dari_perusahaan_yang_berbeda(): void
+    {
+        $teknisi = User::factory()->create(['role' => Role::TeknisiOperasional]);
+        $business = Business::factory()->create();
+        $otherBusiness = Business::factory()->create();
+        $otherTank = $this->bakUntuk($otherBusiness, 'Bak Usaha Lain');
+
+        $this->actingAs($teknisi)
+            ->from(route('teknisi.jadwal-pembersihan.index'))
+            ->post(route('teknisi.jadwal-pembersihan.store'), [
+                'business_id' => $business->id,
+                'tank_id' => $otherTank->id,
+                'scheduled_at' => now()->addWeek()->format('Y-m-d\TH:i'),
+                'cycle_days' => 30,
+            ])
+            ->assertRedirect(route('teknisi.jadwal-pembersihan.index'))
+            ->assertSessionHasErrors('tank_id');
 
         $this->assertDatabaseCount('maintenances', 0);
     }
@@ -90,6 +130,7 @@ class MaintenanceScheduleTest extends TestCase
 
         $this->actingAs($owner)
             ->post(route('teknisi.jadwal-pembersihan.store'), [
+                'business_id' => $tank->business_id,
                 'tank_id' => $tank->id,
                 'scheduled_at' => now()->addWeek()->format('Y-m-d\TH:i'),
                 'cycle_days' => 30,

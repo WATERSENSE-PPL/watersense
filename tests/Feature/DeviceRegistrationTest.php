@@ -6,6 +6,7 @@ use App\Enums\InstallationPoint;
 use App\Enums\Role;
 use App\Models\Business;
 use App\Models\Device;
+use App\Models\Tank;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -19,12 +20,12 @@ class DeviceRegistrationTest extends TestCase
         return User::factory()->create(['role' => Role::TeknisiOperasional]);
     }
 
-    private function dataValid(array $ubah = []): array
+    private function dataValid(?int $tankId, array $ubah = []): array
     {
         return [
             'device_code' => 'EC-OUT-01',
             'name' => 'Sensor outlet',
-            'installation_point' => InstallationPoint::Outlet->value,
+            'tank_id' => $tankId,
             'installed_at' => now()->toDateString(),
             ...$ubah,
         ];
@@ -33,9 +34,10 @@ class DeviceRegistrationTest extends TestCase
     public function test_teknisi_operasional_dapat_mendaftarkan_perangkat(): void
     {
         $business = Business::factory()->create();
+        $tank = Tank::forPoint($business->id, InstallationPoint::Outlet);
 
         $this->actingAs($this->teknisiOperasional())
-            ->post(route('teknisi.perangkat.store'), $this->dataValid(['device_code' => ' ec-out-01 ']))
+            ->post(route('teknisi.perangkat.store'), $this->dataValid($tank->id, ['device_code' => ' ec-out-01 ']))
             ->assertRedirect(route('teknisi.perangkat.index'))
             ->assertSessionHas('status', 'Perangkat berhasil didaftarkan.');
 
@@ -43,6 +45,7 @@ class DeviceRegistrationTest extends TestCase
             'device_code' => 'EC-OUT-01',
             'name' => 'Sensor outlet',
             'installation_point' => 'outlet',
+            'tank_id' => $tank->id,
             'business_id' => $business->id,
             'status' => 'offline',
             'last_seen_at' => null,
@@ -52,11 +55,12 @@ class DeviceRegistrationTest extends TestCase
     public function test_kode_perangkat_duplikat_ditolak_tanpa_membedakan_huruf_besar_kecil(): void
     {
         $business = Business::factory()->create();
+        $tank = Tank::forPoint($business->id, InstallationPoint::Outlet);
         Device::factory()->create(['business_id' => $business->id, 'device_code' => 'EC-OUT-01']);
 
         $this->actingAs($this->teknisiOperasional())
             ->from(route('teknisi.perangkat.create'))
-            ->post(route('teknisi.perangkat.store'), $this->dataValid(['device_code' => 'ec-out-01']))
+            ->post(route('teknisi.perangkat.store'), $this->dataValid($tank->id, ['device_code' => 'ec-out-01']))
             ->assertRedirect(route('teknisi.perangkat.create'))
             ->assertSessionHasErrors(['device_code' => 'Kode perangkat sudah terdaftar.'])
             ->assertSessionHasInput('name', 'Sensor outlet');
@@ -66,25 +70,27 @@ class DeviceRegistrationTest extends TestCase
 
     public function test_tanggal_pemasangan_setelah_hari_ini_ditolak(): void
     {
-        Business::factory()->create();
+        $business = Business::factory()->create();
+        $tank = Tank::forPoint($business->id, InstallationPoint::Outlet);
 
         $this->actingAs($this->teknisiOperasional())
-            ->post(route('teknisi.perangkat.store'), $this->dataValid(['installed_at' => now()->addDay()->toDateString()]))
+            ->post(route('teknisi.perangkat.store'), $this->dataValid($tank->id, ['installed_at' => now()->addDay()->toDateString()]))
             ->assertSessionHasErrors('installed_at');
 
         $this->assertDatabaseCount('devices', 0);
     }
 
-    public function test_isian_kosong_dan_titik_pemasangan_tidak_valid_ditolak(): void
+    public function test_isian_kosong_dan_bak_tidak_valid_ditolak(): void
     {
-        Business::factory()->create();
+        $business = Business::factory()->create();
+        Tank::forPoint($business->id, InstallationPoint::Outlet);
 
         $this->actingAs($this->teknisiOperasional())
             ->post(route('teknisi.perangkat.store'), [
                 'device_code' => 'kode dengan spasi',
-                'installation_point' => 'atap',
+                'tank_id' => 99999,
             ])
-            ->assertSessionHasErrors(['device_code', 'name', 'installation_point', 'installed_at']);
+            ->assertSessionHasErrors(['device_code', 'name', 'tank_id', 'installed_at']);
 
         $this->assertDatabaseCount('devices', 0);
     }
@@ -99,7 +105,7 @@ class DeviceRegistrationTest extends TestCase
             ->assertSee('Data usaha belum tersedia. Hubungi admin.');
 
         $this->actingAs($teknisi)
-            ->post(route('teknisi.perangkat.store'), $this->dataValid())
+            ->post(route('teknisi.perangkat.store'), $this->dataValid(null))
             ->assertSessionHasErrors('business');
 
         $this->assertDatabaseCount('devices', 0);
@@ -130,6 +136,36 @@ class DeviceRegistrationTest extends TestCase
             ->assertOk()
             ->assertSee('Belum ada perangkat terdaftar')
             ->assertSee(route('teknisi.perangkat.create'));
+    }
+
+    public function test_form_hanya_menampilkan_bak_aktif_perusahaan_utama(): void
+    {
+        $business = Business::factory()->create();
+        $activeTank = Tank::forPoint($business->id, InstallationPoint::Inlet);
+        $inactiveTank = Tank::forPoint($business->id, InstallationPoint::Outlet);
+        $inactiveTank->update(['status' => 'inactive']);
+
+        $this->actingAs($this->teknisiOperasional())
+            ->get(route('teknisi.perangkat.create'))
+            ->assertOk()
+            ->assertSee($activeTank->code)
+            ->assertDontSee($inactiveTank->code)
+            ->assertSee('Bak pemasangan');
+    }
+
+    public function test_teknisi_tidak_dapat_mendaftarkan_perangkat_ke_bak_milik_perusahaan_lain(): void
+    {
+        $business = Business::factory()->create();
+        $otherBusiness = Business::factory()->create();
+        $otherTank = Tank::forPoint($otherBusiness->id, InstallationPoint::Outlet);
+
+        $this->actingAs($this->teknisiOperasional())
+            ->from(route('teknisi.perangkat.create'))
+            ->post(route('teknisi.perangkat.store'), $this->dataValid($otherTank->id))
+            ->assertRedirect(route('teknisi.perangkat.create'))
+            ->assertSessionHasErrors('tank_id');
+
+        $this->assertDatabaseCount('devices', 0);
     }
 
     public function test_menu_perangkat_hanya_tampil_untuk_teknisi_operasional(): void

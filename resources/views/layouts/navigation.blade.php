@@ -65,6 +65,13 @@
                                 <path d="m7 16 4-5 3 3 5-7" />
                             </svg>
                         </a>
+                        <a href="{{ route('teknisi.bak.index') }}" aria-label="Kelola Bak" title="Kelola Bak"
+                            class="inline-flex h-10 w-10 items-center justify-center rounded-lg transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700 {{ request()->routeIs('teknisi.bak.*') ? 'bg-primary-50 text-primary-800' : 'text-gray-500 hover:bg-gray-100 hover:text-gray-800' }}">
+                            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5">
+                                <path d="M4 5h16l-1.5 15h-13z" />
+                                <path d="M8 5a4 4 0 0 1 8 0M8 10v5m8-5v5" />
+                            </svg>
+                        </a>
                     @endif
                     <a href="{{ route('profile.edit') }}" aria-label="Profil" title="Profil"
                         class="inline-flex h-10 w-10 items-center justify-center rounded-lg transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700 {{ request()->routeIs('profile.edit') ? 'bg-primary-50 text-primary-800' : 'text-gray-500 hover:bg-gray-100 hover:text-gray-800' }}">
@@ -175,6 +182,13 @@
                             <path d="m7 16 4-5 3 3 5-7" />
                         </svg>
                         Histori Data Sensor
+                    </a>
+                    <a href="{{ route('teknisi.bak.index') }}" @click="open = false" class="flex min-h-11 items-center gap-3 px-4 text-sm font-medium hover:bg-gray-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-700 {{ request()->routeIs('teknisi.bak.*') ? 'bg-primary-50 text-primary-800' : 'text-gray-700 hover:text-primary-800' }}">
+                        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5">
+                            <path d="M4 5h16l-1.5 15h-13z" />
+                            <path d="M8 5a4 4 0 0 1 8 0M8 10v5m8-5v5" />
+                        </svg>
+                        Kelola Bak
                     </a>
                 @endif
                 <a href="{{ route('profile.edit') }}" @click="open = false" class="flex min-h-11 items-center gap-3 px-4 text-sm font-medium text-gray-700 hover:bg-gray-100 hover:text-primary-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-700">

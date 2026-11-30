@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Business;
 use App\Models\Device;
 use App\Models\SensorData;
+use App\Models\Tank;
 use App\Services\WaterQualityStatusService;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
@@ -14,18 +15,24 @@ use Illuminate\View\View;
 
 class MonitoringController extends Controller
 {
-    public function monitor(): View
+    public function monitor(Request $request): View
     {
+        $tankId = $this->validatedTankId($request);
+
         return view('teknisi.ec-monitoring', [
-            'devices' => $this->perangkatDenganDataTerbaru(),
+            'devices' => $this->perangkatDenganDataTerbaru($tankId),
+            'baks' => Tank::active()->orderBy('code')->get(['id', 'code', 'name', 'type', 'status']),
+            'selectedTankId' => $tankId,
         ]);
     }
 
-    public function latest(): JsonResponse
+    public function latest(Request $request): JsonResponse
     {
+        $tankId = $this->validatedTankId($request);
+
         return response()->json([
             'html' => view('teknisi.partials.monitoring-perangkat', [
-                'devices' => $this->perangkatDenganDataTerbaru(),
+                'devices' => $this->perangkatDenganDataTerbaru($tankId),
             ])->render(),
             'server_time' => now()->toIso8601String(),
         ]);
@@ -112,10 +119,20 @@ class MonitoringController extends Controller
         ]);
     }
 
-    private function perangkatDenganDataTerbaru(): Collection
+    private function validatedTankId(Request $request): ?int
+    {
+        $filters = $request->validate([
+            'tank_id' => ['nullable', 'integer', 'exists:tanks,id'],
+        ]);
+
+        return isset($filters['tank_id']) ? (int) $filters['tank_id'] : null;
+    }
+
+    private function perangkatDenganDataTerbaru(?int $tankId = null): Collection
     {
         return Device::query()
-            ->with('latestSensorData')
+            ->with(['latestSensorData', 'tank'])
+            ->when($tankId !== null, fn ($query) => $query->where('tank_id', $tankId))
             ->orderBy('device_code')
             ->get();
     }

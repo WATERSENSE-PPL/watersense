@@ -10,7 +10,7 @@
         $labelField = [
             'device_code' => 'Kode perangkat',
             'name' => 'Nama perangkat',
-            'installation_point' => 'Titik pemasangan',
+            'tank_id' => 'Bak pemasangan',
             'installed_at' => 'Tanggal pemasangan',
         ];
         $fieldError = array_intersect_key($labelField, $errors->getMessages());
@@ -39,6 +39,10 @@
                         Perangkat baru bisa didaftarkan setelah data usaha dibuat.
                     </p>
                 </div>
+            @elseif ($tanks->isEmpty())
+                <div class="flex gap-3 rounded-lg bg-amber-50 p-4 text-sm text-amber-900 ring-1 ring-amber-200" role="alert">
+                    <p>Belum ada bak aktif untuk perusahaan ini. Tambahkan atau aktifkan bak terlebih dahulu di menu Kelola Bak.</p>
+                </div>
             @endif
 
             @if ($fieldError)
@@ -64,7 +68,7 @@
                     x-data="{ menyimpan: false }" @submit="menyimpan = true" class="mt-6">
                     @csrf
 
-                    <fieldset @disabled(! $businessAvailable) class="grid gap-6 md:grid-cols-2">
+                    <fieldset @disabled(! $businessAvailable || $tanks->isEmpty()) class="grid gap-6 md:grid-cols-2">
                         <legend class="sr-only">Data perangkat sensor</legend>
 
                         <div>
@@ -90,20 +94,20 @@
                         </div>
 
                         <div>
-                            <x-input-label for="installation_point" value="Titik pemasangan" />
-                            <select id="installation_point" name="installation_point" required
-                                aria-invalid="{{ $errors->has('installation_point') ? 'true' : 'false' }}"
-                                aria-describedby="{{ $describedBy('installation_point') }}"
+                            <x-input-label for="tank_id" value="Bak pemasangan" />
+                            <select id="tank_id" name="tank_id" required
+                                aria-invalid="{{ $errors->has('tank_id') ? 'true' : 'false' }}"
+                                aria-describedby="{{ $describedBy('tank_id') }}"
                                 class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 disabled:cursor-not-allowed disabled:bg-neutral-100 aria-[invalid=true]:border-red-500">
-                                <option value="" disabled @selected(! old('installation_point'))>Pilih titik pemasangan</option>
-                                @foreach ($installationPoints as $point)
-                                    <option value="{{ $point->value }}" @selected(old('installation_point') === $point->value)>
-                                        {{ $point->label() }}
+                                <option value="" disabled @selected(! old('tank_id'))>Pilih bak pemasangan</option>
+                                @foreach ($tanks as $tank)
+                                    <option value="{{ $tank->id }}" @selected((string) old('tank_id') === (string) $tank->id)>
+                                        {{ $tank->code }} - {{ $tank->name }} ({{ $tank->type_label }})
                                     </option>
                                 @endforeach
                             </select>
-                            <p id="installation_point-hint" class="mt-1 text-xs text-neutral-500">Lokasi perangkat di alur IPAL, dari Inlet sampai Outlet.</p>
-                            <x-input-error id="installation_point-error" :messages="$errors->get('installation_point')" class="mt-1" />
+                            <p id="tank_id-hint" class="mt-1 text-xs text-neutral-500">Pilih bak aktif tempat perangkat sensor dipasang.</p>
+                            <x-input-error id="tank_id-error" :messages="$errors->get('tank_id')" class="mt-1" />
                         </div>
 
                         <div>

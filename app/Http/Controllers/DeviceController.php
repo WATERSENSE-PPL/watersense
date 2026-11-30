@@ -2,10 +2,10 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\InstallationPoint;
 use App\Http\Requests\StoreDeviceRequest;
 use App\Models\Business;
 use App\Models\Device;
+use App\Models\Tank;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Response;
@@ -52,9 +52,17 @@ class DeviceController extends Controller
 
     public function create(): View
     {
+        $businessId = Business::query()->value('id');
+
         return view('teknisi.perangkat.create', [
-            'installationPoints' => InstallationPoint::cases(),
-            'businessAvailable' => Business::query()->exists(),
+            'tanks' => $businessId
+                ? Tank::query()
+                    ->where('business_id', $businessId)
+                    ->active()
+                    ->orderBy('sequence')
+                    ->get(['id', 'code', 'name', 'type'])
+                : collect(),
+            'businessAvailable' => $businessId !== null,
         ]);
     }
 
@@ -69,9 +77,16 @@ class DeviceController extends Controller
             ]);
         }
 
+        $data = $request->validated();
+        $tank = Tank::query()
+            ->where('business_id', $businessId)
+            ->where('status', 'active')
+            ->findOrFail($data['tank_id']);
+
         $device = Device::query()->create([
-            ...$request->validated(),
+            ...$data,
             'business_id' => $businessId,
+            'installation_point' => $tank->type,
         ]);
 
         return $this->keDaftarDenganTokenBaru($device, 'Perangkat berhasil didaftarkan.');

@@ -2,7 +2,7 @@
 
 namespace App\Http\Requests;
 
-use App\Enums\InstallationPoint;
+use App\Models\Business;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -21,10 +21,19 @@ class StoreDeviceRequest extends FormRequest
 
     public function rules(): array
     {
+        $businessId = Business::query()->value('id');
+
         return [
             'device_code' => ['required', 'string', 'alpha_dash', 'max:50', 'unique:devices,device_code'],
             'name' => ['required', 'string', 'max:100'],
-            'installation_point' => ['required', Rule::enum(InstallationPoint::class)],
+            'tank_id' => [
+                Rule::requiredIf($businessId !== null),
+                'nullable',
+                'integer',
+                Rule::exists('tanks', 'id')
+                    ->where('business_id', $businessId)
+                    ->where('status', 'active'),
+            ],
             'installed_at' => ['required', 'date', 'before_or_equal:today'],
         ];
     }
@@ -38,8 +47,8 @@ class StoreDeviceRequest extends FormRequest
             'device_code.unique' => 'Kode perangkat sudah terdaftar.',
             'name.required' => 'Nama perangkat wajib diisi.',
             'name.max' => 'Nama perangkat maksimal 100 karakter.',
-            'installation_point.required' => 'Pilih titik pemasangan.',
-            'installation_point.enum' => 'Titik pemasangan tidak valid.',
+            'tank_id.required' => 'Pilih bak pemasangan.',
+            'tank_id.exists' => 'Bak tidak tersedia untuk perusahaan ini.',
             'installed_at.required' => 'Tanggal pemasangan wajib diisi.',
             'installed_at.date' => 'Tanggal pemasangan tidak valid.',
             'installed_at.before_or_equal' => 'Tanggal pemasangan tidak boleh setelah hari ini.',

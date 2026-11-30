@@ -61,6 +61,7 @@
                             <thead class="bg-neutral-50">
                                 <tr>
                                     <th scope="col" class="px-6 py-3 text-left font-mono text-xs uppercase tracking-widest text-neutral-500">Perangkat</th>
+                                    <th scope="col" class="px-6 py-3 text-left font-mono text-xs uppercase tracking-widest text-neutral-500">Bak</th>
                                     <th scope="col" class="px-6 py-3 text-left font-mono text-xs uppercase tracking-widest text-neutral-500">Usaha</th>
                                     <th scope="col" class="px-6 py-3 text-left font-mono text-xs uppercase tracking-widest text-neutral-500">Parameter</th>
                                     <th scope="col" class="px-6 py-3 text-left font-mono text-xs uppercase tracking-widest text-neutral-500">Nilai</th>
@@ -83,6 +84,14 @@
                                                 class="rounded underline decoration-neutral-300 underline-offset-2 hover:text-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2">
                                                 {{ $incident->device->device_code }}
                                             </a>
+                                        </td>
+                                        <td class="px-6 py-4 text-sm text-neutral-700">
+                                            @if ($incident->device?->tank)
+                                                <span class="font-medium">{{ $incident->device->tank->name }}</span>
+                                                <span class="block font-mono text-xs text-neutral-500">{{ $incident->device->tank->code }}</span>
+                                            @else
+                                                <span class="text-neutral-500">Belum dipasang ke bak</span>
+                                            @endif
                                         </td>
                                         <td class="px-6 py-4 text-sm text-neutral-700">{{ $incident->business->name }}</td>
                                         <td class="whitespace-nowrap px-6 py-4 font-mono text-sm text-neutral-700">{{ $incident->parameter }}</td>

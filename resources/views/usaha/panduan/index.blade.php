@@ -1,5 +1,5 @@
 <x-app-layout>
-    <div class="py-8 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6 font-sans text-slate-900" x-data="{ tab: 'mulai' }">
+    <div class="py-8 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6 font-sans text-slate-900" x-data="{ tab: @js(request('tab', 'mulai')) }">
         <div>
             <p class="font-mono text-xs font-semibold uppercase tracking-[0.18em] text-primary-700">Pelaku Usaha Kuliner</p>
             <h1 class="mt-1 text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">Panduan Pengelolaan Limbah</h1>
@@ -9,7 +9,7 @@
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
             <div class="lg:col-span-2 space-y-4">
                 <div class="flex flex-wrap gap-2 rounded-2xl border border-slate-200 bg-white p-2 shadow-sm">
-                    @foreach(['mulai' => 'Mulai di Sini', 'fitur' => 'Cara Pakai Fitur', 'mutu' => 'Baku Mutu', 'bantuan' => 'Kapan Hubungi Teknisi', 'faq' => 'FAQ'] as $key => $label)
+                    @foreach(['mulai' => 'Mulai di Sini', 'fitur' => 'Cara Pakai Fitur', 'mutu' => 'Baku Mutu', 'bak' => 'Bak Saya', 'bantuan' => 'Kapan Hubungi Teknisi', 'faq' => 'FAQ'] as $key => $label)
                         <button type="button" @click="tab = '{{ $key }}'"
                                 :aria-pressed="tab === '{{ $key }}'"
                                 :class="tab === '{{ $key }}' ? 'bg-primary-700 text-white shadow-sm' : 'bg-slate-100 text-slate-700 hover:bg-primary-50 hover:text-primary-900'"
@@ -76,7 +76,7 @@
                         <table class="min-w-full text-sm">
                             <thead><tr class="text-left font-mono text-xs uppercase text-slate-500"><th class="p-3">Parameter</th><th class="p-3">Batas maks.</th><th class="p-3">Satuan</th><th class="p-3">Artinya</th></tr></thead>
                             <tbody>
-                            @foreach($c['baku_mutu'] as $baku)
+                            @foreach($bakuMutu as $baku)
                                 <tr class="border-t border-slate-300/60" x-show="@js(strtolower($baku['param'])).includes(q.toLowerCase())">
                                     <td class="p-3 font-semibold">{{ $baku['param'] }}</td>
                                     <td class="p-3 font-mono">{{ $baku['batas'] }}</td>
@@ -95,6 +95,81 @@
                             @endforeach
                         </div>
                     </div>
+                </section>
+
+                <section x-show="tab === 'bak'" x-cloak class="space-y-5 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
+                    <div>
+                        <h2 class="font-bold text-slate-900">Bak Pengolahan</h2>
+                        <p class="text-sm text-slate-600">Pilih bak untuk memahami fungsinya dan melihat kondisi terkini. Perawatan dilakukan oleh teknisi.</p>
+                    </div>
+
+                    @if ($baks->isEmpty())
+                        <p class="rounded-2xl bg-slate-50 p-4 text-sm text-slate-600">Belum ada bak aktif yang terhubung ke usaha Anda.</p>
+                    @else
+                        <form method="GET" class="flex gap-2">
+                            <input type="hidden" name="tab" value="bak">
+                            <select name="bak" onchange="this.form.submit()" class="flex-1 rounded-xl border-slate-300 text-sm">
+                                <option value="">Pilih bak...</option>
+                                @foreach ($baks as $bak)
+                                    <option value="{{ $bak->id }}" @selected(($bakInfo['bak']->id ?? null) === $bak->id)>
+                                        {{ $bak->code }} - {{ $bak->name }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </form>
+                    @endif
+
+                    @if ($bakInfo)
+                        <div class="space-y-4 rounded-2xl bg-[#EBEDFD] p-5">
+                            <div class="flex flex-wrap items-start justify-between gap-3">
+                                <div>
+                                    <p class="font-semibold text-slate-900">{{ $bakInfo['bak']->name }}</p>
+                                    <p class="font-mono text-xs text-slate-600">{{ $bakInfo['bak']->code }} · {{ $bakInfo['bak']->type_label }}</p>
+                                </div>
+                                <span class="rounded-full px-3 py-1 font-mono text-xs {{ config("bak.statuses.{$bakInfo['bak']->status}.class", 'bg-slate-200 text-slate-700') }}">
+                                    {{ config("bak.statuses.{$bakInfo['bak']->status}.label", 'Status tidak diketahui') }}
+                                </span>
+                            </div>
+
+                            @if ($bakInfo['fungsi'])
+                                <p class="text-sm leading-6 text-slate-700">{{ $bakInfo['fungsi'] }}</p>
+                            @endif
+
+                            @if ($bakInfo['latest'])
+                                <p class="font-mono text-xs text-slate-600">Pembacaan sensor terakhir: {{ $bakInfo['latest']->recorded_at->format('d/m/Y H:i') }}</p>
+                            @else
+                                <p class="text-sm text-slate-600">Belum ada data sensor untuk bak ini.</p>
+                            @endif
+
+                            @if (! $bakInfo['latest_lab'])
+                                <p class="rounded-xl border border-sky-200 bg-sky-50 p-3 text-sm text-sky-900">
+                                    Belum ada hasil uji lab terolah yang terhubung ke perangkat pada bak ini.
+                                </p>
+                            @endif
+
+                            <div class="space-y-2">
+                                @foreach ($bakInfo['evaluasi'] as $evaluasi)
+                                    <div class="grid grid-cols-[1fr_auto_auto] items-center gap-3 border-t border-slate-300/70 pt-2 text-sm">
+                                        <span class="font-medium text-slate-800">{{ $evaluasi['label'] }}</span>
+                                        <span class="font-mono text-slate-700">{{ $evaluasi['value'] !== null ? number_format((float) $evaluasi['value'], 2, ',', '.') : '—' }} {{ $evaluasi['unit'] }}</span>
+                                        @if ($evaluasi['ok'] === true)
+                                            <span class="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-800">Dalam batas</span>
+                                        @elseif ($evaluasi['ok'] === false)
+                                            <span class="rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-800">Di luar batas</span>
+                                        @else
+                                            <span class="rounded-full bg-slate-200 px-2 py-0.5 text-xs font-semibold text-slate-700">Belum ada data</span>
+                                        @endif
+                                    </div>
+                                @endforeach
+                            </div>
+
+                            @if (collect($bakInfo['evaluasi'])->contains(fn ($evaluasi) => $evaluasi['ok'] === false))
+                                <div class="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+                                    Ada parameter di luar batas. Jangan memperbaiki sendiri; segera hubungi teknisi melalui kartu kontak.
+                                </div>
+                            @endif
+                        </div>
+                    @endif
                 </section>
 
                 <section x-show="tab === 'bantuan'" x-cloak class="space-y-3 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">

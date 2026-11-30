@@ -2,10 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Enums\InstallationPoint;
 use App\Enums\Role;
 use App\Models\Business;
 use App\Models\Device;
 use App\Models\Incident;
+use App\Models\Tank;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -27,8 +29,10 @@ class IncidentManagementTest extends TestCase
     public function test_teknisi_operasional_melihat_daftar_insiden(): void
     {
         $usaha = Business::factory()->create(['name' => 'Warung Makan Bahari']);
+        $tank = Tank::forPoint($usaha->id, InstallationPoint::Outlet);
         $perangkat = Device::factory()->create([
             'business_id' => $usaha->id,
+            'tank_id' => $tank->id,
             'device_code' => 'WS-OUT-01',
         ]);
         $this->insiden(['device_id' => $perangkat->id, 'business_id' => $usaha->id]);
@@ -37,7 +41,15 @@ class IncidentManagementTest extends TestCase
         $this->actingAs($this->teknisiOperasional())
             ->get(route('teknisi.insiden.index'))
             ->assertOk()
-            ->assertSeeInOrder(['WS-OUT-01', 'ph', 'Peringatan', 'Terbuka'])
+            ->assertSeeInOrder([
+                'WS-OUT-01',
+                $tank->name,
+                $tank->code,
+                'Warung Makan Bahari',
+                'ph',
+                'Peringatan',
+                'Terbuka',
+            ])
             ->assertSee('2 insiden tercatat');
     }
 
@@ -52,8 +64,10 @@ class IncidentManagementTest extends TestCase
     public function test_teknisi_operasional_melihat_detail_insiden(): void
     {
         $usaha = Business::factory()->create(['name' => 'Warung Makan Bahari']);
+        $tank = Tank::forPoint($usaha->id, InstallationPoint::Outlet);
         $perangkat = Device::factory()->create([
             'business_id' => $usaha->id,
+            'tank_id' => $tank->id,
             'device_code' => 'WS-OUT-01',
         ]);
         $insiden = $this->insiden(['device_id' => $perangkat->id, 'business_id' => $usaha->id]);
@@ -61,7 +75,15 @@ class IncidentManagementTest extends TestCase
         $this->actingAs($this->teknisiOperasional())
             ->get(route('teknisi.insiden.show', $insiden))
             ->assertOk()
-            ->assertSeeInOrder(['WS-OUT-01', 'Warung Makan Bahari', 'ph', 'Peringatan', 'Terbuka']);
+            ->assertSeeInOrder([
+                'WS-OUT-01',
+                $tank->name,
+                $tank->code,
+                'Warung Makan Bahari',
+                'ph',
+                'Peringatan',
+                'Terbuka',
+            ]);
     }
 
     public function test_teknisi_operasional_dapat_mengonfirmasi_insiden(): void

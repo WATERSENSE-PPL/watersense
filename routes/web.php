@@ -11,8 +11,10 @@ use App\Http\Controllers\MonitoringController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SensorDataController;
+use App\Http\Controllers\Teknisi\BakController;
 use App\Http\Controllers\Teknisi\SensorHistoryController;
 use App\Http\Controllers\Usaha\PanduanController;
+use App\Models\Tank;
 use App\Http\Controllers\WarningLetterController;
 use App\Http\Controllers\WaterQualityController;
 use Illuminate\Support\Facades\Route;
@@ -142,4 +144,19 @@ Route::middleware(['auth', 'role:pelaku_usaha'])
     ->prefix('usaha/panduan')->name('usaha.panduan.')
     ->group(function () {
         Route::get('/', [PanduanController::class, 'index'])->name('index');
+    });
+
+// Pengelolaan master bak (Teknisi Operasional)
+Route::middleware(['auth', 'role:teknisi_operasional'])
+    ->prefix('teknisi/bak')->name('teknisi.bak.')
+    ->group(function () {
+        Route::model('bak', Tank::class);
+
+        Route::get('/', [BakController::class, 'index'])->name('index');
+        Route::get('/tambah', [BakController::class, 'create'])->name('create');
+        Route::post('/', [BakController::class, 'store'])->name('store');
+        Route::get('/{bak}/edit', [BakController::class, 'edit'])->name('edit');
+        Route::put('/{bak}', [BakController::class, 'update'])->name('update');
+        Route::patch('/{bak}/status', [BakController::class, 'updateStatus'])->name('status');
+        Route::delete('/{bak}', [BakController::class, 'destroy'])->name('destroy');
     });

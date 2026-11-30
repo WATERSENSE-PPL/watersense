@@ -53,6 +53,17 @@
                         <dd class="font-mono text-sm font-medium text-neutral-900 sm:col-span-2">{{ $incident->device->device_code }}</dd>
                     </div>
                     <div class="grid gap-1 px-6 py-4 sm:grid-cols-3">
+                        <dt class="font-mono text-xs uppercase tracking-widest text-neutral-500">Bak</dt>
+                        <dd class="text-sm text-neutral-700 sm:col-span-2">
+                            @if ($incident->device?->tank)
+                                {{ $incident->device->tank->name }}
+                                <span class="ml-1 font-mono text-xs text-neutral-500">{{ $incident->device->tank->code }}</span>
+                            @else
+                                Belum dipasang ke bak
+                            @endif
+                        </dd>
+                    </div>
+                    <div class="grid gap-1 px-6 py-4 sm:grid-cols-3">
                         <dt class="font-mono text-xs uppercase tracking-widest text-neutral-500">Usaha</dt>
                         <dd class="text-sm text-neutral-700 sm:col-span-2">{{ $incident->business->name }}</dd>
                     </div>

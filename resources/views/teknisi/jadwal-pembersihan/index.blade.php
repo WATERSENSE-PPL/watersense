@@ -18,23 +18,45 @@
 
             @if ($tanks->isEmpty())
                 <section class="rounded-lg bg-white p-6 shadow-sm sm:rounded-lg">
-                    <h2 class="font-semibold text-lg text-neutral">Belum ada bak untuk dijadwalkan.</h2>
-                    <p class="mt-1 text-sm text-neutral-600">Bak tersedia setelah usaha memiliki perangkat sensor terdaftar.</p>
+                    <h2 class="font-semibold text-lg text-neutral">Belum ada bak aktif untuk dijadwalkan.</h2>
+                    <p class="mt-1 text-sm text-neutral-600">Tambahkan atau aktifkan bak terlebih dahulu melalui menu Kelola Bak.</p>
                 </section>
             @else
                 <form method="POST" action="{{ route('teknisi.jadwal-pembersihan.store') }}" class="space-y-6 rounded-lg bg-white p-6 shadow-sm sm:rounded-lg">
                     @csrf
 
-                    <div>
-                        <label for="tank_id" class="block font-mono text-sm font-medium text-neutral-700">Usaha dan bak</label>
-                        <select id="tank_id" name="tank_id" required
-                            class="mt-1 block w-full rounded-md border-neutral-300 shadow-sm focus:border-primary-500 focus:ring-primary-500">
-                            <option value="">Pilih bak</option>
-                            @foreach ($tanks as $tank)
-                                <option value="{{ $tank->id }}" @selected((int) old('tank_id') === $tank->id)>
-                                    {{ $tank->business->name }} — {{ $tank->name }} ({{ $tank->type->label() }})
-                                </option>
-                            @endforeach
+                    <div class="grid gap-6 sm:grid-cols-2">
+                        <div>
+                            <label for="business_id" class="block font-mono text-sm font-medium text-neutral-700">Perusahaan</label>
+                            <select id="business_id" name="business_id" required data-dependent-select="tank_id"
+                                class="mt-1 block w-full rounded-md border-neutral-300 shadow-sm focus:border-primary-500 focus:ring-primary-500">
+                                <option value="">Pilih perusahaan</option>
+                                @foreach ($businesses as $business)
+                                    <option value="{{ $business->id }}" @selected((string) old('business_id') === (string) $business->id)>
+                                        {{ $business->name }}
+                                    </option>
+                                @endforeach
+                            </select>
+                            <x-input-error :messages="$errors->get('business_id')" class="mt-2" />
+                        </div>
+
+                        <div>
+                            <label for="tank_id" class="block font-mono text-sm font-medium text-neutral-700">Bak pembersihan</label>
+                            <select id="tank_id" name="tank_id" required @disabled(! old('business_id'))
+                                data-dependent-placeholder="Pilih perusahaan terlebih dahulu"
+                                data-dependent-empty="Pilih bak pembersihan"
+                                data-dependent-none="Belum ada bak aktif untuk perusahaan ini"
+                                class="mt-1 block w-full rounded-md border-neutral-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 disabled:cursor-not-allowed disabled:bg-neutral-100">
+                                <option value="">Pilih perusahaan terlebih dahulu</option>
+                                @foreach ($tanks as $tank)
+                                    <option value="{{ $tank->id }}" data-depends-on="{{ $tank->business_id }}"
+                                        @selected((string) old('tank_id') === (string) $tank->id)>
+                                        {{ $tank->code }} — {{ $tank->name }} ({{ $tank->type_label }})
+                                    </option>
+                                @endforeach
+                            </select>
+                            <x-input-error :messages="$errors->get('tank_id')" class="mt-2" />
+                        </div>
                         </select>
                         <x-input-error :messages="$errors->get('tank_id')" class="mt-2" />
                     </div>
