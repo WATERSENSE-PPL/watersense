@@ -2,7 +2,7 @@
     <x-slot name="header">
         <div>
             <h1 class="font-semibold text-xl text-neutral leading-tight">Dashboard Teknisi</h1>
-            <p class="mt-1 text-sm text-neutral-600">Ikuti alur dari menyiapkan data hingga menindaklanjuti hasil.</p>
+            <p class="mt-1 text-sm text-neutral-600">Pantau kondisi perangkat dan akses fitur operasional dalam satu tempat.</p>
         </div>
     </x-slot>
 
@@ -49,8 +49,10 @@
         <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
 
             <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary-100 bg-primary-50 px-5 py-4">
-                <p class="text-sm text-neutral-800">Halo, <span class="font-semibold">{{ auth()->user()->name }}</span>. Ikuti langkah berurutan; pemantauan langsung tersedia di bawah.</p>
-                <span class="rounded-full bg-white px-3 py-1 text-xs font-semibold text-primary-800 ring-1 ring-inset ring-primary-200">Teknisi Operasional</span>
+                <p class="text-sm text-neutral-800">
+                    Selamat datang, <span class="font-semibold">{{ auth()->user()->name }}</span>.
+                    Pantau kondisi perangkat dan lanjutkan kegiatan operasional dari halaman ini.
+                </p>
             </div>
 
             @include('teknisi.partials.monitoring-panel', [
@@ -65,8 +67,11 @@
 
                 <ol class="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
                     @foreach ($alurOperasional as $index => $tahap)
+                        @php
+                            $tautanUtama = collect($tahap['tautan'])->firstWhere('utama', true);
+                        @endphp
                         <li>
-                            <article class="flex h-full flex-col rounded-xl border border-neutral-200 bg-white p-5 shadow-sm">
+                            <article class="flex h-full flex-col rounded-3xl border border-neutral-200 bg-white p-5 shadow-sm">
                                 <div class="flex items-center gap-3">
                                     <span class="flex h-9 w-9 items-center justify-center rounded-full bg-primary-100 font-mono text-sm font-bold text-primary-800 ring-1 ring-inset ring-primary-200">
                                         {{ str_pad($index + 1, 2, '0', STR_PAD_LEFT) }}
@@ -74,26 +79,34 @@
                                     <p class="font-mono text-xs font-semibold uppercase tracking-widest text-primary-800">Tahap {{ $index + 1 }}</p>
                                 </div>
                                 <h3 class="mt-4 text-base font-bold text-neutral-900">{{ $tahap['tahap'] }}</h3>
-                                <p class="mt-1 flex-1 text-sm leading-6 text-neutral-600">{{ $tahap['deskripsi'] }}</p>
+                                <p class="mt-1 min-h-[4.5rem] text-sm leading-6 text-neutral-600">{{ $tahap['deskripsi'] }}</p>
 
-                                <ul class="mt-4 space-y-2 border-t border-neutral-100 pt-4">
-                                    @foreach ($tahap['tautan'] as $tautan)
-                                        <li>
-                                            <a href="{{ route($tautan['rute']) }}"
-                                                class="{{ $tautan['utama']
-                                                    ? 'flex min-h-10 items-center justify-between rounded-lg bg-primary-700 px-3 text-sm font-semibold text-white transition hover:bg-primary-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700'
-                                                    : 'flex min-h-9 items-center justify-between rounded-lg px-3 text-sm font-medium text-neutral-700 transition hover:bg-neutral-50 hover:text-primary-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700' }}">
-                                                {{ $tautan['label'] }}
-                                                @if ($tautan['utama'])
-                                                    <span aria-hidden="true">→</span>
-                                                @endif
-                                            </a>
-                                        </li>
-                                    @endforeach
-                                </ul>
+                                <div class="mt-4 flex flex-1 flex-col border-t border-neutral-100 pt-4">
+                                    @if ($tautanUtama)
+                                        <a href="{{ route($tautanUtama['rute']) }}"
+                                            class="flex min-h-11 items-center justify-between gap-2 rounded-xl bg-primary-700 px-3 text-sm font-semibold text-white transition hover:bg-primary-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700">
+                                            <span>{{ $tautanUtama['label'] }}</span>
+                                            <span aria-hidden="true">→</span>
+                                        </a>
+                                    @endif
+
+                                    <ul class="mt-3 min-h-[7.75rem] space-y-2">
+                                        @foreach ($tahap['tautan'] as $tautan)
+                                            @unless ($tautan['utama'])
+                                                <li>
+                                                    <a href="{{ route($tautan['rute']) }}"
+                                                        class="flex min-h-9 items-center gap-2 rounded-lg px-2 text-sm font-medium text-neutral-700 transition hover:bg-neutral-50 hover:text-primary-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700">
+                                                        <span aria-hidden="true" class="text-primary-700">→</span>
+                                                        {{ $tautan['label'] }}
+                                                    </a>
+                                                </li>
+                                            @endunless
+                                        @endforeach
+                                    </ul>
+                                </div>
                             </article>
                         </li>
-                                    @endforeach
+                    @endforeach
                 </ol>
             </section>
         </div>
