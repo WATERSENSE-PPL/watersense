@@ -50,6 +50,7 @@ class IncidentManagementTest extends TestCase
                 'Peringatan',
                 'Terbuka',
             ])
+            ->assertSee('bg-amber-100 text-amber-800', false)
             ->assertSee('2 insiden tercatat');
     }
 
@@ -84,8 +85,8 @@ class IncidentManagementTest extends TestCase
             ->assertOk()
             ->assertSee('Peringatan')
             ->assertSee('Kritis')
-            ->assertSee('bg-amber-100 text-amber-900', false)
-            ->assertSee('bg-red-100 text-red-900', false);
+            ->assertSee('bg-amber-100 text-amber-800', false)
+            ->assertSee('bg-red-100 text-red-800', false);
     }
 
     public function test_teknisi_operasional_melihat_detail_insiden(): void
@@ -110,7 +111,8 @@ class IncidentManagementTest extends TestCase
                 'ph',
                 'Peringatan',
                 'Terbuka',
-            ]);
+            ])
+            ->assertSee('bg-amber-100 text-amber-800', false);
     }
 
     public function test_teknisi_operasional_dapat_mengonfirmasi_insiden(): void

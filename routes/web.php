@@ -12,15 +12,15 @@ use App\Http\Controllers\MonitoringController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SensorDataController;
-use App\Http\Controllers\Teknisi\BakController;
-use App\Http\Controllers\Teknisi\SensorHistoryController;
-use App\Http\Controllers\Usaha\PanduanController;
-use App\Models\Tank;
-use App\Http\Controllers\WarningLetterController;
-use App\Http\Controllers\WaterQualityController;
 use App\Http\Controllers\Teknisi\AreaController;
+use App\Http\Controllers\Teknisi\BakController;
 use App\Http\Controllers\Teknisi\BusinessController;
 use App\Http\Controllers\Teknisi\MasterDataController;
+use App\Http\Controllers\Teknisi\SensorHistoryController;
+use App\Http\Controllers\Usaha\PanduanController;
+use App\Http\Controllers\WarningLetterController;
+use App\Http\Controllers\WaterQualityController;
+use App\Models\Tank;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -153,6 +153,7 @@ Route::middleware(['auth', 'role:teknisi_operasional'])
         Route::delete('/{bak}', [BakController::class, 'destroy'])->name('destroy');
     });
 
+// Pengelolaan master kawasan dan usaha (Teknisi Operasional)
 Route::middleware(['auth', 'role:teknisi_operasional'])
     ->prefix('teknisi/master')->name('teknisi.master.')
     ->group(function () {

@@ -29,7 +29,7 @@
                             <span class="hidden whitespace-nowrap text-xs font-medium lg:inline">Cari</span>
                         </a>
                     @endif
-                    @if (Auth::user()->role === \App\Enums\Role::PelakuUsaha)
+                    @if (in_array(Auth::user()->role, [\App\Enums\Role::PelakuUsaha, \App\Enums\Role::TeknisiOperasional], true))
                         <a href="{{ route('notifications.index') }}" aria-label="Notifikasi" title="Notifikasi"
                             class="inline-flex h-10 shrink-0 items-center gap-2 rounded-lg px-2.5 transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700 {{ request()->routeIs('notifications.*') ? 'bg-primary-50 text-primary-800' : 'text-gray-500 hover:bg-gray-100 hover:text-gray-800' }}">
                             <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5 shrink-0">
@@ -37,8 +37,10 @@
                                 <path d="M10 21h4" />
                             </svg>
                             <span class="hidden whitespace-nowrap text-xs font-medium lg:inline">Notifikasi</span>
-                            @if (Auth::user()->unreadNotifications()->count() > 0)
-                                <span class="sr-only">{{ Auth::user()->unreadNotifications()->count() }} belum dibaca</span>
+                            @php($jumlahBelumDibaca = Auth::user()->unreadNotifications()->count())
+                            @if ($jumlahBelumDibaca > 0)
+                                <span class="rounded-full bg-red-600 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-white" aria-hidden="true">{{ $jumlahBelumDibaca }}</span>
+                                <span class="sr-only">{{ $jumlahBelumDibaca }} belum dibaca</span>
                             @endif
                         </a>
                     @endif
@@ -179,7 +181,7 @@
                     Search
                 </a>
             @endif
-                @if (Auth::user()->role === \App\Enums\Role::PelakuUsaha)
+                @if (in_array(Auth::user()->role, [\App\Enums\Role::PelakuUsaha, \App\Enums\Role::TeknisiOperasional], true))
                     <a href="{{ route('notifications.index') }}" @click="open = false" class="flex min-h-11 items-center gap-3 px-4 text-sm font-medium hover:bg-gray-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-700 {{ request()->routeIs('notifications.*') ? 'bg-primary-50 text-primary-800' : 'text-gray-700 hover:text-primary-800' }}">
                         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5">
                             <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />

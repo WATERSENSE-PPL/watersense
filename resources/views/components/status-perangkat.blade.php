@@ -3,9 +3,9 @@
 @php
     // Nilai yang dipasok: devices.status (WAT-12/WAT-14) atau Device::connection_status (WAT-5).
     $tampilan = [
-        'online' => ['label' => 'Online', 'kelas' => 'bg-emerald-100 text-emerald-900 ring-emerald-300', 'titik' => 'bg-emerald-600'],
-        'offline' => ['label' => 'Offline - periksa koneksi', 'kelas' => 'bg-amber-100 text-amber-900 ring-amber-300', 'titik' => 'bg-amber-600'],
-        'error' => ['label' => 'Gangguan', 'kelas' => 'bg-red-100 text-red-900 ring-red-300', 'titik' => 'bg-red-600'],
+        'online' => ['label' => 'Online', 'kelas' => 'bg-green-100 text-green-800 ring-green-300', 'titik' => 'bg-green-600'],
+        'offline' => ['label' => 'Offline - periksa koneksi', 'kelas' => 'bg-amber-100 text-amber-800 ring-amber-300', 'titik' => 'bg-amber-500'],
+        'error' => ['label' => 'Gangguan', 'kelas' => 'bg-red-100 text-red-700 ring-red-300', 'titik' => 'bg-red-600'],
     ][$status] ?? ['label' => ucfirst($status), 'kelas' => 'bg-neutral-100 text-neutral-700', 'titik' => 'bg-neutral-400'];
 @endphp
 

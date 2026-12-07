@@ -1,10 +1,10 @@
 @props(['type'])
 
 @php
-    // Teguran memakai amber; rekomendasi memakai warna informatif.
+    // Surat peringatan memakai kuning; rekomendasi tetap memakai warna sekunder.
     $kelas = $type === 'warning'
-        ? 'bg-amber-100 text-amber-900 ring-1 ring-inset ring-amber-300'
-        : 'bg-sky-100 text-sky-900 ring-1 ring-inset ring-sky-300';
+        ? 'bg-amber-100 text-amber-800 ring-1 ring-inset ring-amber-300'
+        : 'bg-secondary-100 text-secondary-800 ring-1 ring-inset ring-secondary-300';
     $label = \App\Models\WarningLetter::TYPES[$type]['label'] ?? ucfirst($type);
 @endphp
 

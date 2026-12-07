@@ -57,8 +57,6 @@
                             </select>
                             <x-input-error :messages="$errors->get('tank_id')" class="mt-2" />
                         </div>
-                        </select>
-                        <x-input-error :messages="$errors->get('tank_id')" class="mt-2" />
                     </div>
 
                     <div class="grid gap-6 sm:grid-cols-2">
@@ -93,7 +91,7 @@
             <section class="overflow-hidden rounded-lg bg-white shadow-sm sm:rounded-lg">
                 <div class="border-b border-neutral-200 px-6 py-4">
                     <h2 class="font-semibold text-lg text-neutral">Jadwal aktif</h2>
-                    <p class="mt-1 text-sm text-neutral-600">Jadwal pembersihan siklus bak yang dapat dilihat oleh pelaku usaha terkait.</p>
+                    <p class="mt-1 text-sm text-neutral-600">Jadwal pembersihan siklus bak yang dapat dilihat oleh pelaku usaha terkait. Pengingat dikirim ke notifikasi {{ config('maintenance.reminder_lead_hours') }} jam sebelum jadwal berikutnya.</p>
                 </div>
 
                 @if ($maintenances->isEmpty())
@@ -107,6 +105,7 @@
                                     <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-neutral-600">Bak</th>
                                     <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-neutral-600">Jadwal pertama</th>
                                     <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-neutral-600">Siklus</th>
+                                    <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-neutral-600">Jadwal berikutnya</th>
                                     <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-neutral-600">Dibuat oleh</th>
                                 </tr>
                             </thead>
@@ -117,6 +116,20 @@
                                         <td class="whitespace-nowrap px-6 py-4 text-sm text-neutral-800">{{ $maintenance->tank->name }}</td>
                                         <td class="whitespace-nowrap px-6 py-4 text-sm text-neutral-800">{{ $maintenance->scheduled_at->format('d M Y, H:i') }}</td>
                                         <td class="whitespace-nowrap px-6 py-4 text-sm text-neutral-800">Setiap {{ $maintenance->cycle_days }} hari</td>
+                                        @php
+                                            $berikutnya = $maintenance->nextDueAt();
+                                            $segera = $berikutnya && $berikutnya->lte(now()->addHours(config('maintenance.reminder_lead_hours')));
+                                        @endphp
+                                        <td class="whitespace-nowrap px-6 py-4 text-sm text-neutral-800">
+                                            @if ($berikutnya)
+                                                <span>{{ $berikutnya->format('d M Y, H:i') }}</span>
+                                                @if ($segera)
+                                                    <span class="ml-2 rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800 ring-1 ring-inset ring-amber-300">Segera</span>
+                                                @endif
+                                            @else
+                                                <span class="text-neutral-500">Tidak ada</span>
+                                            @endif
+                                        </td>
                                         <td class="whitespace-nowrap px-6 py-4 text-sm text-neutral-800">{{ $maintenance->creator->name }}</td>
                                     </tr>
                                 @endforeach

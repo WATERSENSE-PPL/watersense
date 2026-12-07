@@ -107,6 +107,8 @@ class DeviceConnectionStatusTest extends TestCase
             ->assertSee('WS-MATI')
             ->assertSee('data-status="online"', false)
             ->assertSee('data-status="offline"', false)
+            ->assertSee('bg-green-100 text-green-800', false)
+            ->assertSee('bg-amber-100 text-amber-800', false)
             ->assertSee('1 jam yang lalu')
             ->assertSee('lebih dari 10 menit');
     }
