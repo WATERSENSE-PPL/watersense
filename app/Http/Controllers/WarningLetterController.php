@@ -8,6 +8,7 @@ use App\Models\Incident;
 use App\Models\WarningLetter;
 use App\Notifications\WarningLetterNotification;
 use App\Support\ReportPeriod;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -36,7 +37,7 @@ class WarningLetterController extends Controller
         return view('pengawas.pelanggaran.index', [
             'period' => $period,
             'periods' => $this->closedPeriods(),
-            'businesses' => Business::query()
+            'businesses' => $this->assignedBusinesses($request)
                 ->whereHas('incidents', $inPeriod)
                 ->with([
                     'area',
@@ -52,24 +53,26 @@ class WarningLetterController extends Controller
                 ->paginate(15)
                 ->withQueryString(),
             'currentPeriod' => $currentPeriod,
-            'currentCount' => Business::query()
+            'currentCount' => $this->assignedBusinesses($request)
                 ->whereHas('incidents', fn ($query) => $query->activeInPeriod($currentPeriod))
                 ->count(),
         ]);
     }
 
-    public function index(): View
+    public function index(Request $request): View
     {
         return view('pengawas.surat.index', [
             'letters' => WarningLetter::query()
+                ->whereHas('business.area.supervisors', fn ($query) => $query->whereKey($request->user()->id))
                 ->with('business', 'issuer')
                 ->latest('id')
                 ->paginate(15),
         ]);
     }
 
-    public function create(Business $business, string $period): View|RedirectResponse
+    public function create(Request $request, Business $business, string $period): View|RedirectResponse
     {
+        $this->authorizeBusiness($business, $request);
         $period = $this->closedPeriodOrFail($period);
 
         if ($letter = $this->issuedLetter($business, $period)) {
@@ -89,6 +92,7 @@ class WarningLetterController extends Controller
 
     public function store(StoreWarningLetterRequest $request, Business $business, string $period): RedirectResponse
     {
+        $this->authorizeBusiness($business, $request);
         $period = $this->closedPeriodOrFail($period);
 
         // Surat bulanan merujuk pelanggaran pertama dalam daftar, bisa yang berlanjut dari bulan sebelumnya.
@@ -126,8 +130,13 @@ class WarningLetterController extends Controller
             ->with('status', 'Surat berhasil diterbitkan dan sudah dikirim ke pemilik usaha.');
     }
 
-    public function show(WarningLetter $letter): View
+    public function show(Request $request, WarningLetter $letter): View
     {
+        abort_unless(
+            $this->assignedBusinesses($request)->whereKey($letter->business_id)->exists(),
+            404,
+        );
+
         return view('pengawas.surat.show', [
             'letter' => $letter->load('business.owner', 'business.area', 'issuer', 'incident.device'),
         ]);
@@ -164,6 +173,17 @@ class WarningLetterController extends Controller
     private function issuedLetter(Business $business, ReportPeriod $period): ?WarningLetter
     {
         return $business->warningLetters()->monthlyFor($period)->first();
+    }
+
+    private function assignedBusinesses(Request $request): Builder
+    {
+        return Business::query()
+            ->whereHas('area.supervisors', fn ($query) => $query->whereKey($request->user()->id));
+    }
+
+    private function authorizeBusiness(Business $business, Request $request): void
+    {
+        abort_unless($this->assignedBusinesses($request)->whereKey($business->id)->exists(), 404);
     }
 
     private function alreadyIssued(WarningLetter $letter): RedirectResponse

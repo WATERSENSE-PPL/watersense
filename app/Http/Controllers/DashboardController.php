@@ -5,12 +5,13 @@ namespace App\Http\Controllers;
 use App\Models\Device;
 use App\Models\LabData;
 use App\Models\SensorData;
+use App\Services\WaterQualityStatusService;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
-    public function usahaDashboard(Request $request): View
+    public function usahaDashboard(Request $request, WaterQualityStatusService $statusService): View
     {
         $businesses = $request->user()->businesses()->with('devices')->get();
         $businessIds = $businesses->pluck('id')->all();
@@ -169,11 +170,15 @@ class DashboardController extends Controller
             ->filter()
             ->max();
         $latestLabAt = $latestLabData->pluck('sampled_at')->filter()->max();
+        $qualityAssessments = $latestSensorData->map(
+            fn (SensorData $reading) => $statusService->assess($reading)
+        );
 
         return view('usaha.dashboard', [
             'businesses' => $businesses,
             'devices' => $devices,
             'latestSensorData' => $latestSensorData,
+            'qualityAssessments' => $qualityAssessments,
             'stages' => $stages,
             'summary' => [
                 'device_count' => $devices->count(),

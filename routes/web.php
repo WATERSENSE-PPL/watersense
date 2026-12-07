@@ -5,16 +5,22 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DeviceController;
 use App\Http\Controllers\IncidentController;
 use App\Http\Controllers\LabDataController;
+use App\Http\Controllers\LabDataScheduleController;
 use App\Http\Controllers\MaintenanceLogController;
 use App\Http\Controllers\MaintenanceScheduleController;
 use App\Http\Controllers\MonitoringController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SensorDataController;
+use App\Http\Controllers\Teknisi\AreaController;
+use App\Http\Controllers\Teknisi\BakController;
+use App\Http\Controllers\Teknisi\BusinessController;
+use App\Http\Controllers\Teknisi\MasterDataController;
 use App\Http\Controllers\Teknisi\SensorHistoryController;
 use App\Http\Controllers\Usaha\PanduanController;
 use App\Http\Controllers\WarningLetterController;
 use App\Http\Controllers\WaterQualityController;
+use App\Models\Tank;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -34,6 +40,7 @@ Route::middleware('auth')->group(function () {
     Route::middleware('role:pelaku_usaha')->prefix('usaha')->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'usahaDashboard'])->name('usaha.dashboard');
         Route::get('/jadwal-pembersihan', [MaintenanceScheduleController::class, 'businessIndex'])->name('usaha.jadwal-pembersihan.index');
+        Route::get('/jadwal-data-lab', [LabDataScheduleController::class, 'businessIndex'])->name('usaha.jadwal-data-lab.index');
 
         // Surat peringatan/rekomendasi dari pengawas kawasan (WAT-28)
         Route::get('/surat', [BusinessLetterController::class, 'index'])->name('usaha.surat.index');
@@ -42,27 +49,14 @@ Route::middleware('auth')->group(function () {
 
     // Dashboard dan fitur operasional teknisi
     Route::middleware('role:teknisi_operasional')->prefix('teknisi')->group(function () {
-        Route::view('/dashboard', 'teknisi.dashboard')->name('teknisi.dashboard');
-
-        Route::view('/sensor', 'teknisi.halaman', [
-            'judul' => 'Pemantauan Kinerja Sensor',
-            'deskripsi' => 'Pantau kinerja dan kondisi sensor di lapangan.',
-        ])->name('teknisi.sensor');
-
-        Route::view('/pengolahan', 'teknisi.halaman', [
-            'judul' => 'Proses Pengolahan Limbah',
-            'deskripsi' => 'Kelola proses pengolahan limbah cair.',
-        ])->name('teknisi.pengolahan');
-
-        Route::view('/perawatan', 'teknisi.halaman', [
-            'judul' => 'Tindakan Perawatan',
-            'deskripsi' => 'Catat dan lakukan tindakan perawatan perangkat dan instalasi.',
-        ])->name('teknisi.perawatan');
+        Route::get('/dashboard', [MonitoringController::class, 'dashboard'])->name('teknisi.dashboard');
     });
 
     Route::middleware('role:teknisi_operasional')->prefix('teknisi')->name('teknisi.')->group(function () {
         Route::get('/jadwal-pembersihan', [MaintenanceScheduleController::class, 'index'])->name('jadwal-pembersihan.index');
         Route::post('/jadwal-pembersihan', [MaintenanceScheduleController::class, 'store'])->name('jadwal-pembersihan.store');
+        Route::get('/jadwal-data-lab', [LabDataScheduleController::class, 'index'])->name('lab-data-schedules.index');
+        Route::post('/jadwal-data-lab', [LabDataScheduleController::class, 'store'])->name('lab-data-schedules.store');
 
         Route::get('/sensor-data/create', [SensorDataController::class, 'create'])->name('sensor-data.create');
         Route::get('/pembacaan-sensor', [SensorDataController::class, 'create'])->name('pembacaan-sensor');
@@ -142,4 +136,38 @@ Route::middleware(['auth', 'role:pelaku_usaha'])
     ->prefix('usaha/panduan')->name('usaha.panduan.')
     ->group(function () {
         Route::get('/', [PanduanController::class, 'index'])->name('index');
+    });
+
+// Pengelolaan master bak (Teknisi Operasional)
+Route::middleware(['auth', 'role:teknisi_operasional'])
+    ->prefix('teknisi/bak')->name('teknisi.bak.')
+    ->group(function () {
+        Route::model('bak', Tank::class);
+
+        Route::get('/', [BakController::class, 'index'])->name('index');
+        Route::get('/tambah', [BakController::class, 'create'])->name('create');
+        Route::post('/', [BakController::class, 'store'])->name('store');
+        Route::get('/{bak}/edit', [BakController::class, 'edit'])->name('edit');
+        Route::put('/{bak}', [BakController::class, 'update'])->name('update');
+        Route::patch('/{bak}/status', [BakController::class, 'updateStatus'])->name('status');
+        Route::delete('/{bak}', [BakController::class, 'destroy'])->name('destroy');
+    });
+
+// Pengelolaan master kawasan dan usaha (Teknisi Operasional)
+Route::middleware(['auth', 'role:teknisi_operasional'])
+    ->prefix('teknisi/master')->name('teknisi.master.')
+    ->group(function () {
+        Route::get('/', [MasterDataController::class, 'index'])->name('index');
+
+        Route::get('/kawasan', [AreaController::class, 'index'])->name('areas.index');
+        Route::get('/kawasan/tambah', [AreaController::class, 'create'])->name('areas.create');
+        Route::post('/kawasan', [AreaController::class, 'store'])->name('areas.store');
+        Route::get('/kawasan/{area}/ubah', [AreaController::class, 'edit'])->name('areas.edit');
+        Route::put('/kawasan/{area}', [AreaController::class, 'update'])->name('areas.update');
+
+        Route::get('/usaha', [BusinessController::class, 'index'])->name('businesses.index');
+        Route::get('/usaha/tambah', [BusinessController::class, 'create'])->name('businesses.create');
+        Route::post('/usaha', [BusinessController::class, 'store'])->name('businesses.store');
+        Route::get('/usaha/{business}/ubah', [BusinessController::class, 'edit'])->name('businesses.edit');
+        Route::put('/usaha/{business}', [BusinessController::class, 'update'])->name('businesses.update');
     });

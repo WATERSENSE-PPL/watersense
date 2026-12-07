@@ -10,3 +10,6 @@ Artisan::command('inspire', function () {
 
 // WAT-5: tandai perangkat yang berhenti mengirim data sebagai offline.
 Schedule::command('devices:sync-status')->everyMinute();
+
+// WAT-21: kirim pengingat jadwal perawatan bak yang akan jatuh tempo.
+Schedule::command('maintenances:send-reminders')->everyFiveMinutes();

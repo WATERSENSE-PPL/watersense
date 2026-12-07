@@ -24,6 +24,24 @@
 
                 <section class="grid gap-6 sm:grid-cols-2">
                     <div>
+                        <label for="lab_data_schedule_id" class="block text-sm font-medium text-gray-700">Jadwal sampling <span class="font-normal text-gray-500">(opsional)</span></label>
+                        <select id="lab_data_schedule_id" name="lab_data_schedule_id" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500">
+                            <option value="">Input di luar jadwal</option>
+                            @foreach ($schedules as $schedule)
+                                <option value="{{ $schedule->id }}"
+                                    data-business-id="{{ $schedule->business_id }}"
+                                    data-device-id="{{ $schedule->device_id }}"
+                                    data-waste-type="{{ $schedule->waste_type }}"
+                                    data-process-stage="{{ $schedule->process_stage }}"
+                                    @selected((string) old('lab_data_schedule_id', $scheduleId) === (string) $schedule->id)>
+                                    {{ $schedule->business->name }} — {{ $schedule->scheduled_at->format('d M Y') }} ({{ $schedule->waste_type === 'raw' ? 'Limbah kotor' : 'Limbah diolah' }})
+                                </option>
+                            @endforeach
+                        </select>
+                        @error('lab_data_schedule_id') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
+                    </div>
+
+                    <div>
                         <label for="business_id" class="block text-sm font-medium text-gray-700">Usaha</label>
                         <select id="business_id" name="business_id" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500">
                             <option value="">Pilih usaha</option>
@@ -45,7 +63,7 @@
                                 @if ($business->devices->isNotEmpty())
                                     <optgroup label="{{ $business->name }}">
                                         @foreach ($business->devices as $device)
-                                            <option value="{{ $device->id }}" @selected(old('device_id') == $device->id)>{{ $device->device_code }}</option>
+                                            <option value="{{ $device->id }}" data-business-id="{{ $business->id }}" @selected(old('device_id') == $device->id)>{{ $device->device_code }}</option>
                                         @endforeach
                                     </optgroup>
                                 @endif
@@ -115,4 +133,38 @@
             </form>
         </div>
     </div>
+    <script>
+        const businessSelect = document.getElementById('business_id');
+        const deviceSelect = document.getElementById('device_id');
+        const scheduleSelect = document.getElementById('lab_data_schedule_id');
+        const wasteTypeSelect = document.getElementById('waste_type');
+        const processStageSelect = document.getElementById('process_stage');
+
+        const filterDevices = () => {
+            for (const option of deviceSelect.options) {
+                if (!option.value) continue;
+
+                const available = option.dataset.businessId === businessSelect.value;
+                option.hidden = !available;
+                if (!available && option.selected) deviceSelect.value = '';
+            }
+        };
+
+        businessSelect.addEventListener('change', filterDevices);
+        filterDevices();
+
+        const applySchedule = () => {
+            const option = scheduleSelect.selectedOptions[0];
+            if (!option?.value) return;
+
+            businessSelect.value = option.dataset.businessId;
+            filterDevices();
+            deviceSelect.value = option.dataset.deviceId;
+            wasteTypeSelect.value = option.dataset.wasteType;
+            processStageSelect.value = option.dataset.processStage;
+        };
+
+        scheduleSelect.addEventListener('change', applySchedule);
+        applySchedule();
+    </script>
 </x-app-layout>

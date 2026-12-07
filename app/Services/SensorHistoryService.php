@@ -3,8 +3,10 @@
 namespace App\Services;
 
 use App\Models\SensorData;
+use App\Support\SqlBucket;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
 
 class SensorHistoryService
 {
@@ -27,97 +29,134 @@ class SensorHistoryService
         };
     }
 
-    protected function base(Carbon $start, Carbon $end, ?int $businessId, ?string $stage)
+    /**
+     * @return list<string>
+     */
+    protected function typesForStage(?string $stage): array
     {
+        if ($stage === null) {
+            return [];
+        }
+
+        return collect(config('bak.types', []))
+            ->filter(fn (array $type) => $type['stage'] === $stage)
+            ->keys()
+            ->all();
+    }
+
+    protected function stageOf(?string $type): string
+    {
+        return $type !== null
+            ? (config("bak.types.{$type}.stage") ?:
+                'unassigned')
+            : 'unassigned';
+    }
+
+    protected function base(
+        Carbon $start,
+        Carbon $end,
+        ?int $businessId,
+        ?int $tankId,
+        ?string $stage,
+    ) {
         return DB::table('sensor_data as sd')
             ->join('devices as d', 'd.id', '=', 'sd.device_id')
             ->leftJoin('tanks as t', 't.id', '=', 'd.tank_id')
             ->whereBetween('sd.recorded_at', [$start, $end])
-            ->when($businessId, fn ($query) => $query->where('d.business_id', $businessId))
-            ->when($stage, fn ($query) => $query->whereRaw('COALESCE(t.type, d.installation_point) = ?', [$stage]));
+            ->when($businessId !== null, fn ($query) => $query->where('d.business_id', $businessId))
+            ->when($tankId !== null, fn ($query) => $query->where('d.tank_id', $tankId))
+            ->when($stage !== null, fn ($query) => $query->whereIn('t.type', $this->typesForStage($stage)));
     }
 
-    public function history(Carbon $start, Carbon $end, ?int $businessId, ?string $stage, int $perPage = 15)
-    {
-        return SensorData::with(['device.business', 'device.tank'])
+    public function history(
+        Carbon $start,
+        Carbon $end,
+        ?int $businessId,
+        ?int $tankId,
+        ?string $stage,
+        int $perPage = 15,
+    ) {
+        return SensorData::with('device.tank')
             ->whereBetween('recorded_at', [$start, $end])
-            ->when($businessId, fn ($query) => $query->whereHas('device', fn ($device) => $device->where('business_id', $businessId)))
-            ->when($stage, fn ($query) => $query->whereHas('device', fn ($device) => $device
-                ->where('installation_point', $stage)
-                ->orWhereHas('tank', fn ($tank) => $tank->where('type', $stage))))
+            ->when($businessId !== null, fn ($query) => $query->whereHas(
+                'device',
+                fn ($device) => $device->where('business_id', $businessId),
+            ))
+            ->when($tankId !== null, fn ($query) => $query->whereHas(
+                'device',
+                fn ($device) => $device->where('tank_id', $tankId),
+            ))
+            ->when($stage !== null, fn ($query) => $query->whereHas(
+                'device.tank',
+                fn ($tank) => $tank->whereIn('type', $this->typesForStage($stage)),
+            ))
             ->latest('recorded_at')
             ->paginate($perPage)
             ->withQueryString();
     }
 
-    public function trend(Carbon $start, Carbon $end, string $parameter, ?int $businessId): array
-    {
-        $activity = $this->base($start, $end, $businessId, null)
-            ->whereNotNull("sd.{$parameter}")
+    public function trend(
+        Carbon $start,
+        Carbon $end,
+        string $parameter,
+        ?int $businessId,
+        ?int $tankId,
+        ?string $stage,
+    ): array {
+        if (! array_key_exists($parameter, self::PARAMETERS)) {
+            throw new InvalidArgumentException("Parameter histori sensor tidak dikenal: {$parameter}.");
+        }
+
+        $parameterColumn = DB::connection()->getQueryGrammar()->wrap("sd.{$parameter}");
+        $filtered = $this->base($start, $end, $businessId, $tankId, $stage)
+            ->whereNotNull("sd.{$parameter}");
+        $activity = (clone $filtered)
             ->selectRaw('MIN(sd.recorded_at) as first_recorded_at, MAX(sd.recorded_at) as last_recorded_at')
             ->first();
+
         $activityDuration = $activity?->first_recorded_at && $activity?->last_recorded_at
             ? Carbon::parse($activity->first_recorded_at)->diffInMinutes(Carbon::parse($activity->last_recorded_at))
             : 0;
         $interval = $activityDuration <= 180
             ? 'minute'
             : ($start->diffInHours($end) <= 48 ? 'hour' : 'day');
-        $driver = DB::connection()->getDriverName();
+        $bucket = SqlBucket::expr('sd.recorded_at', $interval);
 
-        if ($driver === 'sqlite') {
-            $bucketFormat = match ($interval) {
-                'minute' => '%Y-%m-%d %H:%M',
-                'hour' => '%Y-%m-%d %H:00',
-                default => '%Y-%m-%d',
-            };
-            $bucketExpression = "strftime('{$bucketFormat}', sd.recorded_at)";
-        } else {
-            $bucketFormat = match ($interval) {
-                'minute' => '%Y-%m-%d %H:%i',
-                'hour' => '%Y-%m-%d %H:00',
-                default => '%Y-%m-%d',
-            };
-            $bucketExpression = "DATE_FORMAT(sd.recorded_at, '{$bucketFormat}')";
-        }
-
-        $stageExpression = "COALESCE(t.type, d.installation_point, 'unclassified')";
-        $rows = $this->base($start, $end, $businessId, null)
-            ->whereNotNull("sd.{$parameter}")
-            ->selectRaw("{$bucketExpression} as bucket, {$stageExpression} as stage, ROUND(AVG(sd.`{$parameter}`), 2) as avg_value")
-            ->groupByRaw("{$bucketExpression}, {$stageExpression}")
-            ->orderByRaw($bucketExpression)
-            ->orderBy('stage')
+        $rows = $filtered
+            ->selectRaw("{$bucket} as bucket, t.type as bak_type, SUM({$parameterColumn}) as total, COUNT({$parameterColumn}) as n")
+            ->groupBy('bucket', 't.type')
+            ->orderBy('bucket')
             ->get();
 
         $labels = $rows->pluck('bucket')->unique()->values();
-        $stageLabels = [
-            'inlet' => 'Inlet',
-            'equalization' => 'Bak Ekualisasi',
-            'treatment' => 'Bak Pengolahan',
-            'outlet' => 'Outlet',
-            'unclassified' => 'Titik belum ditentukan',
-        ];
-        $stageColors = [
-            'inlet' => '#0284C7',
-            'equalization' => '#7C3AED',
-            'treatment' => '#D97706',
-            'outlet' => '#059669',
-            'unclassified' => '#475569',
-        ];
-        $series = $rows->groupBy('stage')->map(function ($stageRows, string $stage) use ($labels, $stageLabels, $stageColors) {
-            $values = $stageRows->keyBy('bucket');
+        $series = $rows->groupBy(fn ($row) => $this->stageOf($row->bak_type))
+            ->map(function ($stageRows, string $stage) use ($labels) {
+                $byBucket = $stageRows->groupBy('bucket');
 
-            return [
-                'label' => $stageLabels[$stage] ?? $stage,
-                'color' => $stageColors[$stage] ?? '#475569',
-                'data' => $labels->map(function ($label) use ($values) {
-                    $value = $values->get($label)?->avg_value;
+                return [
+                    'label' => config("bak.stages.{$stage}", 'Belum dipasang ke bak'),
+                    'color' => match ($stage) {
+                        'pre_treatment' => '#0284C7',
+                        'ec' => '#0D9488',
+                        'post_treatment' => '#10B981',
+                        default => '#94A3B8',
+                    },
+                    'data' => $labels->map(function ($label) use ($byBucket) {
+                        $values = $byBucket->get($label);
+                        if ($values === null) {
+                            return null;
+                        }
 
-                    return $value === null ? null : (float) $value;
-                })->all(),
-            ];
-        })->values()->all();
-        $displayLabels = $labels->map(function ($label) use ($interval) {
+                        $count = $values->sum('n');
+
+                        return $count > 0 ? round($values->sum('total') / $count, 2) : null;
+                    })->all(),
+                ];
+            })
+            ->values()
+            ->all();
+
+        $displayLabels = $labels->map(function (string $label) use ($interval) {
             $date = Carbon::parse($label);
 
             return match ($interval) {
@@ -138,25 +177,41 @@ class SensorHistoryService
         ];
     }
 
-    public function summary(Carbon $start, Carbon $end, ?int $businessId): array
+    public function summary(Carbon $start, Carbon $end, ?int $businessId, ?int $tankId): array
     {
-        $stageExpression = "COALESCE(t.type, d.installation_point, 'unclassified')";
-        $avg = $this->base($start, $end, $businessId, null)
-            ->selectRaw("{$stageExpression} as stage, COUNT(*) as total, AVG(sd.turbidity) as turbidity, AVG(sd.tds) as tds")
-            ->groupByRaw($stageExpression)
+        $rows = $this->base($start, $end, $businessId, $tankId, null)
+            ->selectRaw(
+                't.type as bak_type, COUNT(*) as total, '.
+                'SUM(sd.turbidity) as turbidity_sum, COUNT(sd.turbidity) as turbidity_count, '.
+                'SUM(sd.tds) as tds_sum, COUNT(sd.tds) as tds_count',
+            )
+            ->groupBy('t.type')
             ->get()
-            ->keyBy('stage');
+            ->groupBy(fn ($row) => $this->stageOf($row->bak_type));
 
-        $pre = $avg->get('inlet');
-        $post = $avg->get('outlet');
-        $reduction = fn (string $field) => ($pre && $post && $pre->$field > 0)
-            ? round((($pre->$field - $post->$field) / $pre->$field) * 100, 1)
-            : null;
+        $average = function (string $stage, string $sumColumn, string $countColumn) use ($rows): ?float {
+            $stageRows = $rows->get($stage);
+            if ($stageRows === null) {
+                return null;
+            }
+
+            $count = $stageRows->sum($countColumn);
+
+            return $count > 0 ? (float) $stageRows->sum($sumColumn) / $count : null;
+        };
+        $reduction = function (string $sumColumn, string $countColumn) use ($average): ?float {
+            $before = $average('pre_treatment', $sumColumn, $countColumn);
+            $after = $average('post_treatment', $sumColumn, $countColumn);
+
+            return $before !== null && $after !== null && $before > 0
+                ? round((($before - $after) / $before) * 100, 1)
+                : null;
+        };
 
         return [
-            'total' => (int) $avg->sum('total'),
-            'turbidity_reduction' => $reduction('turbidity'),
-            'tds_reduction' => $reduction('tds'),
+            'total' => (int) $rows->flatten(1)->sum('total'),
+            'turbidity_reduction' => $reduction('turbidity_sum', 'turbidity_count'),
+            'tds_reduction' => $reduction('tds_sum', 'tds_count'),
         ];
     }
 }

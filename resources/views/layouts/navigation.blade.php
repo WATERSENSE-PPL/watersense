@@ -11,67 +11,108 @@
                     </a>
                 </div>
 
-                <div class="hidden items-center gap-2 sm:ms-10 sm:flex">
+                <div class="hidden items-center gap-1 sm:ms-4 sm:flex lg:ms-5">
                     <a href="{{ route('dashboard') }}" aria-label="Beranda" title="Beranda"
-                        class="inline-flex h-10 w-10 items-center justify-center rounded-lg transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700 {{ request()->routeIs('usaha.dashboard', 'teknisi.dashboard', 'pengawas.dashboard') ? 'bg-primary-50 text-primary-800' : 'text-gray-500 hover:bg-gray-100 hover:text-gray-800' }}">
-                        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5">
+                        class="inline-flex h-10 shrink-0 items-center gap-2 rounded-lg px-2.5 transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700 {{ request()->routeIs('usaha.dashboard', 'teknisi.dashboard', 'pengawas.dashboard') ? 'bg-primary-50 text-primary-800' : 'text-gray-500 hover:bg-gray-100 hover:text-gray-800' }}">
+                        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5 shrink-0">
                             <path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />
                         </svg>
+                        <span class="hidden whitespace-nowrap text-xs font-medium lg:inline">Beranda</span>
                     </a>
                     @if (request()->routeIs('usaha.dashboard'))
                         <a href="#dashboard-search" aria-label="Search" title="Search"
-                            class="inline-flex h-10 w-10 items-center justify-center rounded-lg text-gray-500 transition hover:bg-gray-100 hover:text-gray-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700">
-                            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5">
+                            class="inline-flex h-10 shrink-0 items-center gap-2 rounded-lg px-2.5 text-gray-500 transition hover:bg-gray-100 hover:text-gray-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700">
+                            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5 shrink-0">
                                 <circle cx="11" cy="11" r="7" />
                                 <path d="m16 16 4 4" />
                             </svg>
+                            <span class="hidden whitespace-nowrap text-xs font-medium lg:inline">Cari</span>
                         </a>
                     @endif
-                    @if (Auth::user()->role === \App\Enums\Role::PelakuUsaha)
+                    @if (in_array(Auth::user()->role, [\App\Enums\Role::PelakuUsaha, \App\Enums\Role::TeknisiOperasional], true))
                         <a href="{{ route('notifications.index') }}" aria-label="Notifikasi" title="Notifikasi"
-                            class="inline-flex h-10 w-10 items-center justify-center rounded-lg transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700 {{ request()->routeIs('notifications.*') ? 'bg-primary-50 text-primary-800' : 'text-gray-500 hover:bg-gray-100 hover:text-gray-800' }}">
-                            <span class="sr-only">Notifikasi</span>
-                            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5">
+                            class="inline-flex h-10 shrink-0 items-center gap-2 rounded-lg px-2.5 transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700 {{ request()->routeIs('notifications.*') ? 'bg-primary-50 text-primary-800' : 'text-gray-500 hover:bg-gray-100 hover:text-gray-800' }}">
+                            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5 shrink-0">
                                 <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
                                 <path d="M10 21h4" />
                             </svg>
-                            @if (Auth::user()->unreadNotifications()->count() > 0)
-                                <span class="sr-only">{{ Auth::user()->unreadNotifications()->count() }} belum dibaca</span>
+                            <span class="hidden whitespace-nowrap text-xs font-medium lg:inline">Notifikasi</span>
+                            @php($jumlahBelumDibaca = Auth::user()->unreadNotifications()->count())
+                            @if ($jumlahBelumDibaca > 0)
+                                <span class="rounded-full bg-red-600 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-white" aria-hidden="true">{{ $jumlahBelumDibaca }}</span>
+                                <span class="sr-only">{{ $jumlahBelumDibaca }} belum dibaca</span>
                             @endif
                         </a>
                     @endif
                     @if (Auth::user()->role === \App\Enums\Role::PelakuUsaha)
                         <a href="{{ route('usaha.surat.index') }}" aria-label="Surat dari pengawas" title="Surat dari pengawas"
-                            class="inline-flex h-10 w-10 items-center justify-center rounded-lg transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700 {{ request()->routeIs('usaha.surat.*') ? 'bg-primary-50 text-primary-800' : 'text-gray-500 hover:bg-gray-100 hover:text-gray-800' }}">
-                            <span class="sr-only">Surat dari pengawas</span>
-                            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5">
+                            class="inline-flex h-10 shrink-0 items-center gap-2 rounded-lg px-2.5 transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700 {{ request()->routeIs('usaha.surat.*') ? 'bg-primary-50 text-primary-800' : 'text-gray-500 hover:bg-gray-100 hover:text-gray-800' }}">
+                            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5 shrink-0">
                                 <rect x="3" y="5" width="18" height="14" rx="2" />
                                 <path d="m3 7 9 6 9-6" />
                             </svg>
+                            <span class="hidden whitespace-nowrap text-xs font-medium lg:inline">Surat</span>
                         </a>
                         <a href="{{ route('usaha.panduan.index') }}" aria-label="Panduan Pengelolaan Limbah" title="Panduan Pengelolaan Limbah"
-                            class="inline-flex h-10 w-10 items-center justify-center rounded-lg transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700 {{ request()->routeIs('usaha.panduan.*') ? 'bg-primary-50 text-primary-800' : 'text-gray-500 hover:bg-gray-100 hover:text-gray-800' }}">
-                            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5">
+                            class="inline-flex h-10 shrink-0 items-center gap-2 rounded-lg px-2.5 transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700 {{ request()->routeIs('usaha.panduan.*') ? 'bg-primary-50 text-primary-800' : 'text-gray-500 hover:bg-gray-100 hover:text-gray-800' }}">
+                            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5 shrink-0">
                                 <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H11v16H6.5A2.5 2.5 0 0 0 4 21.5z" />
                                 <path d="M20 5.5A2.5 2.5 0 0 0 17.5 3H13v16h4.5a2.5 2.5 0 0 1 2.5 2.5z" />
                             </svg>
+                            <span class="hidden whitespace-nowrap text-xs font-medium lg:inline">Panduan</span>
+                        </a>
+                        <a href="{{ route('usaha.jadwal-data-lab.index') }}" aria-label="Jadwal Data Lab" title="Jadwal Data Lab"
+                            class="inline-flex h-10 shrink-0 items-center gap-2 rounded-lg px-2.5 transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700 {{ request()->routeIs('usaha.jadwal-data-lab.*') ? 'bg-primary-50 text-primary-800' : 'text-gray-500 hover:bg-gray-100 hover:text-gray-800' }}">
+                            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5 shrink-0">
+                                <rect x="3" y="5" width="18" height="16" rx="2" />
+                                <path d="M16 3v4M8 3v4M3 10h18M8 14h3M8 17h6" />
+                            </svg>
+                            <span class="hidden whitespace-nowrap text-xs font-medium lg:inline">Jadwal lab</span>
                         </a>
                     @endif
                     @if (Auth::user()->role === \App\Enums\Role::TeknisiOperasional)
+                        <a href="{{ route('teknisi.master.index') }}" aria-label="Master Data" title="Master Data"
+                            class="inline-flex h-10 shrink-0 items-center gap-2 rounded-lg px-2.5 transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700 {{ request()->routeIs('teknisi.master.*') ? 'bg-primary-50 text-primary-800' : 'text-gray-500 hover:bg-gray-100 hover:text-gray-800' }}">
+                            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5 shrink-0">
+                                <path d="M4 5h16M4 12h16M4 19h16" />
+                                <circle cx="7" cy="5" r="1" fill="currentColor" />
+                                <circle cx="12" cy="12" r="1" fill="currentColor" />
+                                <circle cx="17" cy="19" r="1" fill="currentColor" />
+                            </svg>
+                            <span class="hidden whitespace-nowrap text-xs font-medium lg:inline">Master data</span>
+                        </a>
                         <a href="{{ route('teknisi.histori.index') }}" aria-label="Histori Data Sensor" title="Histori Data Sensor"
-                            class="inline-flex h-10 w-10 items-center justify-center rounded-lg transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700 {{ request()->routeIs('teknisi.histori.*') ? 'bg-primary-50 text-primary-800' : 'text-gray-500 hover:bg-gray-100 hover:text-gray-800' }}">
-                            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5">
+                            class="inline-flex h-10 shrink-0 items-center gap-2 rounded-lg px-2.5 transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700 {{ request()->routeIs('teknisi.histori.*') ? 'bg-primary-50 text-primary-800' : 'text-gray-500 hover:bg-gray-100 hover:text-gray-800' }}">
+                            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5 shrink-0">
                                 <path d="M3 3v18h18" />
                                 <path d="m7 16 4-5 3 3 5-7" />
                             </svg>
+                            <span class="hidden whitespace-nowrap text-xs font-medium lg:inline">Histori</span>
+                        </a>
+                        <a href="{{ route('teknisi.bak.index') }}" aria-label="Kelola Bak" title="Kelola Bak"
+                            class="inline-flex h-10 shrink-0 items-center gap-2 rounded-lg px-2.5 transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700 {{ request()->routeIs('teknisi.bak.*') ? 'bg-primary-50 text-primary-800' : 'text-gray-500 hover:bg-gray-100 hover:text-gray-800' }}">
+                            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5 shrink-0">
+                                <path d="M4 5h16l-1.5 15h-13z" />
+                                <path d="M8 5a4 4 0 0 1 8 0M8 10v5m8-5v5" />
+                            </svg>
+                            <span class="hidden whitespace-nowrap text-xs font-medium lg:inline">Kelola bak</span>
+                        </a>
+                        <a href="{{ route('teknisi.lab-data-schedules.index') }}" aria-label="Jadwal Input Data Lab" title="Jadwal Input Data Lab"
+                            class="inline-flex h-10 shrink-0 items-center gap-2 rounded-lg px-2.5 transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700 {{ request()->routeIs('teknisi.lab-data-schedules.*') ? 'bg-primary-50 text-primary-800' : 'text-gray-500 hover:bg-gray-100 hover:text-gray-800' }}">
+                            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5 shrink-0">
+                                <rect x="3" y="5" width="18" height="16" rx="2" />
+                                <path d="M16 3v4M8 3v4M3 10h18M8 14h3M8 17h6" />
+                            </svg>
+                            <span class="hidden whitespace-nowrap text-xs font-medium lg:inline">Jadwal lab</span>
                         </a>
                     @endif
                     <a href="{{ route('profile.edit') }}" aria-label="Profil" title="Profil"
-                        class="inline-flex h-10 w-10 items-center justify-center rounded-lg transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700 {{ request()->routeIs('profile.edit') ? 'bg-primary-50 text-primary-800' : 'text-gray-500 hover:bg-gray-100 hover:text-gray-800' }}">
-                        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5">
+                        class="inline-flex h-10 shrink-0 items-center gap-2 rounded-lg px-2.5 transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700 {{ request()->routeIs('profile.edit') ? 'bg-primary-50 text-primary-800' : 'text-gray-500 hover:bg-gray-100 hover:text-gray-800' }}">
+                        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5 shrink-0">
                             <circle cx="12" cy="8" r="4" />
                             <path d="M4 21a8 8 0 0 1 16 0" />
                         </svg>
+                        <span class="hidden whitespace-nowrap text-xs font-medium lg:inline">Profil</span>
                     </a>
                 </div>
             </div>
@@ -140,7 +181,7 @@
                     Search
                 </a>
             @endif
-                @if (Auth::user()->role === \App\Enums\Role::PelakuUsaha)
+                @if (in_array(Auth::user()->role, [\App\Enums\Role::PelakuUsaha, \App\Enums\Role::TeknisiOperasional], true))
                     <a href="{{ route('notifications.index') }}" @click="open = false" class="flex min-h-11 items-center gap-3 px-4 text-sm font-medium hover:bg-gray-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-700 {{ request()->routeIs('notifications.*') ? 'bg-primary-50 text-primary-800' : 'text-gray-700 hover:text-primary-800' }}">
                         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5">
                             <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
@@ -167,14 +208,44 @@
                         </svg>
                         Panduan Pengelolaan Limbah
                     </a>
+                    <a href="{{ route('usaha.jadwal-data-lab.index') }}" @click="open = false" class="flex min-h-11 items-center gap-3 px-4 text-sm font-medium hover:bg-gray-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-700 {{ request()->routeIs('usaha.jadwal-data-lab.*') ? 'bg-primary-50 text-primary-800' : 'text-gray-700 hover:text-primary-800' }}">
+                        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5">
+                            <rect x="3" y="5" width="18" height="16" rx="2" />
+                            <path d="M16 3v4M8 3v4M3 10h18M8 14h3M8 17h6" />
+                        </svg>
+                        Jadwal Data Lab
+                    </a>
                 @endif
                 @if (Auth::user()->role === \App\Enums\Role::TeknisiOperasional)
+                    <a href="{{ route('teknisi.master.index') }}" @click="open = false" class="flex min-h-11 items-center gap-3 px-4 text-sm font-medium hover:bg-gray-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-700 {{ request()->routeIs('teknisi.master.*') ? 'bg-primary-50 text-primary-800' : 'text-gray-700 hover:text-primary-800' }}">
+                        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5">
+                            <path d="M4 5h16M4 12h16M4 19h16" />
+                            <circle cx="7" cy="5" r="1" fill="currentColor" />
+                            <circle cx="12" cy="12" r="1" fill="currentColor" />
+                            <circle cx="17" cy="19" r="1" fill="currentColor" />
+                        </svg>
+                        Master Data
+                    </a>
                     <a href="{{ route('teknisi.histori.index') }}" @click="open = false" class="flex min-h-11 items-center gap-3 px-4 text-sm font-medium hover:bg-gray-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-700 {{ request()->routeIs('teknisi.histori.*') ? 'bg-primary-50 text-primary-800' : 'text-gray-700 hover:text-primary-800' }}">
                         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5">
                             <path d="M3 3v18h18" />
                             <path d="m7 16 4-5 3 3 5-7" />
                         </svg>
                         Histori Data Sensor
+                    </a>
+                    <a href="{{ route('teknisi.bak.index') }}" @click="open = false" class="flex min-h-11 items-center gap-3 px-4 text-sm font-medium hover:bg-gray-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-700 {{ request()->routeIs('teknisi.bak.*') ? 'bg-primary-50 text-primary-800' : 'text-gray-700 hover:text-primary-800' }}">
+                        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5">
+                            <path d="M4 5h16l-1.5 15h-13z" />
+                            <path d="M8 5a4 4 0 0 1 8 0M8 10v5m8-5v5" />
+                        </svg>
+                        Kelola Bak
+                    </a>
+                    <a href="{{ route('teknisi.lab-data-schedules.index') }}" @click="open = false" class="flex min-h-11 items-center gap-3 px-4 text-sm font-medium hover:bg-gray-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-700 {{ request()->routeIs('teknisi.lab-data-schedules.*') ? 'bg-primary-50 text-primary-800' : 'text-gray-700 hover:text-primary-800' }}">
+                        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5">
+                            <rect x="3" y="5" width="18" height="16" rx="2" />
+                            <path d="M16 3v4M8 3v4M3 10h18M8 14h3M8 17h6" />
+                        </svg>
+                        Jadwal Input Data Lab
                     </a>
                 @endif
                 <a href="{{ route('profile.edit') }}" @click="open = false" class="flex min-h-11 items-center gap-3 px-4 text-sm font-medium text-gray-700 hover:bg-gray-100 hover:text-primary-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-700">

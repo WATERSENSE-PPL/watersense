@@ -15,7 +15,7 @@ class DatabaseRedesignTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_perangkat_otomatis_terhubung_ke_bak_sesuai_titik_pemasangan(): void
+    public function test_factory_menyediakan_bak_tertaut_untuk_data_perangkat(): void
     {
         $business = Business::factory()->create();
 
@@ -40,15 +40,37 @@ class DatabaseRedesignTest extends TestCase
         $this->assertSame(1, Tank::count());
     }
 
-    public function test_pindah_titik_pemasangan_memindahkan_bak(): void
+    public function test_perubahan_titik_pemasangan_memerlukan_perubahan_bak_eksplisit(): void
     {
         $device = Device::factory()->create(['installation_point' => InstallationPoint::Inlet]);
         $bakLama = $device->tank_id;
 
         $device->update(['installation_point' => InstallationPoint::Outlet]);
 
-        $this->assertNotSame($bakLama, $device->tank_id);
+        $this->assertSame($bakLama, $device->fresh()->tank_id);
+
+        $bakOutlet = Tank::forPoint($device->business_id, InstallationPoint::Outlet);
+        $device->update([
+            'installation_point' => InstallationPoint::Outlet,
+            'tank_id' => $bakOutlet->id,
+        ]);
+
+        $this->assertSame($bakOutlet->id, $device->fresh()->tank_id);
         $this->assertSame(InstallationPoint::Outlet, $device->fresh()->tank->type);
+    }
+
+    public function test_model_tidak_membuat_master_bak_sebagai_efek_samping(): void
+    {
+        $business = Business::factory()->create();
+
+        $device = Device::query()->create([
+            'business_id' => $business->id,
+            'device_code' => 'NO-AUTO-TANK',
+            'installation_point' => InstallationPoint::Outlet,
+        ]);
+
+        $this->assertNull($device->tank_id);
+        $this->assertDatabaseCount('tanks', 0);
     }
 
     public function test_api_menerima_nilai_ec(): void

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreMaintenanceScheduleRequest;
+use App\Models\Business;
 use App\Models\Maintenance;
 use App\Models\Tank;
 use Illuminate\Http\RedirectResponse;
@@ -14,11 +15,13 @@ class MaintenanceScheduleController extends Controller
     public function index(): View
     {
         return view('teknisi.jadwal-pembersihan.index', [
+            'businesses' => Business::query()->orderBy('name')->get(['id', 'name']),
             'tanks' => Tank::query()
-                ->with('business')
+                ->active()
+                ->with('business:id,name')
                 ->orderBy('business_id')
                 ->orderBy('sequence')
-                ->get(),
+                ->get(['id', 'business_id', 'name', 'code', 'type']),
             'maintenances' => Maintenance::query()
                 ->with(['tank.business', 'creator'])
                 ->where('type', 'cleaning')
@@ -32,7 +35,10 @@ class MaintenanceScheduleController extends Controller
     public function store(StoreMaintenanceScheduleRequest $request): RedirectResponse
     {
         $validated = $request->validated();
-        $tank = Tank::query()->findOrFail($validated['tank_id']);
+        $tank = Tank::query()
+            ->where('business_id', $validated['business_id'])
+            ->where('status', 'active')
+            ->findOrFail($validated['tank_id']);
 
         $tank->maintenances()->create([
             'type' => 'cleaning',

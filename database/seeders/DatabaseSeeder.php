@@ -7,6 +7,7 @@ use App\Enums\Role;
 use App\Models\Area;
 use App\Models\Business;
 use App\Models\Device;
+use App\Models\Tank;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 
@@ -37,9 +38,17 @@ class DatabaseSeeder extends Seeder
             ['area_id' => $area->id],
         );
 
-        Device::firstOrCreate(
+        $this->call(BakSeeder::class);
+        $outlet = Tank::forPoint($business->id, InstallationPoint::Outlet);
+
+        Device::updateOrCreate(
             ['device_code' => 'WS-DEMO-01'],
-            ['business_id' => $business->id, 'installation_point' => InstallationPoint::Outlet, 'status' => 'online'],
+            [
+                'business_id' => $business->id,
+                'tank_id' => $outlet->id,
+                'installation_point' => InstallationPoint::Outlet,
+                'status' => 'online',
+            ],
         );
     }
 }

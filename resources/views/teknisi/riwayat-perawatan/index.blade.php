@@ -15,9 +15,9 @@
     @php
         // Hasil pekerjaan mengikuti enum kolom maintenance_logs.result.
         $kelasHasil = [
-            'completed' => 'bg-tertiary-100 text-tertiary-800',
-            'partial' => 'bg-secondary-100 text-secondary-800',
-            'needs_follow_up' => 'bg-primary-700 text-white',
+            'completed' => 'bg-emerald-100 text-emerald-900 ring-1 ring-inset ring-emerald-300',
+            'partial' => 'bg-sky-100 text-sky-900 ring-1 ring-inset ring-sky-300',
+            'needs_follow_up' => 'bg-amber-100 text-amber-900 ring-1 ring-inset ring-amber-300',
         ];
         $namaPerangkat = fn ($device) => $device->name ? $device->name.' ('.$device->device_code.')' : $device->device_code;
     @endphp

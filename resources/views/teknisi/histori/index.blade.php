@@ -4,7 +4,7 @@
             <div>
                 <p class="font-mono text-xs uppercase tracking-[0.18em] text-slate-500">Teknisi Operasional</p>
                 <h1 class="mt-1 text-2xl sm:text-3xl font-bold text-slate-950">Histori Data Sensor</h1>
-                <p class="mt-1 text-sm text-slate-600">Pantau perubahan kualitas air dan bandingkan titik pengukuran.</p>
+                <p class="mt-1 text-sm text-slate-600">Pantau tren sensor per bak dan tahap pengolahan.</p>
             </div>
             <p class="inline-flex self-start sm:self-auto items-center rounded-full bg-teal-50 px-3 py-1.5 text-sm font-semibold text-teal-900 ring-1 ring-teal-200">
                 {{ $range[0]->format('d/m/Y') }} - {{ $range[1]->format('d/m/Y') }}
@@ -12,7 +12,7 @@
         </div>
 
         <form method="GET" x-data="{ period: '{{ $filters['period'] }}' }}" class="rounded-3xl border border-slate-200 bg-slate-50 p-4 sm:p-5 shadow-sm">
-            <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-3 items-end">
+            <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-6 gap-3 items-end">
                 <label class="space-y-1 text-sm font-semibold text-slate-700">
                     <span>Periode</span>
                     <select name="period" x-model="period" class="w-full rounded-xl border-slate-300 bg-white text-sm text-slate-900 focus:border-teal-600 focus:ring-teal-600">
@@ -23,22 +23,36 @@
                     </select>
                 </label>
                 <label class="space-y-1 text-sm font-semibold text-slate-700">
-                    <span>Usaha</span>
-                    <select name="reactor_id" class="w-full rounded-xl border-slate-300 bg-white text-sm text-slate-900 focus:border-teal-600 focus:ring-teal-600">
-                        <option value="">Semua usaha</option>
-                        @foreach($reactors as $reactor)
-                            <option value="{{ $reactor->id }}" @selected($filters['reactorId'] == $reactor->id)>{{ $reactor->name }}</option>
+                    <span>Perusahaan</span>
+                    <select id="history-business" name="business_id" data-dependent-select="history-tank" class="w-full rounded-xl border-slate-300 bg-white text-sm text-slate-900 focus:border-teal-600 focus:ring-teal-600">
+                        <option value="">Semua perusahaan</option>
+                        @foreach($businesses as $business)
+                            <option value="{{ $business->id }}" @selected((string) $filters['businessId'] === (string) $business->id)>{{ $business->name }}</option>
                         @endforeach
                     </select>
                 </label>
                 <label class="space-y-1 text-sm font-semibold text-slate-700">
-                    <span>Titik pengukuran</span>
+                    <span>Bak</span>
+                    <select id="history-tank" name="tank_id"
+                        data-dependent-placeholder="Pilih perusahaan terlebih dahulu"
+                        data-dependent-empty="Semua bak"
+                        data-dependent-none="Belum ada bak untuk perusahaan ini"
+                        class="w-full rounded-xl border-slate-300 bg-white text-sm text-slate-900 focus:border-teal-600 focus:ring-teal-600">
+                        <option value="">{{ $filters['businessId'] ? 'Semua bak' : 'Pilih perusahaan terlebih dahulu' }}</option>
+                        @foreach($baks as $bak)
+                            <option value="{{ $bak->id }}" data-depends-on="{{ $bak->business_id }}" @selected((string) $filters['tankId'] === (string) $bak->id)>
+                                {{ $bak->code }} - {{ $bak->name }}
+                            </option>
+                        @endforeach
+                    </select>
+                </label>
+                <label class="space-y-1 text-sm font-semibold text-slate-700">
+                    <span>Tahap pengolahan</span>
                     <select name="stage" class="w-full rounded-xl border-slate-300 bg-white text-sm text-slate-900 focus:border-teal-600 focus:ring-teal-600">
-                        <option value="">Semua titik</option>
-                        <option value="inlet" @selected($filters['stage'] === 'inlet')>Inlet</option>
-                        <option value="equalization" @selected($filters['stage'] === 'equalization')>Bak Ekualisasi</option>
-                        <option value="treatment" @selected($filters['stage'] === 'treatment')>Bak Pengolahan</option>
-                        <option value="outlet" @selected($filters['stage'] === 'outlet')>Outlet</option>
+                        <option value="">Semua tahap</option>
+                        @foreach($stages as $key => $label)
+                            <option value="{{ $key }}" @selected($filters['stage'] === $key)>{{ $label }}</option>
+                        @endforeach
                     </select>
                 </label>
                 <label class="space-y-1 text-sm font-semibold text-slate-700">
@@ -115,7 +129,7 @@
             <table class="min-w-full text-sm">
                 <thead>
                     <tr class="bg-slate-100 text-left">
-                        @foreach(['Waktu','Perangkat','Usaha','Titik ukur','pH','Turbidity (NTU)','TDS (mg/L)','Suhu (°C)','EC'] as $heading)
+                        @foreach(['Waktu','Perangkat','Bak','pH','Turbidity (NTU)','TDS (mg/L)','Suhu (°C)','EC'] as $heading)
                             <th class="whitespace-nowrap px-4 py-3 font-mono text-[11px] font-semibold uppercase tracking-wide text-slate-700">{{ $heading }}</th>
                         @endforeach
                     </tr>
@@ -124,9 +138,15 @@
                 @forelse($readings as $row)
                     <tr class="border-t border-slate-200 text-slate-800 odd:bg-white even:bg-slate-50 hover:bg-teal-50">
                         <td class="whitespace-nowrap px-4 py-3 font-mono text-xs text-slate-700">{{ $row->recorded_at->format('d/m/Y H:i') }}</td>
-                        <td class="px-4 py-3 font-medium">{{ $row->device->device_code }}</td>
-                        <td class="px-4 py-3">{{ $row->device->business->name }}</td>
-                        <td class="whitespace-nowrap px-4 py-3">{{ $row->device->tank?->name ?? $row->device->installation_point?->label() ?? 'Titik belum ditentukan' }}</td>
+                        <td class="px-4 py-3 font-medium">{{ $row->device?->device_code ?? 'Perangkat tidak tersedia' }}</td>
+                        <td class="whitespace-nowrap px-4 py-3">
+                            @if($row->device?->tank)
+                                <span class="font-semibold">{{ $row->device->tank->name }}</span>
+                                <span class="block font-mono text-xs text-slate-500">{{ $row->device->tank->code }} · {{ $row->device->tank->type_label }}</span>
+                            @else
+                                <span class="text-slate-500">Belum dipasang ke bak</span>
+                            @endif
+                        </td>
                         <td class="px-4 py-3 text-right font-mono tabular-nums">{{ $row->ph ?? '-' }}</td>
                         <td class="px-4 py-3 text-right font-mono tabular-nums">{{ $row->turbidity ?? '-' }}</td>
                         <td class="px-4 py-3 text-right font-mono tabular-nums">{{ $row->tds ?? '-' }}</td>
@@ -134,7 +154,7 @@
                         <td class="px-4 py-3 text-right font-mono tabular-nums">{{ $row->ec ?? '-' }}</td>
                     </tr>
                 @empty
-                    <tr><td colspan="9" class="p-6 text-center text-slate-500">Data tidak ditemukan.</td></tr>
+                    <tr><td colspan="8" class="p-6 text-center text-slate-500">Data tidak ditemukan.</td></tr>
                 @endforelse
                 </tbody>
             </table>

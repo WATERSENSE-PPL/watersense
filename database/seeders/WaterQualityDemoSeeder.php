@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Enums\InstallationPoint;
 use App\Models\Business;
 use App\Models\Device;
+use App\Models\Tank;
 use Illuminate\Database\Seeder;
 
 /**
@@ -19,7 +20,7 @@ class WaterQualityDemoSeeder extends Seeder
     {
         $this->call(DatabaseSeeder::class);
 
-        $businessId = Business::query()->value('id');
+        $business = Business::query()->where('name', 'Usaha Demo')->firstOrFail();
 
         $reaktor = [
             ['WS-RX-01', 'Reaktor EC 1', InstallationPoint::Treatment, ['ph' => 7.2, 'turbidity' => 12, 'tds' => 650]],
@@ -29,10 +30,12 @@ class WaterQualityDemoSeeder extends Seeder
         ];
 
         foreach ($reaktor as [$kode, $nama, $titik, $bacaan]) {
+            $tank = Tank::forPoint($business->id, $titik);
             $device = Device::query()->updateOrCreate(
                 ['device_code' => $kode],
                 [
-                    'business_id' => $businessId,
+                    'business_id' => $business->id,
+                    'tank_id' => $tank->id,
                     'name' => $nama,
                     'installation_point' => $titik,
                     'installed_at' => now()->toDateString(),

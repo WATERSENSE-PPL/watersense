@@ -46,7 +46,7 @@
                         <dt class="font-mono text-xs uppercase tracking-widest text-neutral-600">Ringkasan</dt>
                         <dd class="text-sm text-neutral-900 sm:col-span-2">
                             {{ $violations->count() }} pelanggaran
-                            <span class="text-neutral-600">({{ $jumlahKritis }} kritis)</span>
+                            <span class="font-semibold text-red-800">({{ $jumlahKritis }} kritis)</span>
                         </dd>
                     </div>
                 </dl>

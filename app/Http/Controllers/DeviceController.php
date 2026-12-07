@@ -2,10 +2,10 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\InstallationPoint;
 use App\Http\Requests\StoreDeviceRequest;
 use App\Models\Business;
 use App\Models\Device;
+use App\Models\Tank;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Response;
@@ -53,25 +53,22 @@ class DeviceController extends Controller
     public function create(): View
     {
         return view('teknisi.perangkat.create', [
-            'installationPoints' => InstallationPoint::cases(),
-            'businessAvailable' => Business::query()->exists(),
+            'businesses' => Business::query()->orderBy('name')->get(['id', 'name']),
+            'tanks' => Tank::query()->active()->with('business:id,name')->orderBy('business_id')->orderBy('sequence')->get(['id', 'business_id', 'code', 'name', 'type']),
         ]);
     }
 
     public function store(StoreDeviceRequest $request): RedirectResponse
     {
-        // Sistem single-tenant: perangkat otomatis milik satu-satunya usaha.
-        $businessId = Business::query()->value('id');
-
-        if (! $businessId) {
-            return back()->withInput()->withErrors([
-                'business' => 'Data usaha belum tersedia. Hubungi admin.',
-            ]);
-        }
+        $data = $request->validated();
+        $tank = Tank::query()
+            ->where('business_id', $data['business_id'])
+            ->where('status', 'active')
+            ->findOrFail($data['tank_id']);
 
         $device = Device::query()->create([
-            ...$request->validated(),
-            'business_id' => $businessId,
+            ...$data,
+            'installation_point' => $tank->type,
         ]);
 
         return $this->keDaftarDenganTokenBaru($device, 'Perangkat berhasil didaftarkan.');

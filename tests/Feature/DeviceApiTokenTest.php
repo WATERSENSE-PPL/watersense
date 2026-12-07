@@ -6,6 +6,7 @@ use App\Enums\InstallationPoint;
 use App\Enums\Role;
 use App\Models\Business;
 use App\Models\Device;
+use App\Models\Tank;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
@@ -139,7 +140,7 @@ class DeviceApiTokenTest extends TestCase
     {
         $this->actingAs($this->teknisiOperasional())
             ->post(route('teknisi.perangkat.store'), $this->dataValid())
-            ->assertSessionHasErrors('business')
+            ->assertSessionHasErrors(['business_id', 'tank_id'])
             ->assertSessionMissing('token_baru');
 
         Business::factory()->create();
@@ -233,10 +234,16 @@ class DeviceApiTokenTest extends TestCase
 
     private function dataValid(array $ubah = []): array
     {
+        $businessId = Business::query()->value('id');
+        $tankId = $businessId
+            ? Tank::forPoint($businessId, InstallationPoint::Outlet)->id
+            : null;
+
         return [
+            'business_id' => $businessId,
             'device_code' => 'EC-OUT-01',
             'name' => 'Sensor outlet',
-            'installation_point' => InstallationPoint::Outlet->value,
+            'tank_id' => $tankId,
             'installed_at' => now()->toDateString(),
             ...$ubah,
         ];

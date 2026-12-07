@@ -12,22 +12,6 @@
         </div>
     </x-slot>
 
-    @php
-        // Status mengikuti enum kolom incidents.status (WAT-6).
-        $statusInsiden = [
-            'open' => ['label' => 'Terbuka', 'kelas' => 'bg-amber-100 text-amber-800', 'titik' => 'bg-amber-500'],
-            'acknowledged' => ['label' => 'Dikonfirmasi', 'kelas' => 'bg-amber-100 text-amber-800', 'titik' => 'bg-amber-500'],
-            'in_progress' => ['label' => 'Dikerjakan', 'kelas' => 'bg-amber-100 text-amber-800', 'titik' => 'bg-amber-500'],
-            'resolved' => ['label' => 'Selesai', 'kelas' => 'bg-green-100 text-green-800', 'titik' => 'bg-green-600'],
-        ];
-
-        // Tingkat keparahan mengikuti enum kolom incidents.severity (WAT-6).
-        $tingkatInsiden = [
-            'warning' => ['label' => 'Peringatan', 'kelas' => 'bg-amber-100 text-amber-800'],
-            'critical' => ['label' => 'Kritis', 'kelas' => 'bg-red-100 text-red-800'],
-        ];
-    @endphp
-
     <div class="py-12">
         <div class="max-w-7xl mx-auto space-y-6 sm:px-6 lg:px-8">
             @if (session('status'))
@@ -61,6 +45,7 @@
                             <thead class="bg-neutral-50">
                                 <tr>
                                     <th scope="col" class="px-6 py-3 text-left font-mono text-xs uppercase tracking-widest text-neutral-500">Perangkat</th>
+                                    <th scope="col" class="px-6 py-3 text-left font-mono text-xs uppercase tracking-widest text-neutral-500">Bak</th>
                                     <th scope="col" class="px-6 py-3 text-left font-mono text-xs uppercase tracking-widest text-neutral-500">Usaha</th>
                                     <th scope="col" class="px-6 py-3 text-left font-mono text-xs uppercase tracking-widest text-neutral-500">Parameter</th>
                                     <th scope="col" class="px-6 py-3 text-left font-mono text-xs uppercase tracking-widest text-neutral-500">Nilai</th>
@@ -71,12 +56,6 @@
                             </thead>
                             <tbody class="divide-y divide-neutral-200 bg-white">
                                 @foreach ($incidents as $incident)
-                                    @php
-                                        $status = $statusInsiden[$incident->status]
-                                            ?? ['label' => ucfirst($incident->status), 'kelas' => 'bg-neutral-100 text-neutral-700', 'titik' => 'bg-neutral-400'];
-                                        $tingkat = $tingkatInsiden[$incident->severity]
-                                            ?? ['label' => ucfirst($incident->severity), 'kelas' => 'bg-neutral-100 text-neutral-700'];
-                                    @endphp
                                     <tr>
                                         <td class="whitespace-nowrap px-6 py-4 font-mono text-sm font-medium text-neutral-900">
                                             <a href="{{ route('teknisi.insiden.show', $incident) }}"
@@ -84,20 +63,23 @@
                                                 {{ $incident->device->device_code }}
                                             </a>
                                         </td>
+                                        <td class="px-6 py-4 text-sm text-neutral-700">
+                                            @if ($incident->device?->tank)
+                                                <span class="font-medium">{{ $incident->device->tank->name }}</span>
+                                                <span class="block font-mono text-xs text-neutral-500">{{ $incident->device->tank->code }}</span>
+                                            @else
+                                                <span class="text-neutral-500">Belum dipasang ke bak</span>
+                                            @endif
+                                        </td>
                                         <td class="px-6 py-4 text-sm text-neutral-700">{{ $incident->business->name }}</td>
                                         <td class="whitespace-nowrap px-6 py-4 font-mono text-sm text-neutral-700">{{ $incident->parameter }}</td>
                                         <td class="whitespace-nowrap px-6 py-4 text-sm text-neutral-700">{{ $incident->value }}</td>
                                         <td class="whitespace-nowrap px-6 py-4 text-sm text-neutral-700">{{ $incident->threshold ?? '—' }}</td>
                                         <td class="whitespace-nowrap px-6 py-4 text-sm">
-                                            <span class="inline-flex items-center rounded-full px-3 py-1 font-mono text-xs {{ $tingkat['kelas'] }}">
-                                                {{ $tingkat['label'] }}
-                                            </span>
+                                            <x-severity-badge :severity="$incident->severity" />
                                         </td>
                                         <td class="whitespace-nowrap px-6 py-4 text-sm">
-                                            <span class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-mono text-xs {{ $status['kelas'] }}">
-                                                <span class="h-1.5 w-1.5 rounded-full {{ $status['titik'] }}" aria-hidden="true"></span>
-                                                {{ $status['label'] }}
-                                            </span>
+                                            <x-status-insiden :status="$incident->status" />
                                         </td>
                                     </tr>
                                 @endforeach

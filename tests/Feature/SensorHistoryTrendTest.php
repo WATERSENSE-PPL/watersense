@@ -36,10 +36,10 @@ class SensorHistoryTrendTest extends TestCase
 
         $rangeStart = now()->startOfDay();
         $rangeEnd = now()->endOfDay();
-        $trend = app(SensorHistoryService::class)->trend($rangeStart, $rangeEnd, 'turbidity', $device->business_id);
+        $trend = app(SensorHistoryService::class)->trend($rangeStart, $rangeEnd, 'turbidity', null, null, null);
 
         $this->assertCount(2, $trend['labels']);
-        $this->assertSame('Titik belum ditentukan', $trend['series'][0]['label']);
+        $this->assertSame('Belum dipasang ke bak', $trend['series'][0]['label']);
         $this->assertSame('per menit', $trend['interval_label']);
         $this->assertEquals([10.0, 8.5], $trend['series'][0]['data']);
     }
