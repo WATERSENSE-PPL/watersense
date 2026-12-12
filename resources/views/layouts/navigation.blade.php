@@ -53,6 +53,17 @@
                             </svg>
                             <span class="hidden whitespace-nowrap text-xs font-medium lg:inline">Surat</span>
                         </a>
+                        {{-- WAT-26: menu Kinerja (laporan kepatuhan baku mutu) --}}
+                        <a href="{{ route('usaha.kinerja.index') }}" aria-label="Kinerja" title="Kinerja"
+                            class="inline-flex h-10 shrink-0 items-center gap-2 rounded-lg px-2.5 transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700 {{ request()->routeIs('usaha.kinerja.*') ? 'bg-primary-50 text-primary-800' : 'text-gray-500 hover:bg-gray-100 hover:text-gray-800' }}">
+                            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5 shrink-0">
+                                <path d="M4 20V10" />
+                                <path d="M10 20V4" />
+                                <path d="M16 20v-7" />
+                                <path d="M22 20H2" />
+                            </svg>
+                            <span class="hidden whitespace-nowrap text-xs font-medium lg:inline">Kinerja</span>
+                        </a>
                         <a href="{{ route('usaha.panduan.index') }}" aria-label="Panduan Pengelolaan Limbah" title="Panduan Pengelolaan Limbah"
                             class="inline-flex h-10 shrink-0 items-center gap-2 rounded-lg px-2.5 transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700 {{ request()->routeIs('usaha.panduan.*') ? 'bg-primary-50 text-primary-800' : 'text-gray-500 hover:bg-gray-100 hover:text-gray-800' }}">
                             <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5 shrink-0">
@@ -200,6 +211,16 @@
                             <path d="m3 7 9 6 9-6" />
                         </svg>
                         Surat dari pengawas
+                    </a>
+                    {{-- WAT-26: menu Kinerja (laporan kepatuhan baku mutu) --}}
+                    <a href="{{ route('usaha.kinerja.index') }}" @click="open = false" class="flex min-h-11 items-center gap-3 px-4 text-sm font-medium hover:bg-gray-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-700 {{ request()->routeIs('usaha.kinerja.*') ? 'bg-primary-50 text-primary-800' : 'text-gray-700 hover:text-primary-800' }}">
+                        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5">
+                            <path d="M4 20V10" />
+                            <path d="M10 20V4" />
+                            <path d="M16 20v-7" />
+                            <path d="M22 20H2" />
+                        </svg>
+                        Kinerja
                     </a>
                     <a href="{{ route('usaha.panduan.index') }}" @click="open = false" class="flex min-h-11 items-center gap-3 px-4 text-sm font-medium hover:bg-gray-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-700 {{ request()->routeIs('usaha.panduan.*') ? 'bg-primary-50 text-primary-800' : 'text-gray-700 hover:text-primary-800' }}">
                         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5">

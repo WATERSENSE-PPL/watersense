@@ -18,6 +18,7 @@ use App\Http\Controllers\Teknisi\BusinessController;
 use App\Http\Controllers\Teknisi\MasterDataController;
 use App\Http\Controllers\Teknisi\SensorHistoryController;
 use App\Http\Controllers\Usaha\PanduanController;
+use App\Http\Controllers\Usaha\ComplianceReportController;
 use App\Http\Controllers\WarningLetterController;
 use App\Http\Controllers\WaterQualityController;
 use App\Models\Tank;
@@ -41,6 +42,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'usahaDashboard'])->name('usaha.dashboard');
         Route::get('/jadwal-pembersihan', [MaintenanceScheduleController::class, 'businessIndex'])->name('usaha.jadwal-pembersihan.index');
         Route::get('/jadwal-data-lab', [LabDataScheduleController::class, 'businessIndex'])->name('usaha.jadwal-data-lab.index');
+        Route::get('/kinerja', [ComplianceReportController::class, 'index'])->name('usaha.kinerja.index');
 
         // Surat peringatan/rekomendasi dari pengawas kawasan (WAT-28)
         Route::get('/surat', [BusinessLetterController::class, 'index'])->name('usaha.surat.index');
