@@ -2,35 +2,15 @@
 
 namespace App\Notifications;
 
-use App\Models\Incident;
-use Illuminate\Bus\Queueable;
-use Illuminate\Notifications\Notification;
-
-class AnomalyAlarmNotification extends Notification
+class AnomalyAlarmNotification extends IncidentAnomalyNotification
 {
-    use Queueable;
-
-    public function __construct(public Incident $incident)
-    {
-        //
-    }
-
     public function via(object $notifiable): array
     {
         return ['database'];
     }
 
-    public function toArray(object $notifiable): array
+    protected function advice(): string
     {
-        return [
-            'incident_id' => $this->incident->id,
-            'severity' => $this->incident->severity,
-            'parameter' => $this->incident->parameter,
-            'value' => $this->incident->value,
-            'message' => sprintf(
-                'Parameter %s di luar batas normal. Segera lakukan penanganan insiden.',
-                $this->incident->parameter,
-            ),
-        ];
+        return 'Segera lakukan penanganan insiden.';
     }
 }

@@ -10,6 +10,7 @@ use App\Models\SensorData;
 use App\Models\Tank;
 use App\Models\User;
 use App\Services\SensorHistoryService;
+use App\Support\SensorHistoryFilter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -109,12 +110,8 @@ class TankFeatureIntegrationTest extends TestCase
             ->assertDontSee($outletDevice->device_code);
 
         $trend = app(SensorHistoryService::class)->trend(
-            now()->startOfDay(),
-            now()->endOfDay(),
+            new SensorHistoryFilter(now()->startOfDay(), now()->endOfDay(), $business->id, null, 'post_treatment'),
             'turbidity',
-            $business->id,
-            null,
-            'post_treatment',
         );
 
         $this->assertCount(1, $trend['series']);

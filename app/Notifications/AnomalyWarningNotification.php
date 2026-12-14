@@ -2,47 +2,22 @@
 
 namespace App\Notifications;
 
-use App\Models\Incident;
-use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Messages\BroadcastMessage;
-use Illuminate\Notifications\Notification;
 
-class AnomalyWarningNotification extends Notification
+class AnomalyWarningNotification extends IncidentAnomalyNotification
 {
-    use Queueable;
-
-    public function __construct(public Incident $incident)
-    {
-        //
-    }
-
     public function via(object $notifiable): array
     {
         return ['database', 'broadcast'];
     }
 
-    public function toArray(object $notifiable): array
+    protected function advice(): string
     {
-        return [
-            'incident_id' => $this->incident->id,
-            'severity' => $this->incident->severity,
-            'parameter' => $this->incident->parameter,
-            'value' => $this->incident->value,
-            'message' => sprintf(
-                'Parameter %s di luar batas normal. Lakukan tindakan pencegahan dan hubungi teknisi bila berlanjut.',
-                $this->incident->parameter,
-            ),
-        ];
+        return 'Lakukan tindakan pencegahan dan hubungi teknisi bila berlanjut.';
     }
 
     public function toBroadcast(object $notifiable): BroadcastMessage
     {
-        return new BroadcastMessage([
-            'incident_id' => $this->incident->id,
-            'severity' => $this->incident->severity,
-            'parameter' => $this->incident->parameter,
-            'value' => $this->incident->value,
-            'message' => $this->toArray($notifiable)['message'],
-        ]);
+        return new BroadcastMessage($this->toArray($notifiable));
     }
 }

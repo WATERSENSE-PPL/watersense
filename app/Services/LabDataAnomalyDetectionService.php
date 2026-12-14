@@ -12,34 +12,28 @@ class LabDataAnomalyDetectionService
      */
     public function detect(LabData $labData): Collection
     {
-        $standards = config('water_quality.quality_standards', []);
-        $anomalies = collect();
+        return collect(config('water_quality.quality_standards', []))
+            ->reject(fn (array $limits, string $parameter) => in_array($labData->getAttribute($parameter), [null, ''], true))
+            ->map(function (array $limits, string $parameter) use ($labData) {
+                $value = (float) $labData->getAttribute($parameter);
 
-        foreach ($standards as $parameter => $limits) {
-            $rawValue = $labData->getAttribute($parameter);
+                return ['parameter' => $parameter, 'value' => $value, 'threshold' => $this->breachedLimit($value, $limits)];
+            })
+            ->filter(fn (array $anomaly) => $anomaly['threshold'] !== null)
+            ->values();
+    }
 
-            if ($rawValue === null || $rawValue === '') {
-                continue;
-            }
-
-            $value = (float) $rawValue;
-            $threshold = null;
-
-            if (isset($limits['min']) && $value < (float) $limits['min']) {
-                $threshold = (float) $limits['min'];
-            } elseif (isset($limits['max']) && $value > (float) $limits['max']) {
-                $threshold = (float) $limits['max'];
-            }
-
-            if ($threshold !== null) {
-                $anomalies->push([
-                    'parameter' => $parameter,
-                    'value' => $value,
-                    'threshold' => $threshold,
-                ]);
-            }
+    /** The min or max limit the value falls outside of, or null when it is within the standard. */
+    private function breachedLimit(float $value, array $limits): ?float
+    {
+        if (isset($limits['min']) && $value < (float) $limits['min']) {
+            return (float) $limits['min'];
         }
 
-        return $anomalies;
+        if (isset($limits['max']) && $value > (float) $limits['max']) {
+            return (float) $limits['max'];
+        }
+
+        return null;
     }
 }

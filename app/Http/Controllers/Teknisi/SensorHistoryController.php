@@ -7,6 +7,7 @@ use App\Http\Requests\Teknisi\SensorHistoryRequest;
 use App\Models\Business;
 use App\Models\Tank;
 use App\Services\SensorHistoryService;
+use App\Support\SensorHistoryFilter;
 
 class SensorHistoryController extends Controller
 {
@@ -26,11 +27,12 @@ class SensorHistoryController extends Controller
             $data['start_at'] ?? null,
             $data['end_at'] ?? null
         );
+        $filter = new SensorHistoryFilter($start, $end, $businessId, $tankId, $stage);
 
         return view('teknisi.histori.index', [
-            'readings' => $this->service->history($start, $end, $businessId, $tankId, $stage),
-            'trend' => $this->service->trend($start, $end, $parameter, $businessId, $tankId, $stage),
-            'summary' => $this->service->summary($start, $end, $businessId, $tankId),
+            'readings' => $this->service->history($filter),
+            'trend' => $this->service->trend($filter, $parameter),
+            'summary' => $this->service->summary($filter),
             'businesses' => Business::query()->orderBy('name')->get(['id', 'name']),
             'baks' => Tank::query()
                 ->with('business:id,name')

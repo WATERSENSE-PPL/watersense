@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Device;
 use App\Models\SensorData;
 use App\Services\SensorHistoryService;
+use App\Support\SensorHistoryFilter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -36,7 +37,7 @@ class SensorHistoryTrendTest extends TestCase
 
         $rangeStart = now()->startOfDay();
         $rangeEnd = now()->endOfDay();
-        $trend = app(SensorHistoryService::class)->trend($rangeStart, $rangeEnd, 'turbidity', null, null, null);
+        $trend = app(SensorHistoryService::class)->trend(new SensorHistoryFilter($rangeStart, $rangeEnd), 'turbidity');
 
         $this->assertCount(2, $trend['labels']);
         $this->assertSame('Belum dipasang ke bak', $trend['series'][0]['label']);
