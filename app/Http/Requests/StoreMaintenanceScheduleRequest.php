@@ -3,11 +3,13 @@
 namespace App\Http\Requests;
 
 use App\Enums\Role;
+use App\Http\Requests\Concerns\BusinessScopedRules;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 
 class StoreMaintenanceScheduleRequest extends FormRequest
 {
+    use BusinessScopedRules;
+
     public function authorize(): bool
     {
         return $this->user()?->role === Role::TeknisiOperasional;
@@ -17,13 +19,7 @@ class StoreMaintenanceScheduleRequest extends FormRequest
     {
         return [
             'business_id' => ['required', 'integer', 'exists:businesses,id'],
-            'tank_id' => [
-                'required',
-                'integer',
-                Rule::exists('tanks', 'id')
-                    ->where('business_id', $this->input('business_id'))
-                    ->where('status', 'active'),
-            ],
+            'tank_id' => $this->activeTankOfBusinessRules(),
             'scheduled_at' => ['required', 'date', 'after_or_equal:now'],
             'cycle_days' => ['required', 'integer', 'between:1,65535'],
         ];

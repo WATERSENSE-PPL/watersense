@@ -3,13 +3,14 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use App\Models\Concerns\BelongsToDevice;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class LabData extends Model
 {
-    use HasFactory, SoftDeletes;
+    use BelongsToDevice, HasFactory, SoftDeletes;
 
     protected $table = 'lab_data';
 
@@ -37,11 +38,6 @@ class LabData extends Model
     public function business(): BelongsTo
     {
         return $this->belongsTo(Business::class);
-    }
-
-    public function device(): BelongsTo
-    {
-        return $this->belongsTo(Device::class);
     }
 
     public function technician(): BelongsTo

@@ -2,11 +2,13 @@
 
 namespace App\Http\Requests;
 
+use App\Http\Requests\Concerns\BusinessScopedRules;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 
 class StoreDeviceRequest extends FormRequest
 {
+    use BusinessScopedRules;
+
     /**
      * Kode perangkat disimpan dalam huruf besar agar "dev-01" dan "DEV-01"
      * dianggap kode yang sama.
@@ -24,13 +26,7 @@ class StoreDeviceRequest extends FormRequest
             'business_id' => ['required', 'integer', 'exists:businesses,id'],
             'device_code' => ['required', 'string', 'alpha_dash', 'max:50', 'unique:devices,device_code'],
             'name' => ['required', 'string', 'max:100'],
-            'tank_id' => [
-                'required',
-                'integer',
-                Rule::exists('tanks', 'id')
-                    ->where('business_id', $this->input('business_id'))
-                    ->where('status', 'active'),
-            ],
+            'tank_id' => $this->activeTankOfBusinessRules(),
             'installed_at' => ['required', 'date', 'before_or_equal:today'],
         ];
     }

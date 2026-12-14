@@ -3,12 +3,13 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use App\Models\Concerns\BelongsToDevice;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class MaintenanceLog extends Model
 {
-    use HasFactory;
+    use BelongsToDevice, HasFactory;
 
     public const RESULT_COMPLETED = 'completed';
 
@@ -36,11 +37,6 @@ class MaintenanceLog extends Model
     protected $casts = [
         'performed_at' => 'date',
     ];
-
-    public function device(): BelongsTo
-    {
-        return $this->belongsTo(Device::class);
-    }
 
     public function incident(): BelongsTo
     {

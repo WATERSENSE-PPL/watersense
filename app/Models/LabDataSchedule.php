@@ -2,12 +2,15 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToDevice;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class LabDataSchedule extends Model
 {
+    use BelongsToDevice;
+
     public const FREQUENCY_ONCE = 'once';
 
     public const FREQUENCY_MONTHLY = 'monthly';
@@ -33,11 +36,6 @@ class LabDataSchedule extends Model
     public function business(): BelongsTo
     {
         return $this->belongsTo(Business::class);
-    }
-
-    public function device(): BelongsTo
-    {
-        return $this->belongsTo(Device::class);
     }
 
     public function creator(): BelongsTo
