@@ -3,11 +3,14 @@
 namespace App\Http\Requests;
 
 use App\Enums\Role;
+use App\Http\Requests\Concerns\BusinessScopedRules;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 class StoreLabDataRequest extends FormRequest
 {
+    use BusinessScopedRules;
+
     public function authorize(): bool
     {
         return $this->user()?->role === Role::TeknisiOperasional;
@@ -17,11 +20,7 @@ class StoreLabDataRequest extends FormRequest
     {
         return [
             'business_id' => ['required', 'exists:businesses,id'],
-            'device_id' => [
-                'nullable',
-                'integer',
-                Rule::exists('devices', 'id')->where('business_id', $this->input('business_id')),
-            ],
+            ...$this->labSampleRules(),
             'lab_data_schedule_id' => [
                 'nullable',
                 'integer',
@@ -29,8 +28,6 @@ class StoreLabDataRequest extends FormRequest
                     ->where('business_id', $this->input('business_id'))
                     ->where('status', 'scheduled'),
             ],
-            'waste_type' => ['required', 'in:raw,treated'],
-            'process_stage' => ['nullable', 'in:pembentukan,destabilisasi,agregasi,pemisahan'],
             'sampled_at' => ['required', 'date', 'before_or_equal:today'],
             'lab_name' => ['nullable', 'string', 'max:150'],
             'ph' => ['nullable', 'numeric', 'between:0,14'],

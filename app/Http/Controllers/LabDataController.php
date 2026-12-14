@@ -17,6 +17,11 @@ use Illuminate\View\View;
 
 class LabDataController extends Controller
 {
+    private const SAMPLE_FIELDS = [
+        'business_id', 'device_id', 'waste_type', 'process_stage', 'sampled_at', 'lab_name',
+        'ph', 'bod', 'cod', 'tss', 'oil_grease', 'notes',
+    ];
+
     public function index(Request $request): View
     {
         $query = LabData::query()->with(['business', 'device', 'technician']);
@@ -58,78 +63,15 @@ class LabDataController extends Controller
     public function store(StoreLabDataRequest $request): RedirectResponse
     {
         $labData = DB::transaction(function () use ($request) {
-            $schedule = null;
-
-            if ($request->filled('lab_data_schedule_id')) {
-                $schedule = LabDataSchedule::query()
-                    ->whereKey($request->integer('lab_data_schedule_id'))
-                    ->where('status', 'scheduled')
-                    ->lockForUpdate()
-                    ->first();
-
-                if (! $schedule) {
-                    throw ValidationException::withMessages([
-                        'lab_data_schedule_id' => 'Jadwal ini sudah selesai atau tidak tersedia.',
-                    ]);
-                }
-
-                if (
-                    (int) $schedule->business_id !== (int) $request->business_id
-                    || (int) $schedule->device_id !== (int) ($request->device_id ?: 0)
-                    || $schedule->waste_type !== $request->waste_type
-                    || $schedule->process_stage !== $request->process_stage
-                    || Carbon::parse($request->sampled_at)->lt($schedule->scheduled_at)
-                ) {
-                    throw ValidationException::withMessages([
-                        'lab_data_schedule_id' => 'Data sampel harus sesuai dengan usaha, perangkat, jenis, tahap, dan tanggal jadwal.',
-                    ]);
-                }
-            }
+            $schedule = $this->lockedMatchingSchedule($request);
 
             $labData = LabData::create([
-                'business_id' => $request->business_id,
-                'device_id' => $request->device_id,
+                ...$this->sampleInput($request, self::SAMPLE_FIELDS),
                 'input_by' => Auth::id(),
                 'lab_data_schedule_id' => $schedule?->id,
-                'waste_type' => $request->waste_type,
-                'process_stage' => $request->process_stage,
-                'sampled_at' => $request->sampled_at,
-                'lab_name' => $request->lab_name,
-                'ph' => $request->ph,
-                'bod' => $request->bod,
-                'cod' => $request->cod,
-                'tss' => $request->tss,
-                'oil_grease' => $request->oil_grease,
-                'notes' => $request->notes,
             ]);
 
-            if ($schedule) {
-                $schedule->update([
-                    'status' => 'completed',
-                    'completed_at' => now(),
-                ]);
-
-                if ($schedule->frequency === LabDataSchedule::FREQUENCY_MONTHLY) {
-                    $nextDate = $schedule->scheduled_at->copy()->addMonthNoOverflow();
-                    $sampledAt = Carbon::parse($request->sampled_at);
-
-                    while ($nextDate->lte($sampledAt)) {
-                        $nextDate->addMonthNoOverflow();
-                    }
-
-                    LabDataSchedule::query()->create([
-                        'series_id' => $schedule->series_id,
-                        'business_id' => $schedule->business_id,
-                        'device_id' => $schedule->device_id,
-                        'waste_type' => $schedule->waste_type,
-                        'process_stage' => $schedule->process_stage,
-                        'scheduled_at' => $nextDate->toDateString(),
-                        'frequency' => $schedule->frequency,
-                        'status' => 'scheduled',
-                        'created_by' => $schedule->created_by,
-                    ]);
-                }
-            }
+            $schedule?->complete(Carbon::parse($request->sampled_at));
 
             return $labData;
         });
@@ -141,5 +83,44 @@ class LabDataController extends Controller
         }
 
         return redirect()->route('lab-data.index')->with('success', 'Data lab berhasil disimpan.');
+    }
+
+    /**
+     * The open schedule this sample fulfils, locked until the transaction ends;
+     * null when the form names no schedule.
+     *
+     * @throws ValidationException when the schedule is closed or does not match the sample
+     */
+    private function lockedMatchingSchedule(StoreLabDataRequest $request): ?LabDataSchedule
+    {
+        if (! $request->filled('lab_data_schedule_id')) {
+            return null;
+        }
+
+        $schedule = LabDataSchedule::query()
+            ->whereKey($request->integer('lab_data_schedule_id'))
+            ->where('status', 'scheduled')
+            ->lockForUpdate()
+            ->first();
+
+        if (! $schedule) {
+            throw ValidationException::withMessages([
+                'lab_data_schedule_id' => 'Jadwal ini sudah selesai atau tidak tersedia.',
+            ]);
+        }
+
+        if (! $schedule->matchesSample($this->sampleInput($request, ['business_id', 'device_id', 'waste_type', 'process_stage', 'sampled_at']))) {
+            throw ValidationException::withMessages([
+                'lab_data_schedule_id' => 'Data sampel harus sesuai dengan usaha, perangkat, jenis, tahap, dan tanggal jadwal.',
+            ]);
+        }
+
+        return $schedule;
+    }
+
+    /** The given fields from the request, null for any that were not sent. */
+    private function sampleInput(StoreLabDataRequest $request, array $fields): array
+    {
+        return array_combine($fields, array_map(fn (string $field) => $request->input($field), $fields));
     }
 }

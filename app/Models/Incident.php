@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToDevice;
 use App\Support\ReportPeriod;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -11,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Incident extends Model
 {
-    use HasFactory;
+    use BelongsToDevice, HasFactory;
 
     protected $fillable = [
         'device_id',
@@ -44,11 +45,6 @@ class Incident extends Model
                 ->where($berlaku->qualifyColumn('created_at'), '>=', $period->start)
                 ->orWhere($berlaku->qualifyColumn('status'), '!=', 'resolved')
                 ->orWhere($berlaku->qualifyColumn('resolved_at'), '>=', $period->start));
-    }
-
-    public function device(): BelongsTo
-    {
-        return $this->belongsTo(Device::class);
     }
 
     public function business(): BelongsTo

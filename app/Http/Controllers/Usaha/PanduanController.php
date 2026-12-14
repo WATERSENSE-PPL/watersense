@@ -9,6 +9,7 @@ use App\Models\SensorData;
 use App\Models\Tank;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 
 class PanduanController extends Controller
 {
@@ -26,10 +27,6 @@ class PanduanController extends Controller
             'bak' => ['nullable', 'integer'],
         ]);
 
-        $teknisi = User::where('role', Role::TeknisiOperasional->value)
-            ->orderBy('name')
-            ->get(['id', 'name', 'email']);
-
         $baks = Tank::query()
             ->active()
             ->whereHas('business', fn ($query) => $query->where('owner_id', $request->user()->id))
@@ -37,57 +34,63 @@ class PanduanController extends Controller
             ->orderBy('business_id')
             ->orderBy('sequence')
             ->get();
-
         $selected = $baks->firstWhere('id', (int) ($filters['bak'] ?? 0));
-        $bakInfo = null;
-        if ($selected) {
-            $latest = SensorData::query()
-                ->whereHas('device', fn ($query) => $query->where('tank_id', $selected->id))
-                ->orderByDesc('recorded_at')
-                ->orderByDesc('id')
-                ->first();
 
-            $latestLab = LabData::query()
-                ->where('business_id', $selected->business_id)
-                ->where('waste_type', 'treated')
-                ->whereHas('device', fn ($query) => $query->where('tank_id', $selected->id))
-                ->orderByDesc('sampled_at')
-                ->orderByDesc('id')
-                ->first();
+        return view('usaha.panduan.index', [
+            'c' => config('panduan_usaha'),
+            'teknisi' => User::where('role', Role::TeknisiOperasional->value)
+                ->orderBy('name')
+                ->get(['id', 'name', 'email']),
+            'baks' => $baks,
+            'bakInfo' => $selected ? $this->bakInfo($selected) : null,
+            'bakuMutu' => $this->bakuMutu(),
+        ]);
+    }
 
-            $bakInfo = [
-                'bak' => $selected,
-                'latest' => $latest,
-                'latest_lab' => $latestLab,
-                'fungsi' => config('panduan_usaha.fungsi_bak.'.($selected->type?->value ?? $selected->type)),
-                'evaluasi' => $this->evaluate($latest, $latestLab),
-            ];
-        }
+    /** Latest sensor reading and treated lab sample of one bak, with its function and evaluation. */
+    private function bakInfo(Tank $bak): array
+    {
+        $onThisBak = fn ($query) => $query->where('tank_id', $bak->id);
+        $latest = SensorData::query()
+            ->whereHas('device', $onThisBak)
+            ->orderByDesc('recorded_at')
+            ->orderByDesc('id')
+            ->first();
+        $latestLab = LabData::query()
+            ->where('business_id', $bak->business_id)
+            ->where('waste_type', 'treated')
+            ->whereHas('device', $onThisBak)
+            ->orderByDesc('sampled_at')
+            ->orderByDesc('id')
+            ->first();
 
-        $bakuMutu = collect(config('water_quality.quality_standards', []))
+        return [
+            'bak' => $bak,
+            'latest' => $latest,
+            'latest_lab' => $latestLab,
+            'fungsi' => config('panduan_usaha.fungsi_bak.'.($bak->type?->value ?? $bak->type)),
+            'evaluasi' => $this->evaluate($latest, $latestLab),
+        ];
+    }
+
+    /** Quality standards that have a plain-language explanation in the guide. */
+    private function bakuMutu(): Collection
+    {
+        return collect(config('water_quality.quality_standards', []))
             ->filter(fn (array $standard, string $key) => config("panduan_usaha.baku_mutu.{$key}") !== null)
             ->map(function (array $standard, string $key): array {
                 $description = config("panduan_usaha.baku_mutu.{$key}");
-                $limit = isset($standard['min'])
-                    ? $standard['min'].' - '.$standard['max']
-                    : (string) ($standard['max'] ?? 'Tidak diatur');
 
                 return [
                     'param' => $description['param'],
-                    'batas' => $limit,
+                    'batas' => isset($standard['min'])
+                        ? $standard['min'].' - '.$standard['max']
+                        : (string) ($standard['max'] ?? 'Tidak diatur'),
                     'satuan' => self::QUALITY_PARAMETERS[$key]['unit'],
                     'arti' => $description['arti'],
                 ];
             })
             ->values();
-
-        return view('usaha.panduan.index', [
-            'c' => config('panduan_usaha'),
-            'teknisi' => $teknisi,
-            'baks' => $baks,
-            'bakInfo' => $bakInfo,
-            'bakuMutu' => $bakuMutu,
-        ]);
     }
 
     private function evaluate(?SensorData $sensorData, ?LabData $labData): array
@@ -101,27 +104,21 @@ class PanduanController extends Controller
             'oil_grease' => $labData?->oil_grease,
         ];
 
-        $evaluations = [];
-        foreach (self::QUALITY_PARAMETERS as $key => $meta) {
-            if (! isset($standards[$key])) {
-                continue;
-            }
-
-            $value = $values[$key];
-            $ok = null;
-            if ($value !== null) {
-                $ok = (! isset($standards[$key]['min']) || $value >= $standards[$key]['min'])
-                    && (! isset($standards[$key]['max']) || $value <= $standards[$key]['max']);
-            }
-
-            $evaluations[] = [
+        return collect(self::QUALITY_PARAMETERS)
+            ->filter(fn (array $meta, string $key) => isset($standards[$key]))
+            ->map(fn (array $meta, string $key) => [
                 'label' => $meta['label'],
-                'value' => $value,
+                'value' => $values[$key],
                 'unit' => $meta['unit'],
-                'ok' => $ok,
-            ];
-        }
+                'ok' => $values[$key] === null ? null : $this->withinStandard($values[$key], $standards[$key]),
+            ])
+            ->values()
+            ->all();
+    }
 
-        return $evaluations;
+    private function withinStandard($value, array $standard): bool
+    {
+        return (! isset($standard['min']) || $value >= $standard['min'])
+            && (! isset($standard['max']) || $value <= $standard['max']);
     }
 }
