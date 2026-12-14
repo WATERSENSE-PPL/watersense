@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Enums\Role;
+use App\Models\LabDataSchedule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -26,8 +27,8 @@ class StoreLabDataScheduleRequest extends FormRequest
             'process_stage' => ['nullable', 'in:pembentukan,destabilisasi,agregasi,pemisahan'],
             'scheduled_at' => ['required', 'date', 'after_or_equal:today'],
             'frequency' => ['required', Rule::in([
-                \App\Models\LabDataSchedule::FREQUENCY_ONCE,
-                \App\Models\LabDataSchedule::FREQUENCY_MONTHLY,
+                LabDataSchedule::FREQUENCY_ONCE,
+                LabDataSchedule::FREQUENCY_MONTHLY,
             ])],
         ];
     }

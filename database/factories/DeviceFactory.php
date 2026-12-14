@@ -2,9 +2,9 @@
 
 namespace Database\Factories;
 
+use App\Enums\InstallationPoint;
 use App\Models\Business;
 use App\Models\Device;
-use App\Enums\InstallationPoint;
 use App\Models\Tank;
 use Illuminate\Database\Eloquent\Factories\Factory;
 

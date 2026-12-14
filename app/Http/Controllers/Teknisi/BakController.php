@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Teknisi;
 
-use App\Enums\InstallationPoint;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Teknisi\BakRequest;
 use App\Models\Business;

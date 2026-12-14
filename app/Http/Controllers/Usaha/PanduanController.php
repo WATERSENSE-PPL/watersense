@@ -59,7 +59,7 @@ class PanduanController extends Controller
                 'bak' => $selected,
                 'latest' => $latest,
                 'latest_lab' => $latestLab,
-                'fungsi' => config("panduan_usaha.fungsi_bak.".($selected->type?->value ?? $selected->type)),
+                'fungsi' => config('panduan_usaha.fungsi_bak.'.($selected->type?->value ?? $selected->type)),
                 'evaluasi' => $this->evaluate($latest, $latestLab),
             ];
         }
