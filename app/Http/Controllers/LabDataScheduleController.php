@@ -4,12 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreLabDataScheduleRequest;
 use App\Models\Business;
-use App\Models\Device;
 use App\Models\LabDataSchedule;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\View\View;
 use Illuminate\Support\Str;
+use Illuminate\View\View;
 
 class LabDataScheduleController extends Controller
 {

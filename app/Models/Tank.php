@@ -3,10 +3,10 @@
 namespace App\Models;
 
 use App\Enums\InstallationPoint;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Builder;
 
 /** Bak dalam alur IPAL satu usaha. */
 class Tank extends Model

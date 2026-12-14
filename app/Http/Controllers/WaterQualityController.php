@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Device;
 use App\Services\WaterQualityStatusService;
+use App\Support\WaterQualityAssessment;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Collection;
 use Illuminate\View\View;
@@ -34,7 +35,7 @@ class WaterQualityController extends Controller
 
     private function dataReaktor(): array
     {
-        /** @var Collection<int, array{device: Device, penilaian: \App\Support\WaterQualityAssessment}> $reaktor */
+        /** @var Collection<int, array{device: Device, penilaian: WaterQualityAssessment}> $reaktor */
         $reaktor = Device::query()
             ->with('latestSensorData')
             ->orderBy('device_code')
