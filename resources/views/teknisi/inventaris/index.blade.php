@@ -1,0 +1,230 @@
+<x-app-layout>
+    <x-slot name="header">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+            <div>
+                <h1 class="font-semibold text-xl text-neutral leading-tight">
+                    Inventaris Perangkat
+                </h1>
+                <p class="mt-1 text-sm text-neutral-600">
+                    {{ $devices->total() }} perangkat terdaftar · Identitas perangkat dan status siklus pemeliharaan.
+                </p>
+            </div>
+
+            <a href="{{ route('teknisi.dashboard') }}"
+                class="inline-flex items-center gap-2 rounded-lg border border-neutral-300 bg-white px-4 py-2.5 font-mono text-xs font-semibold uppercase tracking-widest text-neutral-700 transition hover:bg-neutral-100 hover:text-primary-800 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2">
+                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M19 12H5" />
+                    <path d="m12 19-7-7 7-7" />
+                </svg>
+                Kembali ke Beranda
+            </a>
+        </div>
+    </x-slot>
+
+    <div class="py-12">
+        <div class="max-w-7xl mx-auto space-y-6 sm:px-6 lg:px-8">
+            @if ($devices->isEmpty())
+                <section class="flex flex-col items-center rounded-lg bg-white px-6 py-16 text-center shadow-sm sm:rounded-lg">
+                    <span class="flex h-14 w-14 items-center justify-center rounded-full bg-primary-50 text-primary-700">
+                        <svg class="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <rect x="4" y="4" width="16" height="16" rx="2" />
+                            <path d="M9 9h6v6H9z" />
+                        </svg>
+                    </span>
+                    <h2 class="mt-4 font-semibold text-lg text-neutral">Belum ada perangkat terdaftar</h2>
+                    <p class="mt-1 max-w-md text-sm text-neutral-600">
+                        Data inventaris akan muncul setelah perangkat sensor didaftarkan ke sistem.
+                    </p>
+                </section>
+            @else
+                <dl class="grid grid-cols-2 gap-4 lg:grid-cols-4">
+                    @foreach ([
+                        ['kunci' => 'total', 'label' => 'Total perangkat', 'border' => 'border-primary'],
+                        ['kunci' => 'not_due', 'label' => 'Belum Perlu Ditinjau', 'border' => 'border-tertiary'],
+                        ['kunci' => 'review', 'label' => 'Perlu Ditinjau', 'border' => 'border-secondary'],
+                        ['kunci' => 'inspect', 'label' => 'Perlu Diinspeksi', 'border' => 'border-amber-500'],
+                    ] as $tile)
+                        <div class="rounded-lg border-l-4 {{ $tile['border'] }} bg-white p-4 shadow-sm">
+                            <dt class="font-mono text-xs uppercase tracking-widest text-neutral-500">{{ $tile['label'] }}</dt>
+                            <dd class="mt-1 text-3xl font-bold text-neutral">{{ $summary[$tile['kunci']] }}</dd>
+                        </div>
+                    @endforeach
+                </dl>
+
+                <p class="text-sm text-neutral-600">
+                    Status pemeliharaan dihitung dinamis berdasarkan inspeksi terakhir atau tanggal pemasangan
+                    (&lt; 60 hari: Belum Perlu Ditinjau · 60–179 hari: Perlu Ditinjau · ≥ 180 hari: Perlu Diinspeksi).
+                </p>
+
+                <section class="overflow-hidden rounded-lg bg-white shadow-sm sm:rounded-lg">
+                    {{-- Tampilan ringkas untuk layar kecil --}}
+                    <ul class="divide-y divide-neutral-200 sm:hidden">
+                        @foreach ($devices as $device)
+                            @php($maintenance = $maintenanceStatuses[$device->id])
+                            <li class="space-y-3 px-4 py-4 text-sm">
+                                <div class="flex flex-wrap items-start justify-between gap-2">
+                                    <div>
+                                        <p class="font-mono font-medium text-neutral-900">{{ $device->device_code }}</p>
+                                        <p class="text-neutral-700">{{ $device->name ?? '—' }}</p>
+                                    </div>
+                                    <span class="inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold ring-1 ring-inset {{ $maintenance['badge_class'] }}">
+                                        {{ $maintenance['status'] }}
+                                    </span>
+                                </div>
+
+                                <dl class="grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
+                                    <div>
+                                        <dt class="font-mono uppercase tracking-wider text-neutral-500">Bak Pemasangan</dt>
+                                        <dd class="mt-0.5 text-neutral-700">
+                                            @if ($device->tank)
+                                                <span class="block font-medium text-neutral-900">{{ $device->tank->name }}</span>
+                                                @if ($device->tank->code)
+                                                    <span class="block font-mono text-[11px] text-neutral-500">{{ $device->tank->code }}</span>
+                                                @endif
+                                            @else
+                                                <span class="text-neutral-500">Belum ditentukan</span>
+                                            @endif
+                                        </dd>
+                                    </div>
+                                    <div>
+                                        <dt class="font-mono uppercase tracking-wider text-neutral-500">Tanggal pasang</dt>
+                                        <dd class="mt-0.5 text-neutral-700">
+                                            {{ $device->installed_at?->timezone(config('app.timezone'))->format('d-m-Y') ?? '—' }}
+                                        </dd>
+                                    </div>
+                                    <div class="col-span-2">
+                                        <dt class="font-mono uppercase tracking-wider text-neutral-500">Lokasi pemasangan</dt>
+                                        <dd class="mt-0.5 text-neutral-700">
+                                            <span class="block font-medium text-neutral-900">{{ $device->business?->name ?? '—' }}</span>
+                                            @php($detailLokasi = collect([$device->installation_point?->label(), $device->tank?->location])->filter()->implode(' · '))
+                                            @if ($detailLokasi !== '')
+                                                <span class="block text-neutral-500">{{ $detailLokasi }}</span>
+                                            @endif
+                                        </dd>
+                                    </div>
+                                    <div class="col-span-2">
+                                        <dt class="font-mono uppercase tracking-wider text-neutral-500">Hasil inspeksi</dt>
+                                        <dd class="mt-0.5 text-neutral-700">
+                                            @if ($maintenance['inspection_result'] !== null)
+                                                <span>{{ $maintenance['inspection_result'] }}</span>
+                                                <span class="ml-1 font-medium {{ $maintenance['needs_repair'] ? 'text-red-700' : 'text-emerald-700' }}">
+                                                    ({{ $maintenance['needs_repair'] ? 'Perlu Perbaikan' : 'Tidak Perlu Perbaikan' }})
+                                                </span>
+                                            @else
+                                                <span class="text-neutral-500">Belum ada data inspeksi</span>
+                                            @endif
+                                        </dd>
+                                    </div>
+                                </dl>
+
+                                @if ($maintenance['needs_repair'])
+                                    <div class="pt-1">
+                                        @if ($wat32EntryRoute)
+                                            <a href="{{ route($wat32EntryRoute, ['device_id' => $device->id, 'device_code' => $device->device_code, 'name' => $device->name]) }}"
+                                                class="inline-flex items-center rounded-lg bg-primary-700 px-3 py-2 font-mono text-xs font-semibold uppercase tracking-widest text-white transition hover:bg-primary-800 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2">
+                                                Ajukan Perbaikan
+                                            </a>
+                                        @else
+                                            <span class="text-xs text-neutral-500">Pengajuan perbaikan (WAT-32) belum tersedia.</span>
+                                        @endif
+                                    </div>
+                                @endif
+                            </li>
+                        @endforeach
+                    </ul>
+
+                    <div class="hidden overflow-x-auto sm:block">
+                        <table class="min-w-full divide-y divide-neutral-200">
+                            <caption class="sr-only">Inventaris perangkat sensor terdaftar</caption>
+                            <thead class="bg-neutral-50">
+                                <tr>
+                                    <th scope="col" class="px-6 py-3 text-left font-mono text-xs uppercase tracking-widest text-neutral-500">Kode perangkat</th>
+                                    <th scope="col" class="px-6 py-3 text-left font-mono text-xs uppercase tracking-widest text-neutral-500">Nama perangkat</th>
+                                    <th scope="col" class="px-6 py-3 text-left font-mono text-xs uppercase tracking-widest text-neutral-500">Bak Pemasangan</th>
+                                    <th scope="col" class="px-6 py-3 text-left font-mono text-xs uppercase tracking-widest text-neutral-500">Lokasi pemasangan</th>
+                                    <th scope="col" class="px-6 py-3 text-left font-mono text-xs uppercase tracking-widest text-neutral-500">Tanggal pemasangan</th>
+                                    <th scope="col" class="px-6 py-3 text-left font-mono text-xs uppercase tracking-widest text-neutral-500">Status pemeliharaan</th>
+                                    <th scope="col" class="px-6 py-3 text-left font-mono text-xs uppercase tracking-widest text-neutral-500">Hasil inspeksi</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-neutral-200 bg-white">
+                                @foreach ($devices as $device)
+                                    @php($maintenance = $maintenanceStatuses[$device->id])
+                                    <tr>
+                                        <td class="whitespace-nowrap px-6 py-4 font-mono text-sm font-medium text-neutral-900">
+                                            {{ $device->device_code }}
+                                        </td>
+                                        <td class="px-6 py-4 text-sm text-neutral-700">
+                                            {{ $device->name ?? '—' }}
+                                        </td>
+                                        <td class="px-6 py-4 text-sm text-neutral-700">
+                                            @if ($device->tank)
+                                                <span class="block font-medium text-neutral-900">{{ $device->tank->name }}</span>
+                                                @if ($device->tank->code)
+                                                    <span class="mt-0.5 block font-mono text-xs text-neutral-500">{{ $device->tank->code }}</span>
+                                                @endif
+                                            @else
+                                                <span class="text-neutral-500">Belum ditentukan</span>
+                                            @endif
+                                        </td>
+                                        <td class="px-6 py-4 text-sm text-neutral-700">
+                                            <span class="block font-medium text-neutral-900">
+                                                {{ $device->business?->name ?? '—' }}
+                                            </span>
+                                            @php($detailLokasi = collect([$device->installation_point?->label(), $device->tank?->location])->filter()->implode(' · '))
+                                            @if ($detailLokasi !== '')
+                                                <span class="mt-0.5 block text-xs text-neutral-500">
+                                                    {{ $detailLokasi }}
+                                                </span>
+                                            @endif
+                                        </td>
+                                        <td class="whitespace-nowrap px-6 py-4 text-sm text-neutral-700">
+                                            {{ $device->installed_at?->timezone(config('app.timezone'))->format('d-m-Y') ?? '—' }}
+                                        </td>
+                                        <td class="whitespace-nowrap px-6 py-4 text-sm">
+                                            <span class="inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold ring-1 ring-inset {{ $maintenance['badge_class'] }}">
+                                                {{ $maintenance['status'] }}
+                                            </span>
+                                            @if ($maintenance['age_days'] !== null)
+                                                <span class="mt-1 block text-xs text-neutral-500">
+                                                    Usia {{ $maintenance['age_days'] }} hari
+                                                    ({{ $maintenance['reference_source'] === 'inspection' ? 'sejak inspeksi' : 'sejak pemasangan' }})
+                                                </span>
+                                            @endif
+                                        </td>
+                                        <td class="px-6 py-4 text-sm text-neutral-700">
+                                            @if ($maintenance['inspection_result'] !== null)
+                                                <span class="block font-medium text-neutral-900">{{ $maintenance['inspection_result'] }}</span>
+                                                @if ($maintenance['inspection_date'])
+                                                    <span class="block text-xs text-neutral-500">{{ $maintenance['inspection_date']->format('d-m-Y') }}</span>
+                                                @endif
+                                                @if ($maintenance['needs_repair'])
+                                                    <div class="mt-2">
+                                                        @if ($wat32EntryRoute)
+                                                            <a href="{{ route($wat32EntryRoute, ['device_id' => $device->id, 'device_code' => $device->device_code, 'name' => $device->name]) }}"
+                                                                class="inline-flex items-center rounded-lg bg-primary-700 px-3 py-1.5 font-mono text-xs font-semibold uppercase tracking-widest text-white transition hover:bg-primary-800 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2">
+                                                                Ajukan Perbaikan
+                                                            </a>
+                                                        @else
+                                                            <span class="text-xs text-neutral-500">Pengajuan perbaikan (WAT-32) belum tersedia.</span>
+                                                        @endif
+                                                    </div>
+                                                @endif
+                                            @else
+                                                <span class="text-neutral-500">Belum ada data inspeksi</span>
+                                            @endif
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+
+                    @if ($devices->hasPages())
+                        <div class="border-t border-neutral-200 px-6 py-4">{{ $devices->links() }}</div>
+                    @endif
+                </section>
+            @endif
+        </div>
+    </div>
+</x-app-layout>
