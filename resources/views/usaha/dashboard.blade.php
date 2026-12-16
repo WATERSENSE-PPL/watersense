@@ -6,36 +6,18 @@
 <x-app-layout>
     <div
         x-data="{
-            search: '',
             openStages: [],
-            stageSlugs: ['pembentukan', 'destabilisasi', 'agregasi', 'pemisahan'],
+            openSensor: null,
             toggleStage(slug) {
                 this.openStages = this.openStages.includes(slug)
                     ? this.openStages.filter((stage) => stage !== slug)
                     : [...this.openStages, slug];
             },
-            toggleStageAndNavigate(slug) {
-                this.search = '';
-                this.toggleStage(slug);
-                this.$nextTick(() => {
-                    const detail = document.getElementById('detail-' + slug);
-                    if (detail) {
-                        detail.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-                    }
-                });
-            },
-            hasSearchResults() {
-                const query = this.search.toLowerCase();
-                return Array.from(document.querySelectorAll('[data-stage-search]'))
-                    .some((stage) => stage.dataset.stageSearch.includes(query));
-            },
-            toggleAllStages() {
-                this.openStages = this.openStages.length === this.stageSlugs.length
-                    ? []
-                    : [...this.stageSlugs];
+            toggleSensor(id) {
+                this.openSensor = this.openSensor === id ? null : id;
             },
         }"
-        class="min-h-screen bg-slate-50 py-8"
+        class="min-h-screen bg-slate-50 py-3"
     >
         @php
             $parameters = [
@@ -47,127 +29,256 @@
             ];
         @endphp
 
-        <div class="mx-auto max-w-7xl space-y-8 px-4 sm:px-6 lg:px-8">
-            <header class="flex flex-col gap-6 border-b border-slate-200 pb-7 md:flex-row md:items-end md:justify-between">
-                <div>
-                    <p class="font-mono text-xs font-semibold uppercase tracking-wide text-primary-700">WATERSENSE / PEMANTAUAN</p>
-                    <h1 class="mt-2 text-3xl font-bold tracking-tight text-neutral-900 sm:text-4xl">Kualitas air limbah</h1>
-                    <p class="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
-                        Ringkasan perangkat, pembacaan sensor, dan hasil laboratorium untuk usaha Anda.
-                    </p>
-                    @if ($businesses->isNotEmpty())
-                        <p class="mt-3 text-sm font-semibold text-slate-700">
-                            {{ $businesses->pluck('name')->join(', ') }}
-                        </p>
-                    @endif
-                </div>
+        <div class="mx-auto max-w-7xl space-y-3 px-4 sm:px-6 lg:px-8">
+            <header class="relative isolate overflow-hidden rounded-xl border border-primary-100 bg-gradient-to-br from-white via-primary-50/70 to-secondary-50/80 px-4 py-3 shadow-sm">
+                <span aria-hidden="true" class="pointer-events-none absolute -right-8 -top-12 h-40 w-40 rounded-full bg-secondary-200/40 blur-3xl"></span>
+                <span aria-hidden="true" class="pointer-events-none absolute -bottom-16 right-1/3 h-32 w-32 rounded-full bg-primary-200/40 blur-3xl"></span>
 
-                <div class="flex flex-wrap gap-2">
-                    <a href="#sensor" class="inline-flex min-h-11 items-center rounded-lg bg-primary-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-primary-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700">
-                        Lihat data sensor
-                    </a>
-                    <a href="#hasil-lab" class="inline-flex min-h-11 items-center rounded-lg bg-secondary-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-secondary-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary-700">
-                        Lihat hasil lab
-                    </a>
-                    <a href="{{ route('usaha.jadwal-pembersihan.index') }}" class="inline-flex min-h-11 items-center rounded-lg border border-primary-700 px-4 py-2 text-sm font-semibold text-primary-700 transition hover:bg-primary-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700">
-                        Jadwal pembersihan bak
-                    </a>
-                    <a href="{{ route('usaha.jadwal-data-lab.index') }}" class="inline-flex min-h-11 items-center rounded-lg border border-primary-700 px-4 py-2 text-sm font-semibold text-primary-700 transition hover:bg-primary-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700">
-                        Jadwal data lab
-                    </a>
+                <div class="relative grid gap-3 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:items-center">
+                    <div>
+                        <p class="inline-flex items-center gap-1.5 rounded-full border border-primary-100 bg-white/80 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wide text-primary-800">
+                            <span class="h-1.5 w-1.5 rounded-full bg-primary-600" aria-hidden="true"></span>
+                            WATERSENSE / PEMANTAUAN
+                        </p>
+                        <div class="mt-1.5 flex flex-col gap-1.5 lg:flex-row lg:items-end lg:gap-3">
+                            <div class="shrink-0">
+                                <h1 class="text-xl font-bold tracking-tight text-neutral-900 sm:text-2xl">Kualitas Air Limbah</h1>
+                                @if ($businesses->isNotEmpty())
+                                    <p class="mt-2 flex w-fit items-center gap-1.5 rounded-lg border border-primary-100 bg-white/80 px-2 py-1 text-xs font-semibold text-neutral-800 shadow-sm">
+                                        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-4 w-4 text-primary-700">
+                                            <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z" />
+                                            <circle cx="12" cy="10" r="2.5" />
+                                        </svg>
+                                        {{ $businesses->pluck('name')->join(', ') }}
+                                    </p>
+                                @endif
+                            </div>
+                            <p class="min-w-0 flex-1 rounded-lg border-l-2 border-primary-500/70 bg-gradient-to-r from-cyan-50/80 to-teal-50/50 px-2 py-1.5 text-xs leading-4 text-slate-600 shadow-sm backdrop-blur-sm">
+                                Ringkasan perangkat, pembacaan sensor, dan tahapan pengolahan untuk usaha Anda.
+                            </p>
+                        </div>
+                    </div>
+
+                    <nav aria-label="Navigasi dashboard usaha" class="ml-auto grid w-fit shrink-0 grid-cols-2 gap-1.5 lg:justify-self-end lg:self-end">
+                        <a href="#sensor" class="group inline-flex w-auto items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-primary-200 bg-white/85 px-2.5 py-1 text-center text-[11px] font-semibold leading-4 text-primary-800 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-primary-300 hover:bg-primary-50 hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700">
+                            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-3.5 w-3.5 shrink-0 transition-transform group-hover:scale-110">
+                                <path d="M12 3c-2 3-6 7-6 11a6 6 0 0 0 12 0c0-4-4-8-6-11Z" />
+                                <path d="M9 14a3 3 0 0 0 3 3" />
+                            </svg>
+                            Lihat data sensor
+                        </a>
+                        <a href="#tahapan" class="group inline-flex w-auto items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-secondary-200 bg-white/85 px-2.5 py-1 text-center text-[11px] font-semibold leading-4 text-secondary-800 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-secondary-300 hover:bg-secondary-50 hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary-700">
+                            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-3.5 w-3.5 shrink-0 transition-transform group-hover:translate-x-0.5">
+                                <path d="M4 5h16M4 12h16M4 19h16" />
+                                <circle cx="8" cy="5" r="1.5" fill="currentColor" />
+                                <circle cx="15" cy="12" r="1.5" fill="currentColor" />
+                                <circle cx="10" cy="19" r="1.5" fill="currentColor" />
+                            </svg>
+                            Lihat tahapan pengolahan
+                        </a>
+                        <a href="{{ route('usaha.jadwal-pembersihan.index') }}" class="group inline-flex w-auto items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-primary-200 bg-white/85 px-2.5 py-1 text-center text-[11px] font-semibold leading-4 text-primary-800 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-primary-300 hover:bg-primary-50 hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700">
+                            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-3.5 w-3.5 shrink-0 transition-transform group-hover:rotate-[-8deg]">
+                                <path d="M14 7 7 14m0 0-3 1 1-3m2 2 4 4 3-3-4-4m3-3 3-3 4 4-3 3" />
+                            </svg>
+                            Jadwal pembersihan bak
+                        </a>
+                        <a href="{{ route('usaha.jadwal-data-lab.index') }}" class="group inline-flex w-auto items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-secondary-200 bg-white/85 px-2.5 py-1 text-center text-[11px] font-semibold leading-4 text-secondary-800 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-secondary-300 hover:bg-secondary-50 hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary-700">
+                            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-3.5 w-3.5 shrink-0 transition-transform group-hover:scale-110">
+                                <rect x="3" y="5" width="18" height="16" rx="2" />
+                                <path d="M16 3v4M8 3v4M3 10h18" />
+                                <path d="m9 15 2 2 4-4" />
+                            </svg>
+                            Jadwal data lab
+                        </a>
+                    </nav>
                 </div>
             </header>
 
-            <section aria-labelledby="notifications-title" class="overflow-hidden rounded-xl border border-slate-200 bg-white">
-                <div class="flex items-center justify-between border-b border-slate-200 px-5 py-4">
-                    <div>
-                        <h2 id="notifications-title" class="font-semibold text-neutral-900">Pemberitahuan terbaru</h2>
-                        <p class="mt-1 text-sm text-slate-600">Notifikasi belum dibaca: {{ $unreadCount }}</p>
-                    </div>
-                    <a href="{{ route('notifications.index') }}" class="text-sm font-semibold text-primary-700 hover:text-primary-800">Lihat semua</a>
+            <section x-data="{ notificationsOpen: false }" aria-labelledby="notifications-title" class="overflow-hidden rounded-xl border border-slate-200 bg-white">
+                <div class="flex items-center justify-between gap-3 px-4 py-2">
+                    <button
+                        type="button"
+                        @click="notificationsOpen = !notificationsOpen"
+                        :aria-expanded="notificationsOpen"
+                        aria-controls="recent-notifications"
+                        class="flex min-w-0 flex-1 items-center justify-between gap-3 rounded-lg text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700"
+                    >
+                        <span class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+                            <span id="notifications-title" class="font-semibold text-sm text-neutral-900">Pemberitahuan terbaru</span>
+                            <span class="rounded-full bg-primary-50 px-2 py-0.5 text-[11px] font-medium text-primary-800">Notifikasi belum dibaca: {{ $unreadCount }}</span>
+                        </span>
+                        <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" class="h-4 w-4 shrink-0 text-primary-700 transition-transform duration-300 ease-in-out" :class="notificationsOpen && 'rotate-180'">
+                            <path d="m4 7 6 6 6-6"></path>
+                        </svg>
+                    </button>
+                    <a
+                        href="{{ route('notifications.index') }}"
+                        @click.stop
+                        class="shrink-0 rounded-lg px-2 py-1 text-xs font-semibold text-primary-700 transition hover:bg-primary-50 hover:text-primary-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700"
+                    >Lihat semua</a>
                 </div>
 
-                @if ($recentNotifications->isEmpty())
-                    <p class="px-5 py-6 text-sm text-slate-600">Belum ada pemberitahuan. Notifikasi akan muncul jika sistem mendeteksi pembacaan sensor di luar batas normal.</p>
-                @else
-                    <ul class="divide-y divide-slate-200">
-                        @foreach ($recentNotifications as $notification)
-                            @php
-                                $severity = $notification->data['severity'] ?? 'warning';
-                                $parameter = strtoupper($notification->data['parameter'] ?? 'parameter');
-                            @endphp
-                            <li class="flex flex-col gap-2 px-5 py-4 sm:flex-row sm:items-start sm:justify-between {{ $notification->read_at ? '' : 'bg-primary-50/40' }}">
-                                <div>
-                                    <div class="flex flex-wrap items-center gap-2">
-                                        <p class="font-semibold text-neutral-900">{{ $severity === 'critical' ? 'Anomali kritis' : 'Peringatan anomali' }} — {{ $parameter }}: {{ $notification->data['value'] ?? '—' }}</p>
-                                        <x-severity-badge :severity="$severity" class="!px-2.5 !py-0.5 !text-xs" />
-                                    </div>
-                                    <p class="mt-1 text-sm text-slate-600">{{ $notification->data['message'] ?? 'Sistem mendeteksi pembacaan di luar batas normal.' }}</p>
-                                </div>
-                                <time class="whitespace-nowrap text-xs text-slate-500">{{ $notification->created_at->format('d M Y, H:i') }}</time>
-                            </li>
-                        @endforeach
-                    </ul>
-                @endif
+                <div
+                    id="recent-notifications"
+                    x-cloak
+                    :aria-hidden="!notificationsOpen"
+                    :class="notificationsOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'"
+                    class="grid grid-rows-[0fr] opacity-0 transition-all duration-300 ease-in-out"
+                >
+                    <div class="min-h-0 overflow-hidden">
+                        @if ($recentNotifications->isEmpty())
+                            <p class="border-t border-slate-200 px-5 py-6 text-sm text-slate-600">Belum ada pemberitahuan. Notifikasi akan muncul jika sistem mendeteksi pembacaan sensor di luar batas normal.</p>
+                        @else
+                            <ul class="divide-y divide-slate-200 border-t border-slate-200">
+                                @foreach ($recentNotifications as $notification)
+                                    @php
+                                        $severity = $notification->data['severity'] ?? 'warning';
+                                        $parameter = strtoupper($notification->data['parameter'] ?? 'parameter');
+                                    @endphp
+                                    <li class="flex flex-col gap-2 px-5 py-4 sm:flex-row sm:items-start sm:justify-between {{ $notification->read_at ? '' : 'bg-primary-50/40' }}">
+                                        <div>
+                                            <div class="flex flex-wrap items-center gap-2">
+                                                <p class="font-semibold text-neutral-900">{{ $severity === 'critical' ? 'Anomali kritis' : 'Peringatan anomali' }} — {{ $parameter }}: {{ $notification->data['value'] ?? '—' }}</p>
+                                                <x-severity-badge :severity="$severity" class="!px-2.5 !py-0.5 !text-xs" />
+                                            </div>
+                                            <p class="mt-1 text-sm text-slate-600">{{ $notification->data['message'] ?? 'Sistem mendeteksi pembacaan sensor di luar batas normal.' }}</p>
+                                        </div>
+                                        <time class="whitespace-nowrap text-xs text-slate-500">{{ $notification->created_at->format('d M Y, H:i') }}</time>
+                                    </li>
+                                @endforeach
+                            </ul>
+                        @endif
+                    </div>
+                </div>
             </section>
 
-            <section aria-labelledby="ringkasan-title">
-                <div class="mb-4 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-                    <div>
-                        <h2 id="ringkasan-title" class="text-lg font-bold text-neutral-900">Ringkasan keseluruhan</h2>
-                        <p class="mt-1 text-sm text-slate-600">Angka berikut berasal dari data usaha dan perangkat yang tercatat.</p>
-                    </div>
-                    <p class="font-mono text-xs text-slate-500">
-                        Pembacaan terakhir:
-                        {{ $summary['latest_sensor_at']?->format('d M Y, H:i') ?? 'Belum ada data sensor' }}
-                    </p>
-                </div>
+            <div class="grid items-stretch gap-3 lg:grid-cols-12 lg:gap-6">
+                <section aria-labelledby="ringkasan-title" class="relative isolate flex min-w-0 flex-col overflow-hidden rounded-2xl border border-primary-100 bg-gradient-to-br from-white via-primary-50/70 to-secondary-50/80 p-4 shadow-sm lg:col-span-5">
+                    <span aria-hidden="true" class="pointer-events-none absolute -right-8 -top-12 h-40 w-40 rounded-full bg-secondary-200/40 blur-3xl"></span>
+                    <span aria-hidden="true" class="pointer-events-none absolute -bottom-16 right-1/3 h-32 w-32 rounded-full bg-primary-200/40 blur-3xl"></span>
 
-                <dl class="grid overflow-hidden rounded-xl border border-slate-200 bg-white sm:grid-cols-2">
-                    <div class="border-b border-slate-200 p-5 sm:border-b-0 sm:border-r">
-                        <dt class="text-sm font-medium text-slate-600">Perangkat online</dt>
-                        <dd class="mt-2 font-mono text-3xl font-semibold text-neutral-900">
-                            {{ $summary['online_device_count'] }}<span class="text-lg text-slate-500"> / {{ $summary['device_count'] }}</span>
-                        </dd>
-                    </div>
-                    <div class="border-b border-slate-200 p-5 sm:border-b-0 sm:border-r">
-                        <dt class="text-sm font-medium text-slate-600">Sampel laboratorium</dt>
-                        <dd class="mt-2 font-mono text-3xl font-semibold text-neutral-900">{{ $summary['lab_sample_count'] }}</dd>
-                        <p class="mt-1 text-xs text-slate-500">
-                            Terakhir:
-                            {{ $summary['latest_lab_at']?->format('d M Y') ?? 'Belum ada sampel' }}
+                    <div class="relative z-10 mb-3 flex min-h-[3.25rem] flex-col justify-between gap-1 border-b border-primary-200/70 pb-2 sm:flex-row sm:items-end">
+                        <div class="min-w-0">
+                            <h2 id="ringkasan-title" class="text-base font-bold text-neutral-900">Ringkasan keseluruhan</h2>
+                            <p class="mt-0.5 text-xs text-slate-600">Data usaha dan perangkat yang tercatat.</p>
+                        </div>
+                        <p class="font-mono text-[10px] text-slate-500 sm:max-w-[45%] sm:text-right">
+                            Pembacaan terakhir:
+                            {{ $summary['latest_sensor_at']?->format('d M Y, H:i') ?? 'Belum ada data sensor' }}
                         </p>
                     </div>
-                </dl>
-            </section>
 
-            <section id="tahapan" aria-labelledby="tahapan-title" class="scroll-mt-24">
-                <div class="flex flex-col gap-4 border-b border-slate-200 pb-4 sm:flex-row sm:items-end sm:justify-between">
-                    <div>
-                        <h2 id="tahapan-title" class="text-lg font-bold text-neutral-900">Tahapan pengolahan</h2>
-                        <p class="mt-1 text-sm text-slate-600">Bandingkan hasil lab awal dan akhir untuk usaha yang sama. Perangkat input dan output dapat berbeda.</p>
+                    <dl class="relative z-10 grid flex-1 gap-2 sm:grid-cols-2">
+                        <div class="rounded-xl border border-white/80 bg-white/85 p-3 shadow-sm backdrop-blur-sm">
+                            <dt class="text-xs font-medium text-slate-600">Perangkat online</dt>
+                            <dd class="mt-1.5 font-mono text-2xl font-semibold text-neutral-900">
+                                {{ $summary['online_device_count'] }}<span class="text-base text-slate-500"> / {{ $summary['device_count'] }}</span>
+                            </dd>
+                        </div>
+                        <div class="rounded-xl border border-white/80 bg-white/85 p-3 shadow-sm backdrop-blur-sm">
+                            <dt class="text-xs font-medium text-slate-600">Sampel laboratorium</dt>
+                            <dd class="mt-1.5 font-mono text-2xl font-semibold text-neutral-900">{{ $summary['lab_sample_count'] }}</dd>
+                            <p class="mt-0.5 text-[10px] text-slate-500">
+                                Terakhir:
+                                {{ $summary['latest_lab_at']?->format('d M Y') ?? 'Belum ada sampel' }}
+                            </p>
+                        </div>
+                    </dl>
+                </section>
+
+                <section id="sensor" aria-labelledby="sensor-title" class="relative isolate flex min-w-0 scroll-mt-24 flex-col overflow-hidden rounded-2xl border border-primary-100 bg-gradient-to-br from-white via-primary-50/70 to-secondary-50/80 p-4 shadow-sm lg:col-span-7">
+                    <span aria-hidden="true" class="pointer-events-none absolute -right-8 -top-12 h-40 w-40 rounded-full bg-secondary-200/40 blur-3xl"></span>
+                    <span aria-hidden="true" class="pointer-events-none absolute -bottom-16 right-1/3 h-32 w-32 rounded-full bg-primary-200/40 blur-3xl"></span>
+
+                    <div class="relative z-10 mb-3 min-h-[3.25rem] border-b border-primary-200/70 pb-2">
+                        <div class="min-w-0">
+                            <h2 id="sensor-title" class="text-base font-bold text-neutral-900">Pembacaan sensor</h2>
+                            <p class="mt-0.5 text-xs text-slate-600">Pilih perangkat untuk melihat pembacaan terbaru dan statusnya.</p>
+                        </div>
                     </div>
-                    <div class="flex flex-wrap gap-2">
-                        <button type="button" @click="toggleAllStages()" x-text="openStages.length === stageSlugs.length ? 'Tutup semua tahap' : 'Buka semua tahap'"
-                            class="inline-flex min-h-10 items-center rounded-lg bg-neutral-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-neutral-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900">
-                            Buka semua tahap
-                        </button>
-                        <button type="button" @click="search = ''; openStages = []"
-                            class="inline-flex min-h-10 items-center rounded-lg border border-primary-700 bg-white px-4 py-2 text-sm font-semibold text-primary-800 transition hover:bg-primary-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700">
-                            Atur ulang
-                        </button>
+
+                    <div class="relative z-10 flex flex-1 flex-col gap-2 {{ $devices->count() > 2 ? 'max-h-44 overflow-y-auto pr-1' : '' }}">
+                    @forelse ($devices as $device)
+                        @php
+                            $reading = $latestSensorData->get($device->id);
+                            $quality = $qualityAssessments->get($device->id);
+                        @endphp
+                        <article class="flex flex-1 flex-col overflow-hidden rounded-xl border border-white/80 bg-white/85 shadow-sm backdrop-blur-sm transition hover:border-primary-300">
+                            <button
+                                type="button"
+                                @click="toggleSensor({{ $device->id }})"
+                                :aria-expanded="openSensor === {{ $device->id }}"
+                                aria-controls="sensor-detail-{{ $device->id }}"
+                                class="flex w-full flex-1 items-center justify-between gap-2 p-3 text-left focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-700"
+                            >
+                                <span class="min-w-0">
+                                    <span class="flex flex-wrap items-center gap-2">
+                                        <span class="font-semibold text-neutral-900">{{ $device->device_code }}</span>
+                                        <x-status-mutu :status="$quality?->status" :stale="$quality?->stale ?? false" />
+                                        <x-status-perangkat :status="$device->connection_status" />
+                                    </span>
+                                    <span class="mt-1 block text-xs text-slate-600">
+                                        Pembacaan terakhir: {{ $reading?->recorded_at?->format('d M Y, H:i') ?? 'Belum ada data sensor' }}
+                                    </span>
+                                </span>
+                                <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" class="h-5 w-5 shrink-0 text-slate-600 transition-transform" :class="openSensor === {{ $device->id }} && 'rotate-180'">
+                                    <path d="m4 7 6 6 6-6"></path>
+                                </svg>
+                            </button>
+
+                            <div id="sensor-detail-{{ $device->id }}" x-cloak x-show="openSensor === {{ $device->id }}" class="border-t border-slate-200 px-3 py-2">
+                                @if ($reading)
+                                    <dl class="grid grid-cols-2 gap-x-3 gap-y-2 sm:grid-cols-4">
+                                        @foreach ([
+                                            ['label' => 'pH', 'value' => $reading->ph, 'unit' => ''],
+                                            ['label' => 'Kekeruhan', 'value' => $reading->turbidity, 'unit' => 'NTU'],
+                                            ['label' => 'TDS', 'value' => $reading->tds, 'unit' => 'mg/L'],
+                                            ['label' => 'Suhu', 'value' => $reading->temperature, 'unit' => '°C'],
+                                        ] as $metric)
+                                            <div>
+                                                <dt class="text-xs font-medium text-slate-600">{{ $metric['label'] }}</dt>
+                                                <dd class="mt-0.5 font-mono text-xs font-semibold text-neutral-900">
+                                                    {{ $metric['value'] !== null ? $metric['value'] . ' ' . $metric['unit'] : 'Belum dicatat' }}
+                                                </dd>
+                                            </div>
+                                        @endforeach
+                                    </dl>
+                                @else
+                                    <p class="text-sm text-slate-600">Perangkat belum mengirim pembacaan. Periksa koneksi perangkat untuk menerima data.</p>
+                                @endif
+                            </div>
+                        </article>
+                    @empty
+                        <p class="rounded-xl border border-white/80 bg-white/85 p-3 text-xs leading-5 text-slate-600 shadow-sm backdrop-blur-sm">
+                            Belum ada perangkat pada usaha yang terhubung ke akun ini. Hubungi teknisi agar perangkat dapat didaftarkan.
+                        </p>
+                    @endforelse
+                    </div>
+                </section>
+            </div>
+
+            <section id="tahapan" aria-labelledby="tahapan-title" class="relative isolate scroll-mt-24 overflow-hidden rounded-2xl border border-primary-100 bg-gradient-to-br from-white via-primary-50/70 to-secondary-50/80 p-4 shadow-sm">
+                <span aria-hidden="true" class="pointer-events-none absolute -right-8 -top-12 h-40 w-40 rounded-full bg-secondary-200/40 blur-3xl"></span>
+                <span aria-hidden="true" class="pointer-events-none absolute -bottom-16 right-1/3 h-32 w-32 rounded-full bg-primary-200/40 blur-3xl"></span>
+
+                <div class="relative z-10 border-b border-primary-200/70 pb-2">
+                    <div>
+                        <h2 id="tahapan-title" class="text-base font-bold text-neutral-900">Tahapan pengolahan</h2>
+                        <p class="mt-0.5 text-xs text-slate-600">Rincian sampel laboratorium dan perbandingan hasil tiap tahap.</p>
                     </div>
                 </div>
 
-                <ol class="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                <ol class="relative z-10 mt-3 grid items-stretch gap-2 sm:grid-cols-2 lg:grid-cols-4">
                     @foreach ($stages as $index => $stage)
-                        <li>
+                        <li
+                            class="flex h-full flex-col overflow-hidden rounded-xl border border-white/80 bg-white/85 shadow-sm backdrop-blur-sm transition hover:border-primary-300"
+                        >
                             <button
                                 type="button"
-                                @click="toggleStageAndNavigate('{{ $stage['slug'] }}')"
+                                @click="toggleStage('{{ $stage['slug'] }}')"
                                 :aria-expanded="openStages.includes('{{ $stage['slug'] }}')"
                                 aria-controls="detail-{{ $stage['slug'] }}"
-                                class="group flex h-full w-full flex-col rounded-xl border border-slate-200 bg-white p-4 text-left transition hover:border-primary-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700"
+                                class="group flex w-full flex-1 flex-col justify-between p-3 text-left focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-700"
                             >
                                 <span class="flex items-center justify-between gap-3">
                                     <span class="flex items-center gap-3">
@@ -176,129 +287,30 @@
                                             <span class="h-1 w-6 rounded-sm bg-primary-600"></span>
                                             <span class="h-1 w-4 rounded-sm bg-primary-500"></span>
                                         </span>
-                                        <span class="font-mono text-sm font-semibold text-neutral-800">{{ str_pad($index + 1, 2, '0', STR_PAD_LEFT) }}</span>
+                                        <span class="font-mono text-xs font-semibold text-neutral-800">{{ str_pad($index + 1, 2, '0', STR_PAD_LEFT) }}</span>
                                     </span>
-                                    <span class="text-xs font-medium text-slate-500">{{ $stage['samples']->count() }} usaha memiliki sampel</span>
+                                    <span class="text-[10px] font-medium text-slate-500">{{ $stage['samples']->count() }} usaha memiliki sampel</span>
                                 </span>
-                                <span class="mt-4 font-semibold text-neutral-900">{{ $stage['nama'] }}</span>
-                                <span class="mt-1 text-sm leading-5 text-slate-600">{{ $stage['deskripsi'] }}</span>
-                                <span class="mt-4 border-t border-slate-100 pt-3 text-xs font-semibold text-primary-800">
-                                    <span x-show="!openStages.includes('{{ $stage['slug'] }}')">Lihat rincian</span>
+                                <span class="mt-2 font-semibold text-sm text-neutral-900">{{ $stage['nama'] }}</span>
+                                <span class="mt-1 text-xs leading-4 text-slate-600">{{ $stage['deskripsi'] }}</span>
+                                <span class="mt-auto border-t border-slate-100 pt-2 text-[11px] font-semibold text-primary-800">
+                                    <span x-show="!openStages.includes('{{ $stage['slug'] }}')">Rincian keseluruhan</span>
                                     <span x-cloak x-show="openStages.includes('{{ $stage['slug'] }}')">Tutup rincian</span>
                                 </span>
                             </button>
-                        </li>
-                    @endforeach
-                </ol>
-            </section>
 
-            <section id="sensor" aria-labelledby="sensor-title" class="scroll-mt-24">
-                <div class="flex flex-col gap-3 border-b border-slate-200 pb-4 sm:flex-row sm:items-end sm:justify-between">
-                    <div>
-                        <h2 id="sensor-title" class="text-lg font-bold text-neutral-900">Pembacaan sensor</h2>
-                        <p class="mt-1 text-sm text-slate-600">Hijau = aman · amber = waspada · merah = kritis. Status koneksi perangkat ditampilkan terpisah.</p>
-                    </div>
-                    <a href="#dashboard-search" class="inline-flex min-h-10 items-center gap-2 self-start rounded-lg px-3 text-sm font-semibold text-primary-800 underline decoration-primary-300 underline-offset-4 hover:text-primary-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700 sm:self-auto">
-                        Cari tahapan
-                    </a>
-                </div>
-
-                @forelse ($devices as $device)
-                    @php
-                        $reading = $latestSensorData->get($device->id);
-                        $quality = $qualityAssessments->get($device->id);
-                    @endphp
-                    <article class="border-b border-slate-200 py-5 last:border-b-0">
-                        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                            <div>
-                                <h3 class="font-semibold text-neutral-900">{{ $device->device_code }}</h3>
-                                <p class="mt-1 text-xs text-slate-600">
-                                    Pembacaan:
-                                    {{ $reading?->recorded_at?->format('d M Y, H:i') ?? 'Belum ada data sensor' }}
-                                </p>
-                            </div>
-                            <div class="flex flex-wrap gap-2">
-                                <x-status-mutu :status="$quality?->status" :stale="$quality?->stale ?? false" />
-                                <x-status-perangkat :status="$device->connection_status" />
-                            </div>
-                        </div>
-
-                        @if ($reading)
-                            <dl class="mt-4 grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4">
-                                @foreach ([
-                                    ['label' => 'pH', 'value' => $reading->ph, 'unit' => ''],
-                                    ['label' => 'Kekeruhan', 'value' => $reading->turbidity, 'unit' => 'NTU'],
-                                    ['label' => 'TDS', 'value' => $reading->tds, 'unit' => 'mg/L'],
-                                    ['label' => 'Suhu', 'value' => $reading->temperature, 'unit' => '°C'],
-                                ] as $metric)
-                                    <div>
-                                        <dt class="text-xs font-medium text-slate-600">{{ $metric['label'] }}</dt>
-                                        <dd class="mt-1 font-mono text-sm font-semibold text-neutral-900">
-                                            {{ $metric['value'] !== null ? $metric['value'] . ' ' . $metric['unit'] : 'Belum dicatat' }}
-                                        </dd>
-                                    </div>
-                                @endforeach
-                            </dl>
-                        @else
-                            <p class="mt-4 text-sm text-slate-600">Perangkat belum mengirim pembacaan. Periksa koneksi perangkat untuk menerima data.</p>
-                        @endif
-                    </article>
-                @empty
-                    <p class="mt-5 rounded-lg border border-slate-200 bg-white p-5 text-sm leading-6 text-slate-600">
-                        Belum ada perangkat pada usaha yang terhubung ke akun ini. Hubungi teknisi agar perangkat dapat didaftarkan.
-                    </p>
-                @endforelse
-            </section>
-
-            <section id="hasil-lab" aria-labelledby="hasil-lab-title" class="scroll-mt-24">
-                <div class="flex flex-col gap-4 border-b border-slate-200 pb-4 md:flex-row md:items-end md:justify-between">
-                    <div>
-                        <h2 id="hasil-lab-title" class="text-lg font-bold text-neutral-900">Rincian hasil laboratorium</h2>
-                        <p class="mt-1 text-sm text-slate-600">Catatan terbaru dipisahkan menurut tahap dan jenis sampel.</p>
-                    </div>
-                    <label class="relative block w-full md:max-w-xs">
-                        <span class="sr-only">Search tahapan atau parameter</span>
-                        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500">
-                            <circle cx="11" cy="11" r="7"></circle>
-                            <path d="m16 16 4 4"></path>
-                        </svg>
-                        <input id="dashboard-search" type="search" x-model="search" placeholder="Search"
-                            class="min-h-11 w-full rounded-lg border-slate-300 bg-white py-2 pl-9 pr-3 text-sm text-neutral-900 placeholder:text-slate-500 focus:border-primary-700 focus:ring-primary-700">
-                    </label>
-                </div>
-
-                <div class="divide-y divide-slate-200">
-                    @foreach ($stages as $index => $stage)
-                        <section
-                            data-stage-search="{{ strtolower($stage['nama'] . ' ' . $stage['deskripsi'] . ' pH BOD COD TSS minyak lemak') }}"
-                            x-show="$el.dataset.stageSearch.includes(search.toLowerCase())"
-                            class="py-2"
-                        >
-                            <button
-                                type="button"
-                                @click="toggleStage('{{ $stage['slug'] }}')"
-                                :aria-expanded="openStages.includes('{{ $stage['slug'] }}')"
-                                aria-controls="detail-{{ $stage['slug'] }}"
-                                class="flex min-h-14 w-full items-center justify-between gap-4 py-3 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700"
-                            >
-                                <span class="flex items-center gap-3">
-                                    <span class="font-mono text-xs font-semibold text-primary-800">0{{ $index + 1 }}</span>
-                                    <span>
-                                        <span class="block font-semibold text-neutral-900">{{ $stage['nama'] }}</span>
-                                        <span class="mt-1 block text-xs text-slate-600">{{ $stage['samples']->count() }} usaha dengan catatan sampel</span>
-                                    </span>
-                                </span>
-                                <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" class="h-5 w-5 shrink-0 text-slate-600 transition-transform" :class="openStages.includes('{{ $stage['slug'] }}') && 'rotate-180'">
-                                    <path d="m4 7 6 6 6-6"></path>
-                                </svg>
-                            </button>
-
-                            <div id="detail-{{ $stage['slug'] }}" x-cloak x-show="openStages.includes('{{ $stage['slug'] }}')" class="pb-5 pl-0 sm:pl-10">
+                            <div id="detail-{{ $stage['slug'] }}" x-data="{ selectedDetail: 'raw' }" x-cloak x-show="openStages.includes('{{ $stage['slug'] }}')" class="border-t border-slate-200 p-3">
+                                <div role="group" aria-label="Pilih rincian" class="mb-3 grid grid-cols-2 gap-2">
+                                    <button type="button" @click="selectedDetail = 'raw'" :aria-pressed="selectedDetail === 'raw'" :class="selectedDetail === 'raw' ? 'border-primary-700 bg-primary-50 text-primary-800' : 'border-slate-200 bg-white text-slate-700'" class="min-h-10 rounded-lg border px-3 py-2 text-left text-xs font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700">Sampel limbah</button>
+                                    <button type="button" @click="selectedDetail = 'treated'" :aria-pressed="selectedDetail === 'treated'" :class="selectedDetail === 'treated' ? 'border-primary-700 bg-primary-50 text-primary-800' : 'border-slate-200 bg-white text-slate-700'" class="min-h-10 rounded-lg border px-3 py-2 text-left text-xs font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700">Sampel olahan</button>
+                                    <button type="button" @click="selectedDetail = 'sensor'" :aria-pressed="selectedDetail === 'sensor'" :class="selectedDetail === 'sensor' ? 'border-primary-700 bg-primary-50 text-primary-800' : 'border-slate-200 bg-white text-slate-700'" class="min-h-10 rounded-lg border px-3 py-2 text-left text-xs font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700">Lab vs sensor</button>
+                                    <button type="button" @click="selectedDetail = 'comparison'" :aria-pressed="selectedDetail === 'comparison'" :class="selectedDetail === 'comparison' ? 'border-primary-700 bg-primary-50 text-primary-800' : 'border-slate-200 bg-white text-slate-700'" class="min-h-10 rounded-lg border px-3 py-2 text-left text-xs font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700">Awal vs olahan</button>
+                                </div>
                                 @forelse ($stage['samples'] as $sample)
-                                    <article class="mb-4 rounded-lg border border-slate-200 bg-white p-4 last:mb-0">
+                                    <article class="mb-3 rounded-lg bg-slate-50 p-3 last:mb-0">
                                         <h4 class="font-semibold text-neutral-900">{{ $sample['business'] ?? 'Usaha' }}</h4>
 
-                                        <div class="mt-4 grid gap-4 lg:grid-cols-2">
+                                        <div class="mt-3 space-y-3">
                                             @foreach ([
                                                 ['key' => 'raw', 'title' => 'Sampel air limbah'],
                                                 ['key' => 'treated', 'title' => 'Sampel air olahan'],
@@ -306,7 +318,7 @@
                                                 @php
                                                     $sampleRecord = $sample[$sampleType['key']];
                                                 @endphp
-                                                <div>
+                                                <div x-show="selectedDetail === '{{ $sampleType['key'] }}'">
                                                     <div class="flex flex-wrap items-baseline justify-between gap-2">
                                                         <h5 class="text-sm font-semibold text-slate-800">{{ $sampleType['title'] }}</h5>
                                                         <span class="font-mono text-xs text-slate-500">
@@ -318,9 +330,9 @@
                                                             Perangkat:
                                                             {{ $sampleRecord->device?->device_code ?? 'Tidak dikaitkan ke perangkat' }}
                                                         </p>
-                                                        <dl class="mt-3 grid grid-cols-2 gap-3">
+                                                        <dl class="mt-2 grid grid-cols-2 gap-2">
                                                             @foreach ($parameters as $parameter)
-                                                                <div class="border-t border-slate-100 pt-2">
+                                                                <div class="border-t border-slate-200 pt-2">
                                                                     <dt class="text-xs text-slate-600">{{ $parameter['label'] }}</dt>
                                                                     <dd class="mt-1 font-mono text-sm font-semibold text-neutral-900">
                                                                         {{ $sampleRecord->{$parameter['key']} !== null ? $sampleRecord->{$parameter['key']} . ' ' . $parameter['unit'] : 'Belum dicatat' }}
@@ -329,47 +341,50 @@
                                                             @endforeach
                                                         </dl>
                                                     @else
-                                                        @if ($sampleType['key'] === 'treated' && $sample['raw'] && ! $sample['treated'])
-                                                            <p class="mt-3 text-sm text-slate-600">Sampel air limbah sudah dicatat. Belum ada catatan sampel air olahan untuk tahap ini.</p>
-                                                        @endif
+                                                        <p class="mt-2 text-xs text-slate-600">Belum ada data untuk sampel ini.</p>
                                                     @endif
-
-                                                    @php
-                                                        $sensorReading = $sample[$sampleType['key'] . '_sensor'];
-                                                    @endphp
-                                                    <div class="mt-4 rounded-md bg-slate-50 p-3">
-                                                        <h6 class="text-xs font-semibold text-slate-800">Perbandingan pH laboratorium dan sensor</h6>
-                                                        @if ($sampleRecord && $sensorReading && $sampleRecord->ph !== null && $sensorReading->ph !== null)
-                                                            @php
-                                                                $sensorLabDifference = (float) $sensorReading->ph - (float) $sampleRecord->ph;
-                                                            @endphp
-                                                            <p class="mt-1 text-xs leading-5 text-slate-700">
-                                                                Lab {{ $sampleRecord->ph }} — sensor {{ $sensorReading->ph }}
-                                                                (selisih sensor − lab:
-                                                                {{ $sensorLabDifference >= 0 ? '+' : '' }}{{ number_format($sensorLabDifference, 2, ',', '.') }})
-                                                            </p>
-                                                            <p class="mt-1 text-xs text-slate-500">
-                                                                Perangkat {{ $sampleRecord->device?->device_code }} dan tanggal {{ $sensorReading->recorded_at->format('d M Y') }} cocok dengan sampel lab ini. Sensor tidak mencatat tahap proses.
-                                                            </p>
-                                                        @else
-                                                            <p class="mt-1 text-xs leading-5 text-slate-600">
-                                                                Perbandingan pH belum tersedia. Diperlukan hasil lab dan pembacaan sensor untuk perangkat sampel ini pada tanggal yang sama.
-                                                            </p>
-                                                        @endif
-                                                    </div>
                                                 </div>
                                             @endforeach
                                         </div>
 
-                                        <div class="mt-5 border-t border-slate-200 pt-4">
-                                            <h5 class="text-sm font-semibold text-slate-800">Perbandingan pengukuran awal dan akhir</h5>
+                                        <div x-show="selectedDetail === 'sensor'" class="mt-3 space-y-3">
+                                            @foreach ([
+                                                ['key' => 'raw', 'title' => 'Sampel air limbah'],
+                                                ['key' => 'treated', 'title' => 'Sampel air olahan'],
+                                            ] as $sampleType)
+                                                @php
+                                                    $sampleRecord = $sample[$sampleType['key']];
+                                                    $sensorReading = $sample[$sampleType['key'] . '_sensor'];
+                                                @endphp
+                                                <div class="rounded-md bg-white p-3">
+                                                    <h5 class="text-xs font-semibold text-slate-800">pH — {{ $sampleType['title'] }}</h5>
+                                                    @if ($sampleRecord && $sensorReading && $sampleRecord->ph !== null && $sensorReading->ph !== null)
+                                                        @php
+                                                            $sensorLabDifference = (float) $sensorReading->ph - (float) $sampleRecord->ph;
+                                                        @endphp
+                                                        <p class="mt-1 text-xs leading-5 text-slate-700">
+                                                            Lab {{ $sampleRecord->ph }} — sensor {{ $sensorReading->ph }}
+                                                            (selisih {{ $sensorLabDifference >= 0 ? '+' : '' }}{{ number_format($sensorLabDifference, 2, ',', '.') }})
+                                                        </p>
+                                                        <p class="mt-1 text-xs text-slate-500">
+                                                            Perangkat {{ $sampleRecord->device?->device_code }} · {{ $sensorReading->recorded_at->format('d M Y') }}
+                                                        </p>
+                                                    @else
+                                                        <p class="mt-1 text-xs leading-5 text-slate-600">Perbandingan belum tersedia untuk sampel dan sensor pada tanggal yang sama.</p>
+                                                    @endif
+                                                </div>
+                                            @endforeach
+                                        </div>
+
+                                        <div x-show="selectedDetail === 'comparison'" class="mt-3">
+                                            <h5 class="text-sm font-semibold text-slate-800">Perbandingan hasil awal dan olahan</h5>
                                             @if ($sample['comparison'] !== null)
-                                                <dl class="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+                                                <dl class="mt-2 grid grid-cols-2 gap-2">
                                                     @foreach ($parameters as $parameter)
                                                         @php
                                                             $difference = $sample['comparison'][$parameter['key']];
                                                         @endphp
-                                                        <div class="border-t border-slate-100 pt-2">
+                                                        <div class="border-t border-slate-200 pt-2">
                                                             <dt class="text-xs text-slate-600">{{ $parameter['label'] }}</dt>
                                                             <dd class="mt-1 font-mono text-sm font-semibold text-neutral-900">
                                                                 {{ $difference !== null ? (($difference >= 0 ? '+' : '') . number_format($difference, 2, ',', '.') . ' ' . $parameter['unit']) : 'Data belum lengkap' }}
@@ -377,24 +392,20 @@
                                                         </div>
                                                     @endforeach
                                                 </dl>
+                                            @else
+                                                <p class="mt-1 text-xs text-slate-600">Catat sampel limbah dan sampel olahan untuk melihat perbandingan.</p>
                                             @endif
                                         </div>
                                     </article>
                                 @empty
-                                    <p class="rounded-lg bg-slate-100 p-4 text-sm leading-6 text-slate-700">
-                                        Belum ada hasil laboratorium pada tahap ini. Minta teknisi mencatat sampel untuk menampilkan rincian.
+                                    <p class="text-sm leading-5 text-slate-600">
+                                        Belum ada hasil laboratorium pada tahap ini.
                                     </p>
                                 @endforelse
                             </div>
-                        </section>
+                        </li>
                     @endforeach
-                </div>
-                <p x-cloak x-show="search.trim() !== '' && !hasSearchResults()" role="status" class="mt-4 rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-700">
-                    Tidak ada tahap atau parameter yang cocok.
-                    <button type="button" @click="search = ''" class="font-semibold text-primary-800 underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700">
-                        Hapus pencarian
-                    </button>
-                </p>
+                </ol>
             </section>
         </div>
     </div>
