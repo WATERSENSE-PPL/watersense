@@ -134,25 +134,41 @@
                                             @endif
                                         </dd>
                                     </div>
-                                </dl>
+                                    <div class="col-span-2">
+                                        <dt class="font-mono uppercase tracking-wider text-neutral-500">Status pengajuan</dt>
+                                        <dd class="mt-1 space-y-2">
+                                            @php($latestRepair = $maintenance['latest_repair'])
+                                            @if ($latestRepair)
+                                                <div>
+                                                    <a href="{{ route('teknisi.perbaikan.index') }}"
+                                                        class="inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold ring-1 ring-inset transition hover:opacity-85 {{ $latestRepair->repairStageBadgeClass() }}">
+                                                        {{ $latestRepair->repairStageLabel() }}
+                                                    </a>
+                                                    @if ($latestRepair->scheduled_at)
+                                                        <span class="mt-1 block font-mono text-[11px] text-neutral-500">
+                                                            {{ $latestRepair->scheduled_at->timezone(config('app.timezone'))->format('d-m-Y H:i') }}
+                                                        </span>
+                                                    @endif
+                                                </div>
+                                            @endif
 
-                                @if ($maintenance['can_request_repair'])
-                                    <div class="pt-1">
-                                        @if ($maintenance['has_pending_repair'])
-                                            <a href="{{ route('teknisi.perbaikan.index') }}"
-                                                class="inline-flex items-center rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-900 ring-1 ring-inset ring-amber-300 hover:bg-amber-200">
-                                                Menunggu Persetujuan
-                                            </a>
-                                        @elseif ($maintenance['has_business_owner'])
-                                            <a href="{{ route('teknisi.perbaikan.create', $device) }}"
-                                                class="inline-flex items-center rounded-lg bg-primary-700 px-3 py-2 font-mono text-xs font-semibold uppercase tracking-widest text-white transition hover:bg-primary-800 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2">
-                                                Ajukan Perbaikan
-                                            </a>
-                                        @else
-                                            <span class="text-xs text-neutral-500">Relasi usaha belum lengkap.</span>
-                                        @endif
+                                            @if ($maintenance['can_request_repair'])
+                                                <div>
+                                                    @if ($maintenance['has_business_owner'])
+                                                        <a href="{{ route('teknisi.perbaikan.create', $device) }}"
+                                                            class="inline-flex items-center rounded-lg bg-primary-700 px-3 py-2 font-mono text-xs font-semibold uppercase tracking-widest text-white transition hover:bg-primary-800 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2">
+                                                            Ajukan Perbaikan
+                                                        </a>
+                                                    @else
+                                                        <span class="text-xs text-neutral-500">Relasi usaha belum lengkap.</span>
+                                                    @endif
+                                                </div>
+                                            @elseif (! $latestRepair)
+                                                <span class="text-neutral-500">Belum ada pengajuan</span>
+                                            @endif
+                                        </dd>
                                     </div>
-                                @endif
+                                </dl>
                             </li>
                         @endforeach
                     </ul>
@@ -169,6 +185,7 @@
                                     <th scope="col" class="px-6 py-3 text-left font-mono text-xs uppercase tracking-widest text-neutral-500">Tanggal pemasangan</th>
                                     <th scope="col" class="px-6 py-3 text-left font-mono text-xs uppercase tracking-widest text-neutral-500">Status pemeliharaan</th>
                                     <th scope="col" class="px-6 py-3 text-left font-mono text-xs uppercase tracking-widest text-neutral-500">Hasil inspeksi</th>
+                                    <th scope="col" class="px-6 py-3 text-left font-mono text-xs uppercase tracking-widest text-neutral-500">Status pengajuan</th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-neutral-200 bg-white">
@@ -224,15 +241,26 @@
                                             @else
                                                 <span class="text-neutral-500">Belum ada data inspeksi</span>
                                             @endif
+                                        </td>
+                                        <td class="whitespace-nowrap px-6 py-4 text-sm">
+                                            @php($latestRepair = $maintenance['latest_repair'])
+                                            @if ($latestRepair)
+                                                <div>
+                                                    <a href="{{ route('teknisi.perbaikan.index') }}"
+                                                        class="inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold ring-1 ring-inset transition hover:opacity-85 {{ $latestRepair->repairStageBadgeClass() }}">
+                                                        {{ $latestRepair->repairStageLabel() }}
+                                                    </a>
+                                                    @if ($latestRepair->scheduled_at)
+                                                        <span class="mt-1 block font-mono text-xs text-neutral-500">
+                                                            {{ $latestRepair->scheduled_at->timezone(config('app.timezone'))->format('d-m-Y H:i') }}
+                                                        </span>
+                                                    @endif
+                                                </div>
+                                            @endif
 
                                             @if ($maintenance['can_request_repair'])
-                                                <div class="mt-2">
-                                                    @if ($maintenance['has_pending_repair'])
-                                                        <a href="{{ route('teknisi.perbaikan.index') }}"
-                                                            class="inline-flex items-center rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-900 ring-1 ring-inset ring-amber-300 hover:bg-amber-200">
-                                                            Menunggu Persetujuan
-                                                        </a>
-                                                    @elseif ($maintenance['has_business_owner'])
+                                                <div class="{{ $latestRepair ? 'mt-2' : '' }}">
+                                                    @if ($maintenance['has_business_owner'])
                                                         <a href="{{ route('teknisi.perbaikan.create', $device) }}"
                                                             class="inline-flex items-center rounded-lg bg-primary-700 px-3 py-1.5 font-mono text-xs font-semibold uppercase tracking-widest text-white transition hover:bg-primary-800 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2">
                                                             Ajukan Perbaikan
@@ -241,6 +269,8 @@
                                                         <span class="text-xs text-neutral-500">Relasi usaha belum lengkap.</span>
                                                     @endif
                                                 </div>
+                                            @elseif (! $latestRepair)
+                                                <span class="text-neutral-500">Belum ada pengajuan</span>
                                             @endif
                                         </td>
                                     </tr>

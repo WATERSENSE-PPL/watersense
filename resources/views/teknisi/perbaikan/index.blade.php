@@ -21,14 +21,6 @@
         </div>
     </x-slot>
 
-    @php
-        $kelasApproval = [
-            \App\Models\Maintenance::APPROVAL_PENDING => 'bg-amber-100 text-amber-900 ring-amber-300',
-            \App\Models\Maintenance::APPROVAL_APPROVED => 'bg-emerald-100 text-emerald-800 ring-emerald-300',
-            \App\Models\Maintenance::APPROVAL_REJECTED => 'bg-red-100 text-red-700 ring-red-300',
-        ];
-    @endphp
-
     <div class="py-12">
         <div class="max-w-7xl mx-auto space-y-6 sm:px-6 lg:px-8">
             @if (session('status'))
@@ -62,8 +54,8 @@
                                         <p class="font-mono font-medium text-neutral-900">{{ $repair->device?->device_code ?? '—' }}</p>
                                         <p class="text-neutral-700">{{ $repair->device?->business?->name ?? '—' }}</p>
                                     </div>
-                                    <span class="inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold ring-1 ring-inset {{ $kelasApproval[$repair->approval_status] ?? 'bg-neutral-100 text-neutral-700 ring-neutral-300' }}">
-                                        {{ $repair->approvalLabel() }}
+                                    <span class="inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold ring-1 ring-inset {{ $repair->repairStageBadgeClass() }}">
+                                        {{ $repair->repairStageLabel() }}
                                     </span>
                                 </div>
                                 <p class="text-xs text-neutral-600">
@@ -130,8 +122,8 @@
                                             <span class="line-clamp-3 whitespace-pre-line">{{ $repair->notes ?? '—' }}</span>
                                         </td>
                                         <td class="whitespace-nowrap px-6 py-4 text-sm">
-                                            <span class="inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold ring-1 ring-inset {{ $kelasApproval[$repair->approval_status] ?? 'bg-neutral-100 text-neutral-700 ring-neutral-300' }}">
-                                                {{ $repair->approvalLabel() }}
+                                            <span class="inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold ring-1 ring-inset {{ $repair->repairStageBadgeClass() }}">
+                                                {{ $repair->repairStageLabel() }}
                                             </span>
                                         </td>
                                     </tr>
