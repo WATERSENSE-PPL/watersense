@@ -23,7 +23,7 @@ class DeviceInventoryController extends Controller
             : Maintenance::query()
                 ->whereIn('device_id', $deviceIds)
                 ->where('type', Maintenance::TYPE_REPAIR)
-                ->where('approval_status', Maintenance::APPROVAL_PENDING)
+                ->whereIn('approval_status', [Maintenance::APPROVAL_PENDING, Maintenance::APPROVAL_RESCHEDULE_PROPOSED])
                 ->where('status', Maintenance::STATUS_SCHEDULED)
                 ->pluck('device_id')
                 ->flip();

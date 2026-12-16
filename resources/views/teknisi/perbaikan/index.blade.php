@@ -22,11 +22,7 @@
     </x-slot>
 
     @php
-        $kelasApproval = [
-            \App\Models\Maintenance::APPROVAL_PENDING => 'bg-amber-100 text-amber-900 ring-amber-300',
-            \App\Models\Maintenance::APPROVAL_APPROVED => 'bg-emerald-100 text-emerald-800 ring-emerald-300',
-            \App\Models\Maintenance::APPROVAL_REJECTED => 'bg-red-100 text-red-700 ring-red-300',
-        ];
+        $timezone = config('app.timezone', 'Asia/Jakarta');
     @endphp
 
     <div class="py-12">
@@ -62,7 +58,7 @@
                                         <p class="font-mono font-medium text-neutral-900">{{ $repair->device?->device_code ?? '—' }}</p>
                                         <p class="text-neutral-700">{{ $repair->device?->business?->name ?? '—' }}</p>
                                     </div>
-                                    <span class="inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold ring-1 ring-inset {{ $kelasApproval[$repair->approval_status] ?? 'bg-neutral-100 text-neutral-700 ring-neutral-300' }}">
+                                    <span class="inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold ring-1 ring-inset {{ $repair->approvalBadgeClass() }}">
                                         {{ $repair->approvalLabel() }}
                                     </span>
                                 </div>
@@ -71,12 +67,26 @@
                                     · Pelaku Usaha: {{ $repair->device?->business?->owner?->name ?? '—' }}
                                 </p>
                                 <p class="text-xs text-neutral-700">
-                                    Jadwal: {{ $repair->scheduled_at->timezone(config('app.timezone'))->format('d-m-Y H:i') }}
+                                    Jadwal: {{ $repair->scheduled_at->timezone($timezone)->format('d-m-Y H:i') }}
                                     @if ($repair->end_at)
-                                        – {{ $repair->end_at->timezone(config('app.timezone'))->format('H:i') }}
+                                        – {{ $repair->end_at->timezone($timezone)->format('H:i') }}
                                     @endif
                                 </p>
+                                @if ($repair->proposed_scheduled_at && $repair->approval_status === \App\Models\Maintenance::APPROVAL_RESCHEDULE_PROPOSED)
+                                    <p class="text-xs font-medium text-sky-900">
+                                        Usulan baru: {{ $repair->proposed_scheduled_at->timezone($timezone)->format('d-m-Y H:i') }}
+                                        @if ($repair->proposed_end_at)
+                                            – {{ $repair->proposed_end_at->timezone($timezone)->format('H:i') }}
+                                        @endif
+                                    </p>
+                                @endif
                                 <p class="whitespace-pre-line text-neutral-600">{{ $repair->notes ?? '—' }}</p>
+                                <div>
+                                    <a href="{{ route('teknisi.perbaikan.show', $repair) }}"
+                                        class="inline-flex items-center font-mono text-xs font-semibold uppercase tracking-widest text-primary-700 hover:underline">
+                                        Lihat Detail
+                                    </a>
+                                </div>
                             </li>
                         @endforeach
                     </ul>
@@ -92,6 +102,7 @@
                                     <th scope="col" class="px-6 py-3 text-left font-mono text-xs uppercase tracking-widest text-neutral-500">Jadwal Perbaikan</th>
                                     <th scope="col" class="px-6 py-3 text-left font-mono text-xs uppercase tracking-widest text-neutral-500">Catatan Teknisi</th>
                                     <th scope="col" class="px-6 py-3 text-left font-mono text-xs uppercase tracking-widest text-neutral-500">Status Persetujuan</th>
+                                    <th scope="col" class="px-6 py-3 text-left font-mono text-xs uppercase tracking-widest text-neutral-500">Aksi</th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-neutral-200 bg-white">
@@ -117,22 +128,36 @@
                                         </td>
                                         <td class="whitespace-nowrap px-6 py-4 text-sm text-neutral-700">
                                             <span class="block font-medium text-neutral-900">
-                                                {{ $repair->scheduled_at->timezone(config('app.timezone'))->format('d-m-Y') }}
+                                                {{ $repair->scheduled_at->timezone($timezone)->format('d-m-Y') }}
                                             </span>
                                             <span class="block font-mono text-xs text-neutral-500">
-                                                {{ $repair->scheduled_at->timezone(config('app.timezone'))->format('H:i') }}
+                                                {{ $repair->scheduled_at->timezone($timezone)->format('H:i') }}
                                                 @if ($repair->end_at)
-                                                    – {{ $repair->end_at->timezone(config('app.timezone'))->format('H:i') }}
+                                                    – {{ $repair->end_at->timezone($timezone)->format('H:i') }}
                                                 @endif
                                             </span>
+                                            @if ($repair->proposed_scheduled_at && $repair->approval_status === \App\Models\Maintenance::APPROVAL_RESCHEDULE_PROPOSED)
+                                                <span class="mt-1 block font-mono text-xs font-medium text-sky-900">
+                                                    Usulan: {{ $repair->proposed_scheduled_at->timezone($timezone)->format('d-m-Y H:i') }}
+                                                    @if ($repair->proposed_end_at)
+                                                        – {{ $repair->proposed_end_at->timezone($timezone)->format('H:i') }}
+                                                    @endif
+                                                </span>
+                                            @endif
                                         </td>
                                         <td class="max-w-xs px-6 py-4 text-sm text-neutral-700">
                                             <span class="line-clamp-3 whitespace-pre-line">{{ $repair->notes ?? '—' }}</span>
                                         </td>
                                         <td class="whitespace-nowrap px-6 py-4 text-sm">
-                                            <span class="inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold ring-1 ring-inset {{ $kelasApproval[$repair->approval_status] ?? 'bg-neutral-100 text-neutral-700 ring-neutral-300' }}">
+                                            <span class="inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold ring-1 ring-inset {{ $repair->approvalBadgeClass() }}">
                                                 {{ $repair->approvalLabel() }}
                                             </span>
+                                        </td>
+                                        <td class="whitespace-nowrap px-6 py-4 text-sm">
+                                            <a href="{{ route('teknisi.perbaikan.show', $repair) }}"
+                                                class="inline-flex items-center rounded-lg border border-neutral-300 px-3 py-1.5 font-mono text-xs font-semibold uppercase tracking-widest text-neutral-700 transition hover:bg-neutral-100">
+                                                {{ $repair->approval_status === \App\Models\Maintenance::APPROVAL_RESCHEDULE_PROPOSED ? 'Tinjau Usulan' : 'Detail' }}
+                                            </a>
                                         </td>
                                     </tr>
                                 @endforeach

@@ -80,6 +80,13 @@
                             </svg>
                             <span class="hidden whitespace-nowrap text-xs font-medium lg:inline">Jadwal lab</span>
                         </a>
+                        <a href="{{ route('usaha.perbaikan.index') }}" aria-label="Persetujuan Perbaikan" title="Persetujuan Perbaikan"
+                            class="inline-flex h-10 shrink-0 items-center gap-2 rounded-lg px-2.5 transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700 {{ request()->routeIs('usaha.perbaikan.*') ? 'bg-primary-50 text-primary-800' : 'text-gray-500 hover:bg-gray-100 hover:text-gray-800' }}">
+                            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5 shrink-0">
+                                <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
+                            </svg>
+                            <span class="hidden whitespace-nowrap text-xs font-medium lg:inline">Perbaikan</span>
+                        </a>
                     @endif
                     @if (Auth::user()->role === \App\Enums\Role::TeknisiOperasional)
                         <a href="{{ route('teknisi.master.index') }}" aria-label="Master Data" title="Master Data"
@@ -235,6 +242,12 @@
                             <path d="M16 3v4M8 3v4M3 10h18M8 14h3M8 17h6" />
                         </svg>
                         Jadwal Data Lab
+                    </a>
+                    <a href="{{ route('usaha.perbaikan.index') }}" @click="open = false" class="flex min-h-11 items-center gap-3 px-4 text-sm font-medium hover:bg-gray-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700 {{ request()->routeIs('usaha.perbaikan.*') ? 'bg-primary-50 text-primary-800' : 'text-gray-700 hover:text-primary-800' }}">
+                        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5">
+                            <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
+                        </svg>
+                        Persetujuan Perbaikan
                     </a>
                 @endif
                 @if (Auth::user()->role === \App\Enums\Role::TeknisiOperasional)

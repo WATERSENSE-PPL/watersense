@@ -21,6 +21,7 @@ use App\Http\Controllers\Teknisi\RepairScheduleController;
 use App\Http\Controllers\Teknisi\SensorHistoryController;
 use App\Http\Controllers\Usaha\ComplianceReportController;
 use App\Http\Controllers\Usaha\PanduanController;
+use App\Http\Controllers\Usaha\RepairApprovalController;
 use App\Http\Controllers\WarningLetterController;
 use App\Http\Controllers\WaterQualityController;
 use App\Models\Tank;
@@ -49,6 +50,13 @@ Route::middleware('auth')->group(function () {
         // Surat peringatan/rekomendasi dari pengawas kawasan (WAT-28)
         Route::get('/surat', [BusinessLetterController::class, 'index'])->name('usaha.surat.index');
         Route::get('/surat/{letter}', [BusinessLetterController::class, 'show'])->name('usaha.surat.show');
+
+        // Persetujuan jadwal perbaikan perangkat (WAT-22)
+        Route::get('/perbaikan', [RepairApprovalController::class, 'index'])->name('usaha.perbaikan.index');
+        Route::get('/perbaikan/{maintenance}', [RepairApprovalController::class, 'show'])->name('usaha.perbaikan.show');
+        Route::post('/perbaikan/{maintenance}/setujui', [RepairApprovalController::class, 'approve'])->name('usaha.perbaikan.approve');
+        Route::post('/perbaikan/{maintenance}/usul-jadwal', [RepairApprovalController::class, 'proposeReschedule'])->name('usaha.perbaikan.propose');
+        Route::post('/perbaikan/{maintenance}/tolak', [RepairApprovalController::class, 'reject'])->name('usaha.perbaikan.reject');
     });
 
     // Dashboard dan fitur operasional teknisi
@@ -83,10 +91,13 @@ Route::middleware('auth')->group(function () {
         // Inventaris perangkat IoT (WAT-19)
         Route::get('/inventaris', [DeviceInventoryController::class, 'index'])->name('inventaris.index');
 
-        // Pengajuan jadwal perbaikan perangkat (WAT-32)
+        // Pengajuan jadwal perbaikan perangkat (WAT-32 & konfirmasi usulan WAT-22)
         Route::get('/perbaikan', [RepairScheduleController::class, 'index'])->name('perbaikan.index');
         Route::get('/perbaikan/ajukan/{device}', [RepairScheduleController::class, 'create'])->name('perbaikan.create');
         Route::post('/perbaikan/ajukan/{device}', [RepairScheduleController::class, 'store'])->name('perbaikan.store');
+        Route::get('/perbaikan/{maintenance}', [RepairScheduleController::class, 'show'])->name('perbaikan.show');
+        Route::post('/perbaikan/{maintenance}/setujui-usulan', [RepairScheduleController::class, 'approveReschedule'])->name('perbaikan.approve-reschedule');
+        Route::post('/perbaikan/{maintenance}/tolak-usulan', [RepairScheduleController::class, 'rejectReschedule'])->name('perbaikan.reject-reschedule');
 
         // Riwayat perawatan perangkat (WAT-23)
         Route::get('/riwayat-perawatan', [MaintenanceLogController::class, 'index'])->name('riwayat.index');
