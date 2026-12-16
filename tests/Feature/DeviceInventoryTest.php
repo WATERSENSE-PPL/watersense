@@ -113,30 +113,30 @@ class DeviceInventoryTest extends TestCase
             ]);
     }
 
-    public function test_perhitungan_status_pemeliharaan_dinamis_dan_tanpa_tombol_ajukan_perbaikan_otomatis(): void
+    public function test_perhitungan_status_pemeliharaan_dinamis_dan_entry_point_hanya_untuk_perlu_ditinjau(): void
     {
         Carbon::setTestNow(Carbon::parse('2026-12-16 10:00:00', 'Asia/Jakarta'));
         $business = Business::factory()->create();
 
-        Device::factory()->create([
+        $dev59 = Device::factory()->create([
             'business_id' => $business->id,
             'device_code' => 'DEV-59',
             'installed_at' => Carbon::today('Asia/Jakarta')->subDays(59)->toDateString(),
         ]);
 
-        Device::factory()->create([
+        $dev60 = Device::factory()->create([
             'business_id' => $business->id,
             'device_code' => 'DEV-60',
             'installed_at' => Carbon::today('Asia/Jakarta')->subDays(60)->toDateString(),
         ]);
 
-        Device::factory()->create([
+        $dev180 = Device::factory()->create([
             'business_id' => $business->id,
             'device_code' => 'DEV-180',
             'installed_at' => Carbon::today('Asia/Jakarta')->subDays(180)->toDateString(),
         ]);
 
-        Device::factory()->create([
+        $devNull = Device::factory()->create([
             'business_id' => $business->id,
             'device_code' => 'DEV-NULL',
             'installed_at' => null,
@@ -153,7 +153,11 @@ class DeviceInventoryTest extends TestCase
             ->assertSee('Perlu Ditinjau')
             ->assertSee('Perlu Diinspeksi')
             ->assertSee('Belum Ada Data')
-            ->assertDontSee('Ajukan Perbaikan');
+            ->assertSee('Ajukan Perbaikan')
+            ->assertSee(route('teknisi.perbaikan.create', $dev60), false)
+            ->assertDontSee(route('teknisi.perbaikan.create', $dev59), false)
+            ->assertDontSee(route('teknisi.perbaikan.create', $dev180), false)
+            ->assertDontSee(route('teknisi.perbaikan.create', $devNull), false);
     }
 
     public function test_halaman_inventaris_kosong_menampilkan_empty_state(): void

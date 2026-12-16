@@ -17,6 +17,7 @@ use App\Http\Controllers\Teknisi\BakController;
 use App\Http\Controllers\Teknisi\BusinessController;
 use App\Http\Controllers\Teknisi\DeviceInventoryController;
 use App\Http\Controllers\Teknisi\MasterDataController;
+use App\Http\Controllers\Teknisi\RepairScheduleController;
 use App\Http\Controllers\Teknisi\SensorHistoryController;
 use App\Http\Controllers\Usaha\ComplianceReportController;
 use App\Http\Controllers\Usaha\PanduanController;
@@ -81,6 +82,11 @@ Route::middleware('auth')->group(function () {
 
         // Inventaris perangkat IoT (WAT-19)
         Route::get('/inventaris', [DeviceInventoryController::class, 'index'])->name('inventaris.index');
+
+        // Pengajuan jadwal perbaikan perangkat (WAT-32)
+        Route::get('/perbaikan', [RepairScheduleController::class, 'index'])->name('perbaikan.index');
+        Route::get('/perbaikan/ajukan/{device}', [RepairScheduleController::class, 'create'])->name('perbaikan.create');
+        Route::post('/perbaikan/ajukan/{device}', [RepairScheduleController::class, 'store'])->name('perbaikan.store');
 
         // Riwayat perawatan perangkat (WAT-23)
         Route::get('/riwayat-perawatan', [MaintenanceLogController::class, 'index'])->name('riwayat.index');

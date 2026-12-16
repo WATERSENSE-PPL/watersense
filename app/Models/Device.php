@@ -59,6 +59,11 @@ class Device extends Model
         return $this->hasMany(MaintenanceLog::class);
     }
 
+    public function maintenances(): HasMany
+    {
+        return $this->hasMany(Maintenance::class);
+    }
+
     public function labData(): HasMany
     {
         return $this->hasMany(LabData::class);

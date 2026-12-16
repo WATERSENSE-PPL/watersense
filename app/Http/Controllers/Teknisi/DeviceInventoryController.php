@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Teknisi;
 
 use App\Http\Controllers\Controller;
 use App\Models\Device;
+use App\Models\Maintenance;
 use App\Services\DeviceMaintenanceStatusService;
 use Illuminate\View\View;
 
@@ -12,13 +13,29 @@ class DeviceInventoryController extends Controller
     public function index(DeviceMaintenanceStatusService $statusService): View
     {
         $devices = Device::query()
-            ->with(['business', 'tank'])
+            ->with(['business.owner', 'tank'])
             ->latest('id')
             ->paginate(15);
 
-        $maintenanceStatuses = $devices->getCollection()->mapWithKeys(
-            fn (Device $device) => [$device->id => $statusService->evaluate($device)]
-        );
+        $deviceIds = $devices->getCollection()->pluck('id');
+        $pendingRepairDeviceIds = $deviceIds->isEmpty()
+            ? collect()
+            : Maintenance::query()
+                ->whereIn('device_id', $deviceIds)
+                ->where('type', Maintenance::TYPE_REPAIR)
+                ->where('approval_status', Maintenance::APPROVAL_PENDING)
+                ->where('status', Maintenance::STATUS_SCHEDULED)
+                ->pluck('device_id')
+                ->flip();
+
+        $maintenanceStatuses = $devices->getCollection()->mapWithKeys(function (Device $device) use ($statusService, $pendingRepairDeviceIds) {
+            $evaluation = $statusService->evaluate($device);
+            $evaluation['can_request_repair'] = $evaluation['status'] === DeviceMaintenanceStatusService::STATUS_REVIEW;
+            $evaluation['has_pending_repair'] = $pendingRepairDeviceIds->has($device->id);
+            $evaluation['has_business_owner'] = (bool) ($device->business && $device->business->owner);
+
+            return [$device->id => $evaluation];
+        });
 
         $summary = [
             'total' => 0,
@@ -42,14 +59,10 @@ class DeviceInventoryController extends Controller
                 };
             });
 
-        // Route pengajuan perbaikan WAT-32 belum tersedia di routes/web.php.
-        $wat32EntryRoute = null;
-
         return view('teknisi.inventaris.index', [
             'devices' => $devices,
             'maintenanceStatuses' => $maintenanceStatuses,
             'summary' => $summary,
-            'wat32EntryRoute' => $wat32EntryRoute,
         ]);
     }
 }

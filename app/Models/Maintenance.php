@@ -2,21 +2,48 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
-/** Jadwal perawatan bak (PBI #17-#19, #21). Hasil pekerjaan dicatat di MaintenanceLog. */
+/** Jadwal perawatan bak & pengajuan perbaikan perangkat (PBI #17-#19, #21, WAT-22, WAT-32). */
 class Maintenance extends Model
 {
+    public const TYPE_CLEANING = 'cleaning';
+
+    public const TYPE_REPAIR = 'repair';
+
+    public const APPROVAL_NOT_REQUIRED = 'not_required';
+
+    public const APPROVAL_PENDING = 'pending';
+
+    public const APPROVAL_APPROVED = 'approved';
+
+    public const APPROVAL_REJECTED = 'rejected';
+
+    public const STATUS_SCHEDULED = 'scheduled';
+
+    public const STATUS_DONE = 'done';
+
+    public const STATUS_CANCELLED = 'cancelled';
+
+    public const APPROVAL_LABELS = [
+        self::APPROVAL_NOT_REQUIRED => 'Tidak perlu persetujuan',
+        self::APPROVAL_PENDING => 'Menunggu persetujuan pelaku usaha',
+        self::APPROVAL_APPROVED => 'Disetujui',
+        self::APPROVAL_REJECTED => 'Ditolak',
+    ];
+
     protected $fillable = [
-        'tank_id', 'type', 'title', 'scheduled_at', 'cycle_days', 'reminded_at',
-        'approval_status', 'approved_by', 'approved_at', 'status',
-        'created_by',
+        'tank_id', 'device_id', 'type', 'title', 'notes', 'scheduled_at', 'end_at',
+        'cycle_days', 'reminded_at', 'approval_status', 'approved_by', 'approved_at',
+        'status', 'created_by',
     ];
 
     protected $casts = [
         'scheduled_at' => 'datetime',
+        'end_at' => 'datetime',
         'reminded_at' => 'datetime',
         'approved_at' => 'datetime',
     ];
@@ -71,6 +98,25 @@ class Maintenance extends Model
     public function tank(): BelongsTo
     {
         return $this->belongsTo(Tank::class);
+    }
+
+    public function device(): BelongsTo
+    {
+        return $this->belongsTo(Device::class);
+    }
+
+    public function scopePendingRepairForDevice(Builder $query, int $deviceId): Builder
+    {
+        return $query
+            ->where('device_id', $deviceId)
+            ->where('type', self::TYPE_REPAIR)
+            ->where('approval_status', self::APPROVAL_PENDING)
+            ->where('status', self::STATUS_SCHEDULED);
+    }
+
+    public function approvalLabel(): string
+    {
+        return self::APPROVAL_LABELS[$this->approval_status] ?? ucfirst((string) $this->approval_status);
     }
 
     public function creator(): BelongsTo
