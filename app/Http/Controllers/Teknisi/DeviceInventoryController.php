@@ -30,7 +30,7 @@ class DeviceInventoryController extends Controller
             ->select('device_id', DB::raw('MAX(performed_at) as last_inspected_at'))
             ->groupBy('device_id');
 
-        $referenceDate = "COALESCE(latest_inspections.last_inspected_at, devices.installed_at)";
+        $referenceDate = 'COALESCE(latest_inspections.last_inspected_at, devices.installed_at)';
 
         $summary = Device::query()
             ->leftJoinSub($latestInspection, 'latest_inspections', function ($join) {
