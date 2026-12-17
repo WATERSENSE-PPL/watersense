@@ -15,7 +15,12 @@ class RejectRepairScheduleRequest extends FormRequest
 
         return $this->user()?->role === Role::PelakuUsaha
             && $maintenance instanceof Maintenance
-            && $maintenance->isOwnedByBusinessOwner($this->user());
+            && $maintenance->type === Maintenance::TYPE_REPAIR;
+    }
+
+    protected function failedAuthorization(): void
+    {
+        abort(404);
     }
 
     public function rules(): array

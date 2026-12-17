@@ -41,7 +41,7 @@
                     {{ session('error') }}
                 </div>
             @endif
-            @if ($devices->isEmpty())
+            @if ($devices->total() === 0)
                 <section class="flex flex-col items-center rounded-lg bg-white px-6 py-16 text-center shadow-sm sm:rounded-lg">
                     <span class="flex h-14 w-14 items-center justify-center rounded-full bg-primary-50 text-primary-700">
                         <svg class="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

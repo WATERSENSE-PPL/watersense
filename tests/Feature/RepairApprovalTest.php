@@ -153,16 +153,16 @@ class RepairApprovalTest extends TestCase
         $otherOwner = User::factory()->create(['role' => Role::PelakuUsaha]);
         $repair = $this->buatPengajuanPerbaikan($owner);
 
-        $this->actingAs($otherOwner)->get(route('usaha.perbaikan.show', $repair))->assertForbidden();
-        $this->actingAs($otherOwner)->post(route('usaha.perbaikan.approve', $repair))->assertForbidden();
+        $this->actingAs($otherOwner)->get(route('usaha.perbaikan.show', $repair))->assertNotFound();
+        $this->actingAs($otherOwner)->post(route('usaha.perbaikan.approve', $repair))->assertNotFound();
         $this->actingAs($otherOwner)->post(route('usaha.perbaikan.propose', $repair), [
             'repair_date' => '2026-12-20',
             'start_time' => '10:00',
             'end_time' => '12:00',
-        ])->assertForbidden();
+        ])->assertNotFound();
         $this->actingAs($otherOwner)->post(route('usaha.perbaikan.reject', $repair), [
             'rejection_reason' => 'Bukan pemilik namun mencoba menolak.',
-        ])->assertForbidden();
+        ])->assertNotFound();
 
         $this->assertSame(Maintenance::APPROVAL_PENDING, $repair->fresh()->approval_status);
     }
@@ -362,5 +362,82 @@ class RepairApprovalTest extends TestCase
                 'rejection_reason' => 'Tidak berhak.',
             ])->assertForbidden();
         }
+    }
+
+    public function test_approval_ditolak_jika_jadwal_sudah_lewat(): void
+    {
+        $owner = User::factory()->create(['role' => Role::PelakuUsaha]);
+        $repair = $this->buatPengajuanPerbaikan($owner, maintenanceOverride: [
+            'scheduled_at' => Carbon::parse('2026-12-16 07:00', 'Asia/Jakarta'),
+            'end_at' => Carbon::parse('2026-12-16 07:30', 'Asia/Jakarta'),
+        ]);
+
+        $this->actingAs($owner)
+            ->post(route('usaha.perbaikan.approve', $repair))
+            ->assertRedirect(route('usaha.perbaikan.show', $repair))
+            ->assertSessionHas('error');
+
+        $this->assertSame(Maintenance::APPROVAL_PENDING, $repair->fresh()->approval_status);
+    }
+
+    public function test_approval_ditolak_jika_bentrok_dengan_jadwal_disetujui_lain(): void
+    {
+        $owner = User::factory()->create(['role' => Role::PelakuUsaha]);
+        $repair = $this->buatPengajuanPerbaikan($owner);
+        $other = $this->buatPengajuanPerbaikan($owner, maintenanceOverride: [
+            'device_id' => $repair->device_id,
+            'tank_id' => $repair->tank_id,
+            'scheduled_at' => Carbon::parse('2026-12-18 10:00', 'Asia/Jakarta'),
+            'end_at' => Carbon::parse('2026-12-18 12:00', 'Asia/Jakarta'),
+            'approval_status' => Maintenance::APPROVAL_APPROVED,
+            'approved_by' => $owner->id,
+            'approved_at' => now(),
+        ]);
+
+        $this->assertNotSame($repair->id, $other->id);
+
+        $this->actingAs($owner)
+            ->post(route('usaha.perbaikan.approve', $repair))
+            ->assertRedirect(route('usaha.perbaikan.show', $repair))
+            ->assertSessionHas('error');
+
+        $this->assertSame(Maintenance::APPROVAL_PENDING, $repair->fresh()->approval_status);
+    }
+
+    public function test_format_tanggal_usulan_tidak_valid_mengembalikan_validation_error(): void
+    {
+        $owner = User::factory()->create(['role' => Role::PelakuUsaha]);
+        $repair = $this->buatPengajuanPerbaikan($owner);
+
+        $this->actingAs($owner)
+            ->from(route('usaha.perbaikan.show', $repair))
+            ->post(route('usaha.perbaikan.propose', $repair), [
+                'repair_date' => '18/12/2026',
+                'start_time' => '10:00',
+                'end_time' => '11:00',
+            ])
+            ->assertRedirect(route('usaha.perbaikan.show', $repair))
+            ->assertSessionHasErrors('repair_date');
+    }
+
+    public function test_akses_non_perbaikan_mengembalikan_404_konsisten(): void
+    {
+        $owner = User::factory()->create(['role' => Role::PelakuUsaha]);
+        $teknisi = User::factory()->create(['role' => Role::TeknisiOperasional]);
+        $business = Business::factory()->create(['owner_id' => $owner->id]);
+        $tank = Tank::forPoint($business->id, InstallationPoint::Outlet);
+        $cleaning = Maintenance::query()->create([
+            'tank_id' => $tank->id,
+            'type' => Maintenance::TYPE_CLEANING,
+            'title' => 'Pembersihan',
+            'scheduled_at' => Carbon::parse('2026-12-20 08:00', 'Asia/Jakarta'),
+            'cycle_days' => 30,
+            'approval_status' => Maintenance::APPROVAL_NOT_REQUIRED,
+            'status' => Maintenance::STATUS_SCHEDULED,
+            'created_by' => $teknisi->id,
+        ]);
+
+        $this->actingAs($owner)->get(route('usaha.perbaikan.show', $cleaning))->assertNotFound();
+        $this->actingAs($owner)->post(route('usaha.perbaikan.approve', $cleaning))->assertNotFound();
     }
 }

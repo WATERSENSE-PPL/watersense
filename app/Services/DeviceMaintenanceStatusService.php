@@ -101,16 +101,20 @@ class DeviceMaintenanceStatusService
     }
 
     /**
-     * Saat ini skema tabel inspeksi perangkat belum tersedia di repository.
-     * Method ini disiapkan agar jika relasi/data inspeksi tersedia nanti,
-     * evaluasi otomatis memakainya tanpa mengarang data palsu.
+     * Mengambil inspeksi terbaru dari relasi/log yang tersedia.
+     *
+     * Prioritas:
+     * 1. Relasi latestInspection (jika ada di model)
+     * 2. Maintenance log terbaru sebagai catatan inspeksi/pemeliharaan perangkat
      *
      * @return array{date: CarbonInterface|string|null, result: string|null, needs_repair: bool}|null
      */
     protected function resolveInspection(Device $device): ?array
     {
-        if (method_exists($device, 'latestInspection') && $device->relationLoaded('latestInspection')) {
-            $latest = $device->getRelation('latestInspection');
+        if (method_exists($device, 'latestInspection')) {
+            $latest = $device->relationLoaded('latestInspection')
+                ? $device->getRelation('latestInspection')
+                : $device->latestInspection()->first();
 
             if ($latest !== null) {
                 $result = $latest->result ?? $latest->status ?? null;
@@ -119,6 +123,42 @@ class DeviceMaintenanceStatusService
                     'date' => $latest->inspected_at ?? $latest->performed_at ?? $latest->created_at ?? null,
                     'result' => is_string($result) ? $result : null,
                     'needs_repair' => (bool) ($latest->needs_repair ?? ($result === 'Perlu Perbaikan')),
+                ];
+            }
+        }
+
+        if (method_exists($device, 'latestMaintenanceLog')) {
+            $latest = $device->relationLoaded('latestMaintenanceLog')
+                ? $device->getRelation('latestMaintenanceLog')
+                : ($device->exists ? $device->latestMaintenanceLog()->first() : null);
+
+            if ($latest !== null) {
+                $result = is_string($latest->result ?? null) ? $latest->result : null;
+                $needsFollowUp = $result === \App\Models\MaintenanceLog::RESULT_NEEDS_FOLLOW_UP
+                    || (bool) ($latest->needs_repair ?? false);
+
+                return [
+                    'date' => $latest->performed_at ?? $latest->created_at ?? null,
+                    'result' => method_exists($latest, 'resultLabel') ? $latest->resultLabel() : $result,
+                    'needs_repair' => $needsFollowUp,
+                ];
+            }
+        }
+
+        if (method_exists($device, 'maintenanceLogs')) {
+            $latest = $device->relationLoaded('maintenanceLogs')
+                ? $device->maintenanceLogs->sortByDesc(fn ($log) => $log->performed_at ?? $log->created_at)->first()
+                : ($device->exists ? $device->maintenanceLogs()->latest('performed_at')->latest('id')->first() : null);
+
+            if ($latest !== null) {
+                $result = is_string($latest->result ?? null) ? $latest->result : null;
+                $needsFollowUp = $result === \App\Models\MaintenanceLog::RESULT_NEEDS_FOLLOW_UP
+                    || (bool) ($latest->needs_repair ?? false);
+
+                return [
+                    'date' => $latest->performed_at ?? $latest->created_at ?? null,
+                    'result' => method_exists($latest, 'resultLabel') ? $latest->resultLabel() : $result,
+                    'needs_repair' => $needsFollowUp,
                 ];
             }
         }

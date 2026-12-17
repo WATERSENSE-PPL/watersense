@@ -72,6 +72,20 @@
                     </form>
                 </section>
             @endif
+
+            @if ($repair->approval_status === \App\Models\Maintenance::APPROVAL_APPROVED && $repair->status === \App\Models\Maintenance::STATUS_SCHEDULED)
+                <section class="rounded-lg bg-white p-6 shadow-sm sm:rounded-lg space-y-3">
+                    <h2 class="font-semibold text-lg text-neutral">Selesaikan Perbaikan</h2>
+                    <p class="text-sm text-neutral-600">Tandai perbaikan ini selesai setelah pekerjaan di lapangan selesai dilakukan.</p>
+                    <form method="POST" action="{{ route('teknisi.perbaikan.complete', $repair) }}">
+                        @csrf
+                        <button type="submit"
+                            class="inline-flex items-center rounded-lg bg-primary-700 px-4 py-2.5 font-mono text-xs font-semibold uppercase tracking-widest text-white transition hover:bg-primary-800 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2">
+                            Tandai Selesai
+                        </button>
+                    </form>
+                </section>
+            @endif
         </div>
     </div>
 </x-app-layout>

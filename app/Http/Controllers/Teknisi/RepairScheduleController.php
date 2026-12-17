@@ -9,6 +9,7 @@ use App\Models\Maintenance;
 use App\Services\DeviceMaintenanceStatusService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class RepairScheduleController extends Controller
@@ -19,7 +20,8 @@ class RepairScheduleController extends Controller
             ->with(['device.business.owner', 'tank', 'creator', 'approver'])
             ->where('type', Maintenance::TYPE_REPAIR)
             ->latest('id')
-            ->paginate(15);
+            ->paginate(15)
+            ->withQueryString();
 
         return view('teknisi.perbaikan.index', [
             'repairs' => $repairs,
@@ -52,9 +54,9 @@ class RepairScheduleController extends Controller
                 ->with('error', 'Perangkat belum terhubung ke data usaha dan pelaku usaha.');
         }
 
-        if (Maintenance::pendingRepairForDevice($device->id)->exists()) {
+        if (Maintenance::blockingRepairForDevice($device->id)->exists()) {
             return to_route('teknisi.inventaris.index')
-                ->with('error', 'Perangkat ini sudah memiliki pengajuan perbaikan yang menunggu persetujuan.');
+                ->with('error', 'Perangkat ini sudah memiliki pengajuan/perbaikan aktif yang belum selesai.');
         }
 
         return view('teknisi.perbaikan.create', [
@@ -70,73 +72,107 @@ class RepairScheduleController extends Controller
         $endAt = Maintenance::combineDateAndTime($validated['repair_date'], $validated['end_time']);
         $actor = $request->user();
 
-        Maintenance::query()->create([
-            'device_id' => $device->id,
-            'tank_id' => $device->tank_id,
-            'type' => Maintenance::TYPE_REPAIR,
-            'title' => 'Perbaikan perangkat: '.$device->device_code,
-            'notes' => $validated['notes'],
-            'scheduled_at' => $scheduledAt,
-            'end_at' => $endAt,
-            'cycle_days' => null,
-            'approval_status' => Maintenance::APPROVAL_PENDING,
-            'status' => Maintenance::STATUS_SCHEDULED,
-            'created_by' => $actor->id,
-            'status_history' => [
-                Maintenance::historyEntry(
-                    'submitted',
-                    'Pengajuan jadwal perbaikan dibuat oleh teknisi',
-                    $actor,
-                    $scheduledAt,
-                    $endAt,
-                    $validated['notes'],
-                ),
-            ],
-        ]);
+        return DB::transaction(function () use ($device, $actor, $scheduledAt, $endAt, $validated): RedirectResponse {
+            $lockedDevice = Device::query()->whereKey($device->id)->lockForUpdate()->firstOrFail();
+            $lockedDevice->loadMissing(['business.owner', 'tank']);
 
-        return to_route('teknisi.perbaikan.index')
-            ->with('status', 'Pengajuan jadwal perbaikan berhasil dikirim ke pelaku usaha untuk diproses.');
+            if (Maintenance::blockingRepairForDevice($lockedDevice->id)->lockForUpdate()->exists()) {
+                return to_route('teknisi.inventaris.index')
+                    ->with('error', 'Perangkat ini sudah memiliki pengajuan/perbaikan aktif yang belum selesai.');
+            }
+
+            if (Maintenance::query()
+                ->overlappingApprovedForDevice($lockedDevice->id, $scheduledAt, $endAt)
+                ->lockForUpdate()
+                ->exists()) {
+                return to_route('teknisi.inventaris.index')
+                    ->with('error', 'Perangkat ini sudah memiliki jadwal perbaikan yang disetujui pada waktu tersebut.');
+            }
+
+            Maintenance::query()->create([
+                'device_id' => $lockedDevice->id,
+                'tank_id' => $lockedDevice->tank_id,
+                'type' => Maintenance::TYPE_REPAIR,
+                'title' => 'Perbaikan perangkat: '.$lockedDevice->device_code,
+                'notes' => $validated['notes'],
+                'scheduled_at' => $scheduledAt,
+                'end_at' => $endAt,
+                'cycle_days' => null,
+                'approval_status' => Maintenance::APPROVAL_PENDING,
+                'status' => Maintenance::STATUS_SCHEDULED,
+                'created_by' => $actor->id,
+                'status_history' => [
+                    Maintenance::historyEntry(
+                        'submitted',
+                        'Pengajuan jadwal perbaikan dibuat oleh teknisi',
+                        $actor,
+                        $scheduledAt,
+                        $endAt,
+                        $validated['notes'],
+                    ),
+                ],
+            ]);
+
+            return to_route('teknisi.perbaikan.index')
+                ->with('status', 'Pengajuan jadwal perbaikan berhasil dikirim ke pelaku usaha untuk diproses.');
+        });
     }
 
     public function approveReschedule(Request $request, Maintenance $maintenance): RedirectResponse
     {
         abort_if($maintenance->type !== Maintenance::TYPE_REPAIR, 404);
+        $now = now(config('app.timezone', 'Asia/Jakarta'));
 
-        if ($maintenance->approval_status !== Maintenance::APPROVAL_RESCHEDULE_PROPOSED || ! $maintenance->proposed_scheduled_at) {
-            return to_route('teknisi.perbaikan.show', $maintenance)
-                ->with('error', 'Pengajuan ini tidak memiliki usulan jadwal yang menunggu persetujuan teknisi.');
-        }
+        return DB::transaction(function () use ($maintenance, $request, $now): RedirectResponse {
+            $locked = Maintenance::query()->whereKey($maintenance->id)->lockForUpdate()->firstOrFail();
 
-        $actor = $request->user();
-        $maintenance->update([
-            'scheduled_at' => $maintenance->proposed_scheduled_at,
-            'end_at' => $maintenance->proposed_end_at,
-            'approval_status' => Maintenance::APPROVAL_APPROVED,
-            'approved_by' => $actor->id,
-            'approved_at' => now(),
-            'status' => Maintenance::STATUS_SCHEDULED,
-            'status_history' => $maintenance->withHistoryEntry(
-                'reschedule_approved',
-                'Usulan perubahan jadwal disetujui oleh teknisi',
-                $actor,
-                $maintenance->proposed_scheduled_at,
-                $maintenance->proposed_end_at,
-                $maintenance->proposal_notes,
-            ),
-        ]);
+            if ($locked->approval_status !== Maintenance::APPROVAL_RESCHEDULE_PROPOSED || ! $locked->proposed_scheduled_at) {
+                return to_route('teknisi.perbaikan.show', $locked)
+                    ->with('error', 'Pengajuan ini tidak memiliki usulan jadwal yang menunggu persetujuan teknisi.');
+            }
 
-        return to_route('teknisi.perbaikan.show', $maintenance)
-            ->with('status', 'Usulan jadwal perbaikan dari pelaku usaha telah disetujui.');
+            $proposedStart = $locked->proposed_scheduled_at->copy()->timezone(config('app.timezone', 'Asia/Jakarta'));
+            $proposedEnd = $locked->proposed_end_at?->copy()->timezone(config('app.timezone', 'Asia/Jakarta'));
+
+            if ($proposedStart->lt($now->copy()->startOfMinute())) {
+                return to_route('teknisi.perbaikan.show', $locked)
+                    ->with('error', 'Usulan jadwal yang sudah lewat tidak dapat disetujui. Minta pelaku usaha mengusulkan jadwal baru.');
+            }
+
+            if ($locked->device_id && Maintenance::query()
+                ->overlappingApprovedForDevice($locked->device_id, $proposedStart, $proposedEnd, $locked->id)
+                ->lockForUpdate()
+                ->exists()) {
+                return to_route('teknisi.perbaikan.show', $locked)
+                    ->with('error', 'Perangkat ini sudah memiliki jadwal perbaikan lain yang disetujui pada waktu tersebut.');
+            }
+
+            $actor = $request->user();
+            $locked->update([
+                'scheduled_at' => $locked->proposed_scheduled_at,
+                'end_at' => $locked->proposed_end_at,
+                'approval_status' => Maintenance::APPROVAL_APPROVED,
+                'approved_by' => $actor->id,
+                'approved_at' => $now,
+                'status' => Maintenance::STATUS_SCHEDULED,
+                'status_history' => $locked->withHistoryEntry(
+                    'reschedule_approved',
+                    'Usulan perubahan jadwal disetujui oleh teknisi',
+                    $actor,
+                    $locked->proposed_scheduled_at,
+                    $locked->proposed_end_at,
+                    $locked->proposal_notes,
+                ),
+            ]);
+
+            return to_route('teknisi.perbaikan.show', $locked)
+                ->with('status', 'Usulan jadwal perbaikan dari pelaku usaha telah disetujui.');
+        });
     }
 
     public function rejectReschedule(Request $request, Maintenance $maintenance): RedirectResponse
     {
         abort_if($maintenance->type !== Maintenance::TYPE_REPAIR, 404);
-
-        if ($maintenance->approval_status !== Maintenance::APPROVAL_RESCHEDULE_PROPOSED) {
-            return to_route('teknisi.perbaikan.show', $maintenance)
-                ->with('error', 'Pengajuan ini tidak memiliki usulan jadwal yang menunggu persetujuan teknisi.');
-        }
 
         $validated = $request->validate([
             'rejection_reason' => ['required', 'string', 'min:5', 'max:1000'],
@@ -146,24 +182,62 @@ class RepairScheduleController extends Controller
             'rejection_reason.max' => 'Alasan penolakan maksimal 1000 karakter.',
         ]);
 
-        $actor = $request->user();
-        $maintenance->update([
-            'approval_status' => Maintenance::APPROVAL_REJECTED,
-            'status' => Maintenance::STATUS_CANCELLED,
-            'approved_by' => $actor->id,
-            'approved_at' => now(),
-            'rejection_reason' => $validated['rejection_reason'],
-            'status_history' => $maintenance->withHistoryEntry(
-                'reschedule_rejected',
-                'Usulan perubahan jadwal ditolak oleh teknisi',
-                $actor,
-                $maintenance->proposed_scheduled_at,
-                $maintenance->proposed_end_at,
-                $validated['rejection_reason'],
-            ),
-        ]);
+        return DB::transaction(function () use ($maintenance, $request, $validated): RedirectResponse {
+            $locked = Maintenance::query()->whereKey($maintenance->id)->lockForUpdate()->firstOrFail();
 
-        return to_route('teknisi.perbaikan.show', $maintenance)
-            ->with('status', 'Usulan jadwal perbaikan telah ditolak.');
+            if ($locked->approval_status !== Maintenance::APPROVAL_RESCHEDULE_PROPOSED) {
+                return to_route('teknisi.perbaikan.show', $locked)
+                    ->with('error', 'Pengajuan ini tidak memiliki usulan jadwal yang menunggu persetujuan teknisi.');
+            }
+
+            $actor = $request->user();
+            $locked->update([
+                'approval_status' => Maintenance::APPROVAL_REJECTED,
+                'status' => Maintenance::STATUS_CANCELLED,
+                'approved_by' => $actor->id,
+                'approved_at' => now(),
+                'rejection_reason' => $validated['rejection_reason'],
+                'status_history' => $locked->withHistoryEntry(
+                    'reschedule_rejected',
+                    'Usulan perubahan jadwal ditolak oleh teknisi',
+                    $actor,
+                    $locked->proposed_scheduled_at,
+                    $locked->proposed_end_at,
+                    $validated['rejection_reason'],
+                ),
+            ]);
+
+            return to_route('teknisi.perbaikan.show', $locked)
+                ->with('status', 'Usulan jadwal perbaikan telah ditolak.');
+        });
+    }
+
+    public function complete(Request $request, Maintenance $maintenance): RedirectResponse
+    {
+        abort_if($maintenance->type !== Maintenance::TYPE_REPAIR, 404);
+
+        return DB::transaction(function () use ($maintenance, $request): RedirectResponse {
+            $locked = Maintenance::query()->whereKey($maintenance->id)->lockForUpdate()->firstOrFail();
+
+            if ($locked->approval_status !== Maintenance::APPROVAL_APPROVED || $locked->status !== Maintenance::STATUS_SCHEDULED) {
+                return to_route('teknisi.perbaikan.show', $locked)
+                    ->with('error', 'Hanya perbaikan yang sudah disetujui dan masih terjadwal yang dapat ditandai selesai.');
+            }
+
+            $actor = $request->user();
+            $locked->update([
+                'status' => Maintenance::STATUS_COMPLETED,
+                'status_history' => $locked->withHistoryEntry(
+                    'completed',
+                    'Perbaikan ditandai selesai oleh teknisi',
+                    $actor,
+                    $locked->scheduled_at,
+                    $locked->end_at,
+                ),
+            ]);
+
+            return to_route('teknisi.perbaikan.show', $locked)
+                ->with('status', 'Perbaikan berhasil ditandai selesai.');
+        });
     }
 }

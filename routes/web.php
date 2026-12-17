@@ -98,6 +98,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/perbaikan/{maintenance}', [RepairScheduleController::class, 'show'])->name('perbaikan.show');
         Route::post('/perbaikan/{maintenance}/setujui-usulan', [RepairScheduleController::class, 'approveReschedule'])->name('perbaikan.approve-reschedule');
         Route::post('/perbaikan/{maintenance}/tolak-usulan', [RepairScheduleController::class, 'rejectReschedule'])->name('perbaikan.reject-reschedule');
+        Route::post('/perbaikan/{maintenance}/selesai', [RepairScheduleController::class, 'complete'])->name('perbaikan.complete');
 
         // Riwayat perawatan perangkat (WAT-23)
         Route::get('/riwayat-perawatan', [MaintenanceLogController::class, 'index'])->name('riwayat.index');

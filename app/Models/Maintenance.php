@@ -28,6 +28,8 @@ class Maintenance extends Model
 
     public const STATUS_DONE = 'done';
 
+    public const STATUS_COMPLETED = 'completed';
+
     public const STATUS_CANCELLED = 'cancelled';
 
     public const APPROVAL_LABELS = [
@@ -126,6 +128,40 @@ class Maintenance extends Model
             ->where('type', self::TYPE_REPAIR)
             ->whereIn('approval_status', [self::APPROVAL_PENDING, self::APPROVAL_RESCHEDULE_PROPOSED])
             ->where('status', self::STATUS_SCHEDULED);
+    }
+
+    public function scopeBlockingRepairForDevice(Builder $query, int $deviceId): Builder
+    {
+        $now = now(config('app.timezone', 'Asia/Jakarta'))->startOfMinute();
+
+        return $query
+            ->where('device_id', $deviceId)
+            ->where('type', self::TYPE_REPAIR)
+            ->where('status', self::STATUS_SCHEDULED)
+            ->where(function (Builder $q) use ($now) {
+                $q->where('approval_status', self::APPROVAL_APPROVED)
+                    ->orWhere(function (Builder $pending) use ($now) {
+                        $pending->whereIn('approval_status', [self::APPROVAL_PENDING, self::APPROVAL_RESCHEDULE_PROPOSED])
+                            ->where(function (Builder $notExpired) use ($now) {
+                                $notExpired->where('scheduled_at', '>=', $now)
+                                    ->orWhere('proposed_scheduled_at', '>=', $now);
+                            });
+                    });
+            });
+    }
+
+    public function scopeOverlappingApprovedForDevice(Builder $query, int $deviceId, Carbon $start, ?Carbon $end, ?int $ignoreId = null): Builder
+    {
+        $end ??= $start->copy();
+
+        return $query
+            ->where('device_id', $deviceId)
+            ->where('type', self::TYPE_REPAIR)
+            ->where('approval_status', self::APPROVAL_APPROVED)
+            ->where('status', self::STATUS_SCHEDULED)
+            ->when($ignoreId, fn (Builder $q) => $q->whereKeyNot($ignoreId))
+            ->where('scheduled_at', '<=', $end)
+            ->whereRaw('COALESCE(end_at, scheduled_at) >= ?', [$start->toDateTimeString()]);
     }
 
     public function scopeForBusinessOwner(Builder $query, int $ownerId): Builder

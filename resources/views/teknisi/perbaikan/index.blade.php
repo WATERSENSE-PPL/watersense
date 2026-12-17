@@ -37,7 +37,7 @@
                 </div>
             @endif
 
-            @if ($repairs->isEmpty())
+            @if ($repairs->total() === 0)
                 <section class="flex flex-col items-center rounded-lg bg-white px-6 py-16 text-center shadow-sm sm:rounded-lg">
                     <h2 class="font-semibold text-lg text-neutral">Belum ada pengajuan jadwal perbaikan</h2>
                     <p class="mt-1 max-w-md text-sm text-neutral-600">

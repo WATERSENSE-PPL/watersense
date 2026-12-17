@@ -68,10 +68,10 @@ class StoreRepairScheduleRequest extends FormRequest
                     return;
                 }
 
-                if (Maintenance::pendingRepairForDevice($device->id)->exists()) {
+                if (Maintenance::blockingRepairForDevice($device->id)->exists()) {
                     $validator->errors()->add(
                         'device',
-                        'Perangkat ini sudah memiliki pengajuan perbaikan yang menunggu persetujuan.',
+                        'Perangkat ini sudah memiliki pengajuan/perbaikan aktif yang belum selesai.',
                     );
 
                     return;
