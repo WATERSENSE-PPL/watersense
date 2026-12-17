@@ -75,6 +75,9 @@
                     <a href="{{ route('usaha.jadwal-data-lab.index') }}" class="inline-flex min-h-11 items-center rounded-lg border border-primary-700 px-4 py-2 text-sm font-semibold text-primary-700 transition hover:bg-primary-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700">
                         Jadwal data lab
                     </a>
+                    <a href="{{ route('usaha.perbaikan.index') }}" class="inline-flex min-h-11 items-center rounded-lg border border-primary-700 px-4 py-2 text-sm font-semibold text-primary-700 transition hover:bg-primary-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700">
+                        Persetujuan perbaikan
+                    </a>
                 </div>
             </header>
 

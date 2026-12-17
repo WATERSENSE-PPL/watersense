@@ -21,6 +21,7 @@ class RoleAccessTest extends TestCase
         return [
             '/usaha/dashboard' => [Role::PelakuUsaha],
             '/usaha/panduan' => [Role::PelakuUsaha],
+            '/usaha/perbaikan' => [Role::PelakuUsaha],
             '/teknisi/dashboard' => [Role::TeknisiOperasional],
             '/teknisi/histori' => [Role::TeknisiOperasional],
             '/teknisi/master' => [Role::TeknisiOperasional],
@@ -33,6 +34,8 @@ class RoleAccessTest extends TestCase
             '/teknisi/perangkat' => [Role::TeknisiOperasional],
             '/teknisi/perangkat/daftar' => [Role::TeknisiOperasional],
             '/teknisi/perangkat/status' => [Role::TeknisiOperasional],
+            '/teknisi/inventaris' => [Role::TeknisiOperasional],
+            '/teknisi/perbaikan' => [Role::TeknisiOperasional],
             '/teknisi/pembacaan-sensor' => [Role::TeknisiOperasional],
             '/teknisi/insiden' => [Role::TeknisiOperasional],
             '/lab-data' => [Role::TeknisiOperasional],

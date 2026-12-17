@@ -9,8 +9,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   pint:
@@ -24,7 +24,7 @@ jobs:
           php-version: '8.2'
           extensions: mbstring, intl, dom, xml, xmlwriter, fileinfo, ctype, filter, iconv, openssl, session, tokenizer, curl, zip
           coverage: none
-      - uses: ramsey/composer-install@v3
+      - uses: ramsey/composer-install@v4
       - name: Check code style
         run: vendor/bin/pint --test
 
@@ -34,7 +34,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-2025, windows-2022, macos-26, macos-15]
+        os: [ubuntu-latest, windows-2022, windows-2025]
         php: ['8.2', '8.3', '8.4']
     runs-on: ${{ matrix.os }}
     steps:
@@ -44,7 +44,7 @@ jobs:
           php-version: ${{ matrix.php }}
           extensions: mbstring, intl, pdo_sqlite, sqlite3, ctype, dom, xml, xmlwriter, fileinfo, filter, iconv, openssl, session, tokenizer, curl, zip
           coverage: none
-      - uses: ramsey/composer-install@v3
+      - uses: ramsey/composer-install@v4
       - name: Prepare environment
         run: php -r "file_exists('.env') || copy('.env.example', '.env');"
       - name: Generate application key
@@ -78,7 +78,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-2025, windows-2022, macos-26, macos-15]
+        os: [ubuntu-latest, windows-2022, windows-2025]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v5

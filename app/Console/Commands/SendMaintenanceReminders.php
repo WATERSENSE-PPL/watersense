@@ -26,10 +26,33 @@ class SendMaintenanceReminders extends Command
         $jumlah = 0;
 
         Maintenance::query()
-            ->with('tank.business')
-            ->where('status', 'scheduled')
-            ->whereIn('approval_status', ['not_required', 'approved'])
+            ->with(['tank.business', 'device.business.owner'])
+            ->where('status', Maintenance::STATUS_SCHEDULED)
+            ->whereIn('approval_status', [Maintenance::APPROVAL_NOT_REQUIRED, Maintenance::APPROVAL_APPROVED])
+            ->where(function ($q) {
+                $q->where('type', Maintenance::TYPE_CLEANING)
+                    ->orWhere(function ($repair) {
+                        $repair->where('type', Maintenance::TYPE_REPAIR)
+                            ->whereNotNull('device_id');
+                    });
+            })
             ->each(function (Maintenance $maintenance) use ($teknisi, $now, &$jumlah) {
+                if ($maintenance->type === Maintenance::TYPE_REPAIR) {
+                    $device = $maintenance->device;
+                    $owner = $device?->business?->owner;
+                    if (! $device || ! $owner) {
+                        $maintenance->update([
+                            'status' => Maintenance::STATUS_CANCELLED,
+                            'approval_status' => $maintenance->approval_status === Maintenance::APPROVAL_APPROVED
+                                ? Maintenance::APPROVAL_APPROVED
+                                : Maintenance::APPROVAL_REJECTED,
+                            'rejection_reason' => $maintenance->rejection_reason ?: 'Dibatalkan otomatis karena perangkat/usaha terkait sudah tidak tersedia.',
+                        ]);
+
+                        return;
+                    }
+                }
+
                 $dueAt = $maintenance->reminderDueAt($now);
 
                 if (! $dueAt) {

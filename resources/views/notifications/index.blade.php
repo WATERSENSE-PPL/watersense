@@ -85,9 +85,9 @@
                                         @if ($isReminder)
                                             <p class="mt-2 text-sm font-semibold text-neutral-900">{{ $notification->data['title'] ?? 'Jadwal perawatan' }}</p>
                                             <p class="mt-1 text-sm leading-6 text-neutral-600">{{ $notification->data['message'] }}</p>
-                                            <a href="{{ route('teknisi.jadwal-pembersihan.index') }}"
+                                            <a href="{{ $notification->data['url'] ?? route('teknisi.jadwal-pembersihan.index') }}"
                                                 class="mt-3 inline-flex items-center rounded-lg bg-primary-700 px-3 py-2 font-mono text-xs font-semibold uppercase tracking-widest text-white transition hover:bg-primary-800 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2">
-                                                Lihat jadwal
+                                                {{ $notification->data['action_label'] ?? 'Lihat jadwal' }}
                                             </a>
                                         @elseif ($isLetter)
                                             <p class="mt-2 text-sm font-semibold text-neutral-900">{{ $notification->data['subject'] ?? 'Surat baru' }}</p>
