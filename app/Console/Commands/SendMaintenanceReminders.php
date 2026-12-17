@@ -48,6 +48,7 @@ class SendMaintenanceReminders extends Command
                                 : Maintenance::APPROVAL_REJECTED,
                             'rejection_reason' => $maintenance->rejection_reason ?: 'Dibatalkan otomatis karena perangkat/usaha terkait sudah tidak tersedia.',
                         ]);
+
                         return;
                     }
                 }

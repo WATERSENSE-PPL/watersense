@@ -41,7 +41,7 @@ return new class extends Migration
             if (Schema::hasColumn('maintenances', 'device_id')) {
                 try {
                     $table->dropForeign(['device_id']);
-                } catch (\Throwable $e) {
+                } catch (Throwable $e) {
                     // FK may not exist / have a different name on some drivers.
                 }
             }
@@ -50,7 +50,7 @@ return new class extends Migration
         Schema::table('maintenances', function (Blueprint $table) {
             try {
                 $table->dropIndex('maintenances_device_type_approval_idx');
-            } catch (\Throwable $e) {
+            } catch (Throwable $e) {
                 // Index may not exist.
             }
 

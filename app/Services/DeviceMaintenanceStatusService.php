@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Device;
+use App\Models\MaintenanceLog;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
 
@@ -134,7 +135,7 @@ class DeviceMaintenanceStatusService
 
             if ($latest !== null) {
                 $result = is_string($latest->result ?? null) ? $latest->result : null;
-                $needsFollowUp = $result === \App\Models\MaintenanceLog::RESULT_NEEDS_FOLLOW_UP
+                $needsFollowUp = $result === MaintenanceLog::RESULT_NEEDS_FOLLOW_UP
                     || (bool) ($latest->needs_repair ?? false);
 
                 return [
@@ -152,7 +153,7 @@ class DeviceMaintenanceStatusService
 
             if ($latest !== null) {
                 $result = is_string($latest->result ?? null) ? $latest->result : null;
-                $needsFollowUp = $result === \App\Models\MaintenanceLog::RESULT_NEEDS_FOLLOW_UP
+                $needsFollowUp = $result === MaintenanceLog::RESULT_NEEDS_FOLLOW_UP
                     || (bool) ($latest->needs_repair ?? false);
 
                 return [

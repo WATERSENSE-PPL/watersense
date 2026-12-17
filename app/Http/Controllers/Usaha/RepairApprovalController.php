@@ -8,6 +8,7 @@ use App\Http\Requests\Usaha\RejectRepairScheduleRequest;
 use App\Models\Maintenance;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class RepairApprovalController extends Controller
@@ -42,7 +43,7 @@ class RepairApprovalController extends Controller
         $this->authorizeRepair($request, $maintenance);
         $now = now(config('app.timezone', 'Asia/Jakarta'));
 
-        return \Illuminate\Support\Facades\DB::transaction(function () use ($maintenance, $request, $now): RedirectResponse {
+        return DB::transaction(function () use ($maintenance, $request, $now): RedirectResponse {
             $locked = Maintenance::query()->whereKey($maintenance->id)->lockForUpdate()->firstOrFail();
             $this->authorizeRepair($request, $locked);
 
@@ -89,7 +90,7 @@ class RepairApprovalController extends Controller
         $this->authorizeRepair($request, $maintenance);
         $now = now(config('app.timezone', 'Asia/Jakarta'));
 
-        return \Illuminate\Support\Facades\DB::transaction(function () use ($maintenance, $request, $now): RedirectResponse {
+        return DB::transaction(function () use ($maintenance, $request, $now): RedirectResponse {
             $locked = Maintenance::query()->whereKey($maintenance->id)->lockForUpdate()->firstOrFail();
             $this->authorizeRepair($request, $locked);
 
@@ -133,7 +134,7 @@ class RepairApprovalController extends Controller
     {
         $this->authorizeRepair($request, $maintenance);
 
-        return \Illuminate\Support\Facades\DB::transaction(function () use ($maintenance, $request): RedirectResponse {
+        return DB::transaction(function () use ($maintenance, $request): RedirectResponse {
             $locked = Maintenance::query()->whereKey($maintenance->id)->lockForUpdate()->firstOrFail();
             $this->authorizeRepair($request, $locked);
 
