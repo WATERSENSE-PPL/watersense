@@ -23,7 +23,7 @@
 
     <div class="py-12">
         <div class="max-w-7xl mx-auto space-y-6 sm:px-6 lg:px-8">
-            @if ($devices->isEmpty())
+            @if ($devices->total() === 0)
                 <section class="flex flex-col items-center rounded-lg bg-white px-6 py-16 text-center shadow-sm sm:rounded-lg">
                     <span class="flex h-14 w-14 items-center justify-center rounded-full bg-primary-50 text-primary-700">
                         <svg class="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -37,14 +37,15 @@
                     </p>
                 </section>
             @else
-                <dl class="grid grid-cols-2 gap-4 lg:grid-cols-4">
+                <dl class="grid grid-cols-2 gap-4 lg:grid-cols-5">
                     @foreach ([
-                        ['kunci' => 'total', 'label' => 'Total perangkat', 'border' => 'border-primary'],
-                        ['kunci' => 'not_due', 'label' => 'Belum Perlu Ditinjau', 'border' => 'border-tertiary'],
-                        ['kunci' => 'review', 'label' => 'Perlu Ditinjau', 'border' => 'border-secondary'],
-                        ['kunci' => 'inspect', 'label' => 'Perlu Diinspeksi', 'border' => 'border-amber-500'],
+                        ['kunci' => 'total', 'label' => 'Total perangkat', 'border' => 'border-primary', 'testid' => 'summary-total'],
+                        ['kunci' => 'not_due', 'label' => 'Belum Perlu Ditinjau', 'border' => 'border-tertiary', 'testid' => 'summary-not-due'],
+                        ['kunci' => 'review', 'label' => 'Perlu Ditinjau', 'border' => 'border-secondary', 'testid' => 'summary-review'],
+                        ['kunci' => 'inspect', 'label' => 'Perlu Diinspeksi', 'border' => 'border-amber-500', 'testid' => 'summary-inspect'],
+                        ['kunci' => 'no_data', 'label' => 'Belum Ada Data', 'border' => 'border-neutral-400', 'testid' => 'summary-no-data'],
                     ] as $tile)
-                        <div class="rounded-lg border-l-4 {{ $tile['border'] }} bg-white p-4 shadow-sm">
+                        <div class="rounded-lg border-l-4 {{ $tile['border'] }} bg-white p-4 shadow-sm" data-testid="{{ $tile['testid'] }}">
                             <dt class="font-mono text-xs uppercase tracking-widest text-neutral-500">{{ $tile['label'] }}</dt>
                             <dd class="mt-1 text-3xl font-bold text-neutral">{{ $summary[$tile['kunci']] }}</dd>
                         </div>
@@ -61,13 +62,13 @@
                     <ul class="divide-y divide-neutral-200 sm:hidden">
                         @foreach ($devices as $device)
                             @php($maintenance = $maintenanceStatuses[$device->id])
-                            <li class="space-y-3 px-4 py-4 text-sm">
+                            <li class="space-y-3 px-4 py-4 text-sm" data-testid="device-card-{{ $device->device_code }}" data-status="{{ $maintenance['status'] }}">
                                 <div class="flex flex-wrap items-start justify-between gap-2">
                                     <div>
                                         <p class="font-mono font-medium text-neutral-900">{{ $device->device_code }}</p>
                                         <p class="text-neutral-700">{{ $device->name ?? '—' }}</p>
                                     </div>
-                                    <span class="inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold ring-1 ring-inset {{ $maintenance['badge_class'] }}">
+                                    <span data-testid="status-{{ $device->device_code }}" class="inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold ring-1 ring-inset {{ $maintenance['badge_class'] }}">
                                         {{ $maintenance['status'] }}
                                     </span>
                                 </div>
@@ -150,7 +151,7 @@
                             <tbody class="divide-y divide-neutral-200 bg-white">
                                 @foreach ($devices as $device)
                                     @php($maintenance = $maintenanceStatuses[$device->id])
-                                    <tr>
+                                    <tr data-testid="device-row-{{ $device->device_code }}" data-status="{{ $maintenance['status'] }}">
                                         <td class="whitespace-nowrap px-6 py-4 font-mono text-sm font-medium text-neutral-900">
                                             {{ $device->device_code }}
                                         </td>
@@ -182,7 +183,7 @@
                                             {{ $device->installed_at?->timezone(config('app.timezone'))->format('d-m-Y') ?? '—' }}
                                         </td>
                                         <td class="whitespace-nowrap px-6 py-4 text-sm">
-                                            <span class="inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold ring-1 ring-inset {{ $maintenance['badge_class'] }}">
+                                            <span data-testid="status-{{ $device->device_code }}" class="inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold ring-1 ring-inset {{ $maintenance['badge_class'] }}">
                                                 {{ $maintenance['status'] }}
                                             </span>
                                             @if ($maintenance['age_days'] !== null)

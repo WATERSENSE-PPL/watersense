@@ -6,6 +6,7 @@ use App\Enums\InstallationPoint;
 use App\Enums\Role;
 use App\Models\Business;
 use App\Models\Device;
+use App\Models\MaintenanceLog;
 use App\Models\Tank;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -142,18 +143,30 @@ class DeviceInventoryTest extends TestCase
             'installed_at' => null,
         ]);
 
-        $this->actingAs($this->teknisiOperasional())
+        $response = $this->actingAs($this->teknisiOperasional())
             ->get(route('teknisi.inventaris.index'))
             ->assertOk()
-            ->assertSee('DEV-59')
-            ->assertSee('DEV-60')
-            ->assertSee('DEV-180')
-            ->assertSee('DEV-NULL')
-            ->assertSee('Belum Perlu Ditinjau')
-            ->assertSee('Perlu Ditinjau')
-            ->assertSee('Perlu Diinspeksi')
-            ->assertSee('Belum Ada Data')
             ->assertDontSee('Ajukan Perbaikan');
+
+        $response->assertSee('data-testid="device-row-DEV-59"', false);
+        $response->assertSee('data-testid="device-row-DEV-60"', false);
+        $response->assertSee('data-testid="device-row-DEV-180"', false);
+        $response->assertSee('data-testid="device-row-DEV-NULL"', false);
+        $response->assertSee('data-status="Belum Perlu Ditinjau"', false);
+        $response->assertSee('data-status="Perlu Ditinjau"', false);
+        $response->assertSee('data-status="Perlu Diinspeksi"', false);
+        $response->assertSee('data-status="Belum Ada Data"', false);
+
+        $this->assertSame('Belum Perlu Ditinjau', $this->deviceStatusFromResponse($response, 'DEV-59'));
+        $this->assertSame('Perlu Ditinjau', $this->deviceStatusFromResponse($response, 'DEV-60'));
+        $this->assertSame('Perlu Diinspeksi', $this->deviceStatusFromResponse($response, 'DEV-180'));
+        $this->assertSame('Belum Ada Data', $this->deviceStatusFromResponse($response, 'DEV-NULL'));
+
+        $this->assertTileCount($response, 'summary-total', 4);
+        $this->assertTileCount($response, 'summary-not-due', 1);
+        $this->assertTileCount($response, 'summary-review', 1);
+        $this->assertTileCount($response, 'summary-inspect', 1);
+        $this->assertTileCount($response, 'summary-no-data', 1);
     }
 
     public function test_halaman_inventaris_kosong_menampilkan_empty_state(): void
@@ -164,6 +177,86 @@ class DeviceInventoryTest extends TestCase
             ->assertSee('Belum ada perangkat terdaftar')
             ->assertSee('Kembali ke Beranda')
             ->assertSee(route('teknisi.dashboard'), false);
+    }
+
+    public function test_halaman_inventaris_page_diluar_jangkauan_tidak_menampilkan_empty_state_palsu(): void
+    {
+        $business = Business::factory()->create();
+        Device::factory()->create([
+            'business_id' => $business->id,
+            'device_code' => 'DEV-OUT-1',
+            'installed_at' => '2026-12-01',
+        ]);
+
+        $this->actingAs($this->teknisiOperasional())
+            ->get(route('teknisi.inventaris.index', ['page' => 99]))
+            ->assertOk()
+            ->assertDontSee('Belum ada perangkat terdaftar')
+            ->assertSee('1 perangkat terdaftar');
+    }
+
+    public function test_ringkasan_termasuk_no_data_dan_inspeksi_terbaru_mereset_usia_pemeliharaan(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-12-16 10:00:00', 'Asia/Jakarta'));
+        $business = Business::factory()->create();
+        $teknisi = $this->teknisiOperasional();
+
+        $perluInspeksi = Device::factory()->create([
+            'business_id' => $business->id,
+            'device_code' => 'DEV-INSPECT',
+            'installed_at' => Carbon::today('Asia/Jakarta')->subDays(200)->toDateString(),
+        ]);
+
+        $resetOlehInspeksi = Device::factory()->create([
+            'business_id' => $business->id,
+            'device_code' => 'DEV-RESET',
+            'installed_at' => Carbon::today('Asia/Jakarta')->subDays(200)->toDateString(),
+        ]);
+
+        MaintenanceLog::factory()->create([
+            'device_id' => $resetOlehInspeksi->id,
+            'recorded_by' => $teknisi->id,
+            'performed_at' => Carbon::today('Asia/Jakarta')->subDays(10)->toDateString(),
+            'result' => MaintenanceLog::RESULT_COMPLETED,
+        ]);
+
+        Device::factory()->create([
+            'business_id' => $business->id,
+            'device_code' => 'DEV-NODATA',
+            'installed_at' => null,
+        ]);
+
+        $response = $this->actingAs($teknisi)
+            ->get(route('teknisi.inventaris.index'))
+            ->assertOk();
+
+        $this->assertSame('Perlu Diinspeksi', $this->deviceStatusFromResponse($response, 'DEV-INSPECT'));
+        $this->assertSame('Belum Perlu Ditinjau', $this->deviceStatusFromResponse($response, 'DEV-RESET'));
+        $this->assertSame('Belum Ada Data', $this->deviceStatusFromResponse($response, 'DEV-NODATA'));
+
+        $this->assertTileCount($response, 'summary-total', 3);
+        $this->assertTileCount($response, 'summary-not-due', 1);
+        $this->assertTileCount($response, 'summary-review', 0);
+        $this->assertTileCount($response, 'summary-inspect', 1);
+        $this->assertTileCount($response, 'summary-no-data', 1);
+    }
+
+    private function deviceStatusFromResponse($response, string $deviceCode): string
+    {
+        $html = $response->getContent();
+        preg_match('/data-testid="device-row-'.preg_quote($deviceCode, '/').'"[^>]*data-status="([^"]+)"/', $html, $matches);
+
+        $this->assertArrayHasKey(1, $matches, "Status perangkat {$deviceCode} tidak ditemukan di HTML.");
+
+        return $matches[1];
+    }
+
+    private function assertTileCount($response, string $testId, int $expected): void
+    {
+        $html = $response->getContent();
+        $pattern = '/data-testid="'.preg_quote($testId, '/').'".*?<dd[^>]*>\s*'.preg_quote((string) $expected, '/').'\s*<\/dd>/s';
+
+        $this->assertMatchesRegularExpression($pattern, $html, "Tile {$testId} tidak berisi angka {$expected}.");
     }
 
     public function test_dashboard_teknisi_menampilkan_menu_inventaris_tepat_di_bawah_perangkat_sensor(): void
