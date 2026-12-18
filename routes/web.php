@@ -22,6 +22,7 @@ use App\Http\Controllers\Usaha\PanduanController;
 use App\Http\Controllers\WarningLetterController;
 use App\Http\Controllers\WaterQualityController;
 use App\Models\Tank;
+use App\Support\RoutePath;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -33,15 +34,15 @@ Route::get('/', function () {
 Route::middleware('auth')->group(function () {
 
     // Arahkan ke dashboard sesuai role
-    Route::get('/dashboard', function () {
+    Route::get(RoutePath::DASHBOARD, function () {
         return redirect()->route(auth()->user()->role->homeRoute());
     })->name('dashboard');
 
     // Pelaku usaha kuliner
     Route::middleware('role:pelaku_usaha')->prefix('usaha')->group(function () {
-        Route::get('/dashboard', [DashboardController::class, 'usahaDashboard'])->name('usaha.dashboard');
-        Route::get('/jadwal-pembersihan', [MaintenanceScheduleController::class, 'businessIndex'])->name('usaha.jadwal-pembersihan.index');
-        Route::get('/jadwal-data-lab', [LabDataScheduleController::class, 'businessIndex'])->name('usaha.jadwal-data-lab.index');
+        Route::get(RoutePath::DASHBOARD, [DashboardController::class, 'usahaDashboard'])->name('usaha.dashboard');
+        Route::get(RoutePath::JADWAL_PEMBERSIHAN, [MaintenanceScheduleController::class, 'businessIndex'])->name('usaha.jadwal-pembersihan.index');
+        Route::get(RoutePath::JADWAL_DATA_LAB, [LabDataScheduleController::class, 'businessIndex'])->name('usaha.jadwal-data-lab.index');
         Route::get('/kinerja', [ComplianceReportController::class, 'index'])->name('usaha.kinerja.index');
 
         // Surat peringatan/rekomendasi dari pengawas kawasan (WAT-28)
@@ -51,14 +52,14 @@ Route::middleware('auth')->group(function () {
 
     // Dashboard dan fitur operasional teknisi
     Route::middleware('role:teknisi_operasional')->prefix('teknisi')->group(function () {
-        Route::get('/dashboard', [MonitoringController::class, 'dashboard'])->name('teknisi.dashboard');
+        Route::get(RoutePath::DASHBOARD, [MonitoringController::class, 'dashboard'])->name('teknisi.dashboard');
     });
 
     Route::middleware('role:teknisi_operasional')->prefix('teknisi')->name('teknisi.')->group(function () {
-        Route::get('/jadwal-pembersihan', [MaintenanceScheduleController::class, 'index'])->name('jadwal-pembersihan.index');
-        Route::post('/jadwal-pembersihan', [MaintenanceScheduleController::class, 'store'])->name('jadwal-pembersihan.store');
-        Route::get('/jadwal-data-lab', [LabDataScheduleController::class, 'index'])->name('lab-data-schedules.index');
-        Route::post('/jadwal-data-lab', [LabDataScheduleController::class, 'store'])->name('lab-data-schedules.store');
+        Route::get(RoutePath::JADWAL_PEMBERSIHAN, [MaintenanceScheduleController::class, 'index'])->name('jadwal-pembersihan.index');
+        Route::post(RoutePath::JADWAL_PEMBERSIHAN, [MaintenanceScheduleController::class, 'store'])->name('jadwal-pembersihan.store');
+        Route::get(RoutePath::JADWAL_DATA_LAB, [LabDataScheduleController::class, 'index'])->name('lab-data-schedules.index');
+        Route::post(RoutePath::JADWAL_DATA_LAB, [LabDataScheduleController::class, 'store'])->name('lab-data-schedules.store');
 
         Route::get('/sensor-data/create', [SensorDataController::class, 'create'])->name('sensor-data.create');
         Route::get('/pembacaan-sensor', [SensorDataController::class, 'create'])->name('pembacaan-sensor');
@@ -94,7 +95,7 @@ Route::middleware('auth')->group(function () {
 
     // Pengawas kawasan
     Route::middleware('role:pengawas_kawasan')->prefix('pengawas')->group(function () {
-        Route::view('/dashboard', 'pengawas.dashboard')->name('pengawas.dashboard');
+        Route::view(RoutePath::DASHBOARD, 'pengawas.dashboard')->name('pengawas.dashboard');
         Route::get('/histori-data', [MonitoringController::class, 'history'])->name('pengawas.histori-data');
 
         // Surat peringatan/rekomendasi digital ke UMKM (WAT-28)
@@ -119,9 +120,9 @@ Route::middleware('auth')->group(function () {
         Route::post('/notifications/read-all', [NotificationController::class, 'markAllAsRead'])->name('notifications.read-all');
     });
 
-    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
-    Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
-    Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+    Route::get(RoutePath::PROFILE, [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::patch(RoutePath::PROFILE, [ProfileController::class, 'update'])->name('profile.update');
+    Route::delete(RoutePath::PROFILE, [ProfileController::class, 'destroy'])->name('profile.destroy');
 });
 
 require __DIR__.'/auth.php';

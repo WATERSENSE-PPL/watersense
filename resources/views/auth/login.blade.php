@@ -22,7 +22,7 @@
 
                 <div class="relative flex items-center gap-3">
                     <span class="flex h-11 w-11 items-center justify-center rounded-full bg-primary-700 text-white">
-                        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <svg aria-hidden="true" focusable="false" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" />
                         </svg>
                     </span>
@@ -56,7 +56,7 @@
                     {{-- Logo untuk layar kecil --}}
                     <div class="mb-8 flex items-center gap-3 lg:hidden">
                         <span class="flex h-11 w-11 items-center justify-center rounded-full bg-primary-700 text-white">
-                            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <svg aria-hidden="true" focusable="false" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                 <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" />
                             </svg>
                         </span>
@@ -84,12 +84,12 @@
                                 <label for="email" class="block font-mono text-xs font-medium uppercase tracking-wider text-neutral-600">Email</label>
                                 <div class="relative mt-2">
                                     <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-neutral-400">
-                                        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                                        <svg aria-hidden="true" focusable="false" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75" />
                                         </svg>
                                     </span>
                                     <input id="email" name="email" type="email" value="{{ old('email') }}"
-                                        required autofocus autocomplete="username" placeholder="nama@contoh.com"
+                                        required autocomplete="username" placeholder="nama@contoh.com"
                                         class="w-full rounded-lg border-neutral-300 bg-neutral-100 py-2.5 pl-10 pr-3 text-sm placeholder:text-neutral-400 focus:border-primary focus:bg-white focus:ring-primary">
                                 </div>
                                 <x-input-error :messages="$errors->get('email')" class="mt-2" />
@@ -100,7 +100,7 @@
                                 <label for="password" class="block font-mono text-xs font-medium uppercase tracking-wider text-neutral-600">Kata sandi</label>
                                 <div class="relative mt-2">
                                     <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-neutral-400">
-                                        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                                        <svg aria-hidden="true" focusable="false" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
                                         </svg>
                                     </span>
@@ -109,7 +109,7 @@
                                         class="w-full rounded-lg border-neutral-300 bg-neutral-100 py-2.5 pl-10 pr-11 text-sm placeholder:text-neutral-400 focus:border-primary focus:bg-white focus:ring-primary">
                                     <button type="button" @click="show = !show" aria-label="Tampilkan atau sembunyikan kata sandi"
                                         class="absolute inset-y-0 right-3 flex items-center text-neutral-400 hover:text-primary-700">
-                                        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                                        <svg aria-hidden="true" focusable="false" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" />
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                                         </svg>

@@ -53,11 +53,16 @@ class ComplianceReportService
                 $measured++;
             }
 
+            $status = null;
+            if ($hasValue) {
+                $status = $violation ? 'melebihi' : 'memenuhi';
+            }
+
             $parameters[] = $meta + [
                 'key' => $key,
                 'value' => $hasValue ? (float) $raw : null,
                 'limit_text' => $this->limitText($limits, $meta['unit']),
-                'status' => ! $hasValue ? null : ($violation ? 'melebihi' : 'memenuhi'),
+                'status' => $status,
                 'excess' => $violation ? round(abs($violation['value'] - $violation['threshold']), 2) : null,
             ];
         }
@@ -91,6 +96,10 @@ class ComplianceReportService
         $total = $evaluated->count();
         $compliant = $evaluated->filter(fn (array $row) => $row['evaluation']['compliant'])->count();
         $latest = $evaluated->first();
+        $latestStatus = null;
+        if ($latest !== null) {
+            $latestStatus = $latest['evaluation']['compliant'] ? 'patuh' : 'tidak_patuh';
+        }
 
         return [
             'business' => $business,
@@ -98,7 +107,7 @@ class ComplianceReportService
             'total' => $total,
             'compliant' => $compliant,
             'percentage' => $total > 0 ? (int) round($compliant / $total * 100) : null,
-            'status' => $latest === null ? null : ($latest['evaluation']['compliant'] ? 'patuh' : 'tidak_patuh'),
+            'status' => $latestStatus,
             'latest' => $latest,
             'rows' => $evaluated,
             'efficiency' => $latest ? $this->efficiency($business, $latest['sample']) : null,

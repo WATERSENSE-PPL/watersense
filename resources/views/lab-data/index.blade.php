@@ -19,9 +19,9 @@
     <div class="py-10">
         <div class="mx-auto max-w-7xl space-y-6 px-4 sm:px-6 lg:px-8">
             @if (session('success'))
-                <div class="rounded-lg border border-green-200 bg-green-50 p-4 text-sm text-green-800" role="status">
+                <output class="block rounded-lg border border-green-200 bg-green-50 p-4 text-sm text-green-800">
                     {{ session('success') }}
-                </div>
+                </output>
             @endif
 
             <form method="GET" action="{{ route('lab-data.index') }}" class="grid gap-4 rounded-lg bg-white p-5 shadow-sm sm:grid-cols-4">

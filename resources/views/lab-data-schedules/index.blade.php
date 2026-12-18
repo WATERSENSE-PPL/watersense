@@ -13,9 +13,9 @@
             </a>
 
             @if (session('status'))
-                <div role="status" class="rounded-lg border border-green-200 bg-green-50 p-4 text-sm text-green-800">
+                <output class="block rounded-lg border border-green-200 bg-green-50 p-4 text-sm text-green-800">
                     {{ session('status') }}
-                </div>
+                </output>
             @endif
 
             @if ($isTechnician)
@@ -161,7 +161,7 @@
                                         <td class="whitespace-nowrap px-6 py-4 text-sm text-neutral-800">{{ $schedule->scheduled_at->format('d M Y') }}</td>
                                         <td class="whitespace-nowrap px-6 py-4 text-sm text-neutral-800">{{ $schedule->frequency === 'monthly' ? 'Bulanan' : 'Satu kali' }}</td>
                                         <td class="whitespace-nowrap px-6 py-4 text-sm text-neutral-800">
-                                            {{ $schedule->status === 'completed' ? 'Selesai' : ($schedule->status === 'cancelled' ? 'Dibatalkan' : 'Terjadwal') }}
+                                            {{ match ($schedule->status) { 'completed' => 'Selesai', 'cancelled' => 'Dibatalkan', default => 'Terjadwal' } }}
                                         </td>
                                         @if ($isTechnician)
                                             <td class="whitespace-nowrap px-6 py-4 text-sm">

@@ -77,26 +77,38 @@ class WaterQualityStatusService
     /** @return array{0: QualityStatus, 1: ?float} status dan batas yang terlewati */
     protected function evaluateParameter(float $value, array $config): array
     {
-        if (isset($config['min'], $config['max'], $config['critical_min'], $config['critical_max'])) {
-            if ($value <= (float) $config['critical_min']) {
-                return [QualityStatus::Red, (float) $config['critical_min']];
-            }
+        return isset($config['min'], $config['max'], $config['critical_min'], $config['critical_max'])
+            ? $this->evaluateRange($value, $config)
+            : $this->evaluateLimit($value, $config);
+    }
 
-            if ($value >= (float) $config['critical_max']) {
-                return [QualityStatus::Red, (float) $config['critical_max']];
-            }
+    /** @return array{0: QualityStatus, 1: ?float} */
+    private function evaluateRange(float $value, array $config): array
+    {
+        $critical = match (true) {
+            $value <= (float) $config['critical_min'] => (float) $config['critical_min'],
+            $value >= (float) $config['critical_max'] => (float) $config['critical_max'],
+            default => null,
+        };
 
-            if ($value < (float) $config['min']) {
-                return [QualityStatus::Yellow, (float) $config['min']];
-            }
-
-            if ($value > (float) $config['max']) {
-                return [QualityStatus::Yellow, (float) $config['max']];
-            }
-
-            return [QualityStatus::Green, null];
+        if ($critical !== null) {
+            return [QualityStatus::Red, $critical];
         }
 
+        $warning = match (true) {
+            $value < (float) $config['min'] => (float) $config['min'],
+            $value > (float) $config['max'] => (float) $config['max'],
+            default => null,
+        };
+
+        return $warning === null
+            ? [QualityStatus::Green, null]
+            : [QualityStatus::Yellow, $warning];
+    }
+
+    /** @return array{0: QualityStatus, 1: ?float} */
+    private function evaluateLimit(float $value, array $config): array
+    {
         if (isset($config['critical']) && $value >= (float) $config['critical']) {
             return [QualityStatus::Red, (float) $config['critical']];
         }
@@ -110,7 +122,11 @@ class WaterQualityStatusService
 
     protected function buildReason(array $meta, float $value, QualityStatus $status, float $threshold): string
     {
-        $arah = $value < $threshold ? 'di bawah' : ($value > $threshold ? 'di atas' : 'tepat pada');
+        $arah = match (true) {
+            $value < $threshold => 'di bawah',
+            $value > $threshold => 'di atas',
+            default => 'tepat pada',
+        };
         $tingkat = $status === QualityStatus::Red ? 'kritis' : 'waspada';
 
         return sprintf(

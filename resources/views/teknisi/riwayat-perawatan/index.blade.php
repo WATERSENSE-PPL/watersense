@@ -25,13 +25,13 @@
     <div class="py-12">
         <div class="max-w-7xl mx-auto space-y-6 sm:px-6 lg:px-8">
             @if (session('status'))
-                <div class="flex items-center gap-3 rounded-lg bg-tertiary-100 p-4 text-sm text-tertiary-800" role="status">
+                <output class="flex items-center gap-3 rounded-lg bg-tertiary-100 p-4 text-sm text-tertiary-800">
                     <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
                         <path d="M22 4 12 14.01l-3-3" />
                     </svg>
                     {{ session('status') }}
-                </div>
+                </output>
             @endif
 
             @if ($totalLogs > 0)
