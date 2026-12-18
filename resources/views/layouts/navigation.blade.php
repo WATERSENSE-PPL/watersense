@@ -19,16 +19,6 @@
                         </svg>
                         <span class="hidden whitespace-nowrap text-xs font-medium lg:inline">Beranda</span>
                     </a>
-                    @if (request()->routeIs('usaha.dashboard'))
-                        <a href="#dashboard-search" aria-label="Search" title="Search"
-                            class="inline-flex h-10 shrink-0 items-center gap-2 rounded-lg px-2.5 text-gray-500 transition hover:bg-gray-100 hover:text-gray-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700">
-                            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5 shrink-0">
-                                <circle cx="11" cy="11" r="7" />
-                                <path d="m16 16 4 4" />
-                            </svg>
-                            <span class="hidden whitespace-nowrap text-xs font-medium lg:inline">Cari</span>
-                        </a>
-                    @endif
                     @if (in_array(Auth::user()->role, [\App\Enums\Role::PelakuUsaha, \App\Enums\Role::TeknisiOperasional], true))
                         <a href="{{ route('notifications.index') }}" aria-label="Notifikasi" title="Notifikasi"
                             class="inline-flex h-10 shrink-0 items-center gap-2 rounded-lg px-2.5 transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700 {{ request()->routeIs('notifications.*') ? 'bg-primary-50 text-primary-800' : 'text-gray-500 hover:bg-gray-100 hover:text-gray-800' }}">
@@ -183,15 +173,6 @@
                 </svg>
                 Beranda
             </a>
-            @if (request()->routeIs('usaha.dashboard'))
-                <a href="#dashboard-search" @click="open = false" class="flex min-h-11 items-center gap-3 px-4 text-sm font-medium text-gray-700 hover:bg-gray-100 hover:text-primary-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-700">
-                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5">
-                        <circle cx="11" cy="11" r="7" />
-                        <path d="m16 16 4 4" />
-                    </svg>
-                    Search
-                </a>
-            @endif
                 @if (in_array(Auth::user()->role, [\App\Enums\Role::PelakuUsaha, \App\Enums\Role::TeknisiOperasional], true))
                     <a href="{{ route('notifications.index') }}" @click="open = false" class="flex min-h-11 items-center gap-3 px-4 text-sm font-medium hover:bg-gray-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-700 {{ request()->routeIs('notifications.*') ? 'bg-primary-50 text-primary-800' : 'text-gray-700 hover:text-primary-800' }}">
                         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5">

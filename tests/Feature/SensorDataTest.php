@@ -216,7 +216,7 @@ class SensorDataTest extends TestCase
             ->assertOk()
             ->assertSee('Perbandingan pengukuran awal dan akhir')
             ->assertSee('Perangkat:')
-            ->assertSee('Perbandingan pH belum tersedia.')
+            ->assertSee('Perbandingan belum tersedia untuk sampel dan sensor pada tanggal yang sama.')
             ->assertDontSee('Perbandingan belum tersedia.')
             ->assertDontSee('Lab 6 — sensor 8');
     }
@@ -322,5 +322,28 @@ class SensorDataTest extends TestCase
             ->assertOk()
             ->assertSeeText('1 / 2')
             ->assertSeeInOrder(['WS-OFFLINE-01', 'Offline', 'WS-ONLINE-01', 'Online']);
+    }
+
+    public function test_business_dashboard_renders_warning_letter_notifications_with_a_link(): void
+    {
+        $owner = User::factory()->create(['role' => Role::PelakuUsaha]);
+        $owner->notifications()->create([
+            'id' => (string) Str::uuid(),
+            'type' => 'App\\Notifications\\WarningLetterNotification',
+            'data' => [
+                'letter_id' => 123,
+                'subject' => 'Perbaiki pengolahan limbah cair',
+                'message' => 'Tindak lanjut diperlukan.',
+            ],
+        ]);
+
+        $this->actingAs($owner)
+            ->get(route('usaha.dashboard'))
+            ->assertOk()
+            ->assertSee('Surat dari pengawas')
+            ->assertSee('Perbaiki pengolahan limbah cair')
+            ->assertSee('Buka surat')
+            ->assertSee(route('usaha.surat.show', 123), false)
+            ->assertDontSee('Peringatan anomali — PARAMETER: —');
     }
 }
