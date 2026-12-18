@@ -33,6 +33,8 @@ class RoleAccessTest extends TestCase
             '/teknisi/perangkat' => [Role::TeknisiOperasional],
             '/teknisi/perangkat/daftar' => [Role::TeknisiOperasional],
             '/teknisi/perangkat/status' => [Role::TeknisiOperasional],
+            '/teknisi/inventaris' => [Role::TeknisiOperasional],
+            '/teknisi/perbaikan' => [Role::TeknisiOperasional],
             '/teknisi/pembacaan-sensor' => [Role::TeknisiOperasional],
             '/teknisi/insiden' => [Role::TeknisiOperasional],
             '/lab-data' => [Role::TeknisiOperasional],

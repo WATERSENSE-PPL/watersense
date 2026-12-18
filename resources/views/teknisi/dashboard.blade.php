@@ -21,6 +21,7 @@
                 'deskripsi' => 'Daftarkan sensor dan kaitkan ke usaha serta bak yang tepat.',
                 'tautan' => [
                     ['label' => 'Perangkat Sensor', 'rute' => 'teknisi.perangkat.index', 'utama' => true],
+                    ['label' => 'Inventaris Perangkat', 'rute' => 'teknisi.inventaris.index', 'utama' => false],
                 ],
             ],
             [
