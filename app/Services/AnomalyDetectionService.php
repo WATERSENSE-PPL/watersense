@@ -20,7 +20,7 @@ class AnomalyDetectionService
                 continue;
             }
 
-            $severity = $this->detectSeverity($parameter, (float) $value, $config);
+            $severity = $this->detectSeverity((float) $value, $config);
 
             if ($severity === null) {
                 continue;
@@ -52,7 +52,7 @@ class AnomalyDetectionService
         return $incidents;
     }
 
-    protected function detectSeverity(string $parameter, float $value, array $config): ?string
+    protected function detectSeverity(float $value, array $config): ?string
     {
         if (isset($config['min'], $config['max'], $config['critical_min'], $config['critical_max'])) {
             if ($value <= (float) $config['critical_min'] || $value >= (float) $config['critical_max']) {
