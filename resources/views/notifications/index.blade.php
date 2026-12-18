@@ -30,7 +30,7 @@
                 @if ($notifications->isEmpty())
                     <div class="px-6 py-14 text-center">
                         <span class="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-primary-50 text-primary-700" aria-hidden="true">
-                            <svg class="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                            <svg aria-hidden="true" focusable="false" class="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
                                 <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
                                 <path d="M10 21h4" />
                             </svg>
@@ -51,6 +51,12 @@
                                 $isLetter = isset($notification->data['letter_id']);
                                 $letterType = $notification->data['letter_type'] ?? 'warning';
                                 $isReminder = isset($notification->data['maintenance_id']);
+                                $title = match (true) {
+                                    $isReminder => 'Pengingat perawatan',
+                                    $isLetter => 'Surat dari pengawas',
+                                    $isCritical => 'Anomali kritis',
+                                    default => 'Peringatan anomali',
+                                };
                             @endphp
                             <li class="flex flex-col gap-5 p-6 sm:flex-row sm:items-start sm:justify-between {{ $notification->read_at ? '' : 'bg-primary-50/40' }}">
                                 <div class="flex gap-4">
@@ -70,7 +76,7 @@
                                     </span>
                                     <div class="min-w-0">
                                         <div class="flex flex-wrap items-center gap-2">
-                                            <h2 class="font-semibold text-neutral">{{ $isReminder ? 'Pengingat perawatan' : ($isLetter ? 'Surat dari pengawas' : ($isCritical ? 'Anomali kritis' : 'Peringatan anomali')) }}</h2>
+                                            <h2 class="font-semibold text-neutral">{{ $title }}</h2>
                                             @if ($isReminder)
                                                 {{-- Pengingat tidak punya tingkat keparahan. --}}
                                             @elseif ($isLetter)

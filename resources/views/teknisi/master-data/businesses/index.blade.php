@@ -9,11 +9,11 @@
     <div class="py-10">
         <div class="mx-auto max-w-7xl space-y-4 px-4 sm:px-6 lg:px-8">
             @if (session('status'))
-                <p role="status" class="rounded-lg bg-green-50 p-3 text-sm text-green-800">{{ session('status') }}</p>
+                <output class="block rounded-lg bg-green-50 p-3 text-sm text-green-800">{{ session('status') }}</output>
             @endif
             <div class="overflow-x-auto rounded-lg bg-white shadow-sm">
                 <table class="w-full text-left text-sm">
-                    <thead class="bg-slate-50 text-slate-600"><tr><th class="p-4">Usaha</th><th class="p-4">Pemilik</th><th class="p-4">Kawasan</th><th class="p-4">Bak</th><th class="p-4">Perangkat</th><th class="p-4"></th></tr></thead>
+                    <thead class="bg-slate-50 text-slate-600"><tr><th class="p-4">Usaha</th><th class="p-4">Pemilik</th><th class="p-4">Kawasan</th><th class="p-4">Bak</th><th class="p-4">Perangkat</th><th class="p-4"><span class="sr-only">Aksi</span></th></tr></thead>
                     <tbody class="divide-y divide-slate-100">
                         @forelse ($businesses as $business)
                             <tr>

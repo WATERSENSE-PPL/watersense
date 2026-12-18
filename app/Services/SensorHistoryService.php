@@ -34,10 +34,11 @@ class SensorHistoryService
 
     protected function stageOf(?string $type): string
     {
-        return $type !== null
-            ? (config("bak.types.{$type}.stage") ?:
-                'unassigned')
-            : 'unassigned';
+        if ($type === null) {
+            return 'unassigned';
+        }
+
+        return config("bak.types.{$type}.stage") ?: 'unassigned';
     }
 
     protected function base(SensorHistoryFilter $filter)
