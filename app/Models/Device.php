@@ -59,6 +59,11 @@ class Device extends Model
         return $this->hasMany(MaintenanceLog::class);
     }
 
+    public function latestInspection(): HasOne
+    {
+        return $this->hasOne(MaintenanceLog::class)->latestOfMany('performed_at');
+    }
+
     public function labData(): HasMany
     {
         return $this->hasMany(LabData::class);
