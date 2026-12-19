@@ -36,6 +36,24 @@
                         Data inventaris akan muncul setelah perangkat sensor didaftarkan ke sistem.
                     </p>
                 </section>
+            @elseif ($devices->isEmpty())
+                <section data-testid="empty-page-state" class="flex flex-col items-center rounded-lg bg-white px-6 py-16 text-center shadow-sm sm:rounded-lg">
+                    <span class="flex h-14 w-14 items-center justify-center rounded-full bg-primary-50 text-primary-700">
+                        <svg class="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.5 1.5" />
+                            <path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.5-1.5" />
+                        </svg>
+                    </span>
+                    <h2 class="mt-4 font-semibold text-lg text-neutral">Halaman tidak ditemukan</h2>
+                    <p class="mt-1 max-w-md text-sm text-neutral-600">
+                        Halaman {{ $devices->currentPage() }} tidak tersedia. Tersedia {{ $devices->total() }} perangkat
+                        terdaftar dalam {{ $devices->lastPage() }} halaman.
+                    </p>
+                    <a href="{{ $devices->url(1) }}"
+                        class="mt-5 inline-flex items-center rounded-lg bg-primary-700 px-4 py-2 font-mono text-xs font-semibold uppercase tracking-widest text-white transition hover:bg-primary-800 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2">
+                        Kembali ke halaman pertama
+                    </a>
+                </section>
             @else
                 <dl class="grid grid-cols-2 gap-4 lg:grid-cols-5">
                     @foreach ([
@@ -108,8 +126,8 @@
                                         <dd class="mt-0.5 text-neutral-700">
                                             @if ($maintenance['inspection_result'] !== null)
                                                 <span>{{ $maintenance['inspection_result'] }}</span>
-                                                <span class="ml-1 font-medium {{ $maintenance['needs_repair'] ? 'text-red-700' : 'text-emerald-700' }}">
-                                                    ({{ $maintenance['needs_repair'] ? 'Perlu Perbaikan' : 'Tidak Perlu Perbaikan' }})
+                                                <span class="ml-1 font-medium {{ $maintenance['needs_repair'] ? 'text-amber-700' : 'text-emerald-700' }}">
+                                                    ({{ $maintenance['repair_label'] }})
                                                 </span>
                                             @else
                                                 <span class="text-neutral-500">Belum ada data inspeksi</span>
@@ -199,6 +217,9 @@
                                                 @if ($maintenance['inspection_date'])
                                                     <span class="block text-xs text-neutral-500">{{ $maintenance['inspection_date']->format('d-m-Y') }}</span>
                                                 @endif
+                                                <span data-testid="repair-label-{{ $device->device_code }}" class="block text-xs {{ $maintenance['needs_repair'] ? 'font-medium text-amber-700' : 'text-neutral-500' }}">
+                                                    {{ $maintenance['repair_label'] }}
+                                                </span>
                                                 @if ($maintenance['needs_repair'])
                                                     <div class="mt-2">
                                                         @if ($wat32EntryRoute)

@@ -3,6 +3,7 @@
 namespace Tests\Unit;
 
 use App\Models\Device;
+use App\Models\MaintenanceLog;
 use App\Services\DeviceMaintenanceStatusService;
 use Illuminate\Support\Carbon;
 use Tests\TestCase;
@@ -32,8 +33,10 @@ class DeviceMaintenanceStatusServiceTest extends TestCase
             0 => DeviceMaintenanceStatusService::STATUS_NOT_DUE,
             59 => DeviceMaintenanceStatusService::STATUS_NOT_DUE,
             60 => DeviceMaintenanceStatusService::STATUS_REVIEW,
+            61 => DeviceMaintenanceStatusService::STATUS_REVIEW,
             179 => DeviceMaintenanceStatusService::STATUS_REVIEW,
             180 => DeviceMaintenanceStatusService::STATUS_INSPECT,
+            181 => DeviceMaintenanceStatusService::STATUS_INSPECT,
             240 => DeviceMaintenanceStatusService::STATUS_INSPECT,
         ];
 
@@ -103,5 +106,87 @@ class DeviceMaintenanceStatusServiceTest extends TestCase
 
         $this->assertSame(60, $result['age_days']);
         $this->assertSame(DeviceMaintenanceStatusService::STATUS_REVIEW, $result['status']);
+    }
+
+    public function test_log_sebelum_tanggal_pemasangan_tidak_dipakai_sebagai_acuan_usia(): void
+    {
+        $service = new DeviceMaintenanceStatusService;
+        $now = Carbon::parse('2026-12-16 12:00:00', 'Asia/Jakarta');
+        $device = new Device([
+            'installed_at' => $now->copy()->subDays(200)->toDateString(),
+        ]);
+
+        $result = $service->evaluate($device, $now, [
+            'date' => $now->copy()->subDays(250)->toDateString(),
+            'result' => 'Selesai',
+            'result_key' => MaintenanceLog::RESULT_COMPLETED,
+        ]);
+
+        $this->assertSame(DeviceMaintenanceStatusService::STATUS_INSPECT, $result['status']);
+        $this->assertSame(200, $result['age_days']);
+        $this->assertSame('installation', $result['reference_source']);
+        $this->assertNull($result['inspection_date']);
+        $this->assertNull($result['inspection_result']);
+        $this->assertFalse($result['needs_repair']);
+    }
+
+    public function test_hasil_partial_memiliki_label_dan_kebutuhan_tindak_lanjut_sendiri(): void
+    {
+        $service = new DeviceMaintenanceStatusService;
+        $now = Carbon::parse('2026-12-16 12:00:00', 'Asia/Jakarta');
+        $device = new Device([
+            'installed_at' => $now->copy()->subDays(30)->toDateString(),
+        ]);
+
+        $result = $service->evaluate($device, $now, [
+            'date' => $now->copy()->subDays(5)->toDateString(),
+            'result' => 'Sebagian',
+            'result_key' => MaintenanceLog::RESULT_PARTIAL,
+        ]);
+
+        $this->assertSame(DeviceMaintenanceStatusService::STATUS_NOT_DUE, $result['status']);
+        $this->assertSame(5, $result['age_days']);
+        $this->assertSame('Sebagian', $result['inspection_result']);
+        $this->assertTrue($result['needs_repair']);
+        $this->assertSame('Perlu tindak lanjut', $result['repair_label']);
+    }
+
+    public function test_log_needs_follow_up_tetap_mejadikan_acuan_usia_walaupun_perlu_perbaikan(): void
+    {
+        $service = new DeviceMaintenanceStatusService;
+        $now = Carbon::parse('2026-12-16 12:00:00', 'Asia/Jakarta');
+        $device = new Device([
+            'installed_at' => $now->copy()->subDays(200)->toDateString(),
+        ]);
+
+        $result = $service->evaluate($device, $now, [
+            'date' => $now->copy()->subDays(10)->toDateString(),
+            'result' => 'Perlu tindak lanjut',
+            'result_key' => MaintenanceLog::RESULT_NEEDS_FOLLOW_UP,
+        ]);
+
+        $this->assertSame(DeviceMaintenanceStatusService::STATUS_NOT_DUE, $result['status']);
+        $this->assertSame(10, $result['age_days']);
+        $this->assertSame('inspection', $result['reference_source']);
+        $this->assertTrue($result['needs_repair']);
+        $this->assertSame('Perlu tindak lanjut', $result['repair_label']);
+    }
+
+    public function test_hasil_selesai_tetap_menandakan_tidak_perlu_perbaikan(): void
+    {
+        $service = new DeviceMaintenanceStatusService;
+        $now = Carbon::parse('2026-12-16 12:00:00', 'Asia/Jakarta');
+        $device = new Device([
+            'installed_at' => $now->copy()->subDays(30)->toDateString(),
+        ]);
+
+        $result = $service->evaluate($device, $now, [
+            'date' => $now->copy()->subDays(5)->toDateString(),
+            'result' => 'Selesai',
+            'result_key' => MaintenanceLog::RESULT_COMPLETED,
+        ]);
+
+        $this->assertFalse($result['needs_repair']);
+        $this->assertSame('Tidak Perlu Perbaikan', $result['repair_label']);
     }
 }

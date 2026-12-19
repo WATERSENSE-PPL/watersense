@@ -26,21 +26,29 @@ class DeviceInventoryController extends Controller
         $reviewCutoff = Carbon::now($timezone)->startOfDay()->subDays(DeviceMaintenanceStatusService::REVIEW_DAYS)->toDateString();
         $inspectCutoff = Carbon::now($timezone)->startOfDay()->subDays(DeviceMaintenanceStatusService::INSPECTION_DAYS)->toDateString();
 
-        $latestInspection = DB::table('maintenance_logs')
-            ->select('device_id', DB::raw('MAX(performed_at) as last_inspected_at'))
-            ->groupBy('device_id');
+        $latestInspection = DB::table('maintenance_logs as ml')
+            ->join('devices as d', 'd.id', '=', 'ml.device_id')
+            ->where(function ($query) {
+                $query->whereRaw('DATE(ml.performed_at) >= DATE(d.installed_at)')
+                    ->orWhereNull('d.installed_at');
+            })
+            ->select('ml.device_id', DB::raw('MAX(DATE(ml.performed_at)) as last_inspected_at'))
+            ->groupBy('ml.device_id');
 
-        $referenceDate = 'COALESCE(latest_inspections.last_inspected_at, devices.installed_at)';
+        $referenceDate = 'COALESCE(latest_inspections.last_inspected_at, DATE(devices.installed_at))';
 
         $summary = Device::query()
             ->leftJoinSub($latestInspection, 'latest_inspections', function ($join) {
                 $join->on('devices.id', '=', 'latest_inspections.device_id');
             })
-            ->selectRaw('COUNT(*) as total')
-            ->selectRaw("SUM(CASE WHEN {$referenceDate} IS NULL THEN 1 ELSE 0 END) as no_data")
-            ->selectRaw("SUM(CASE WHEN {$referenceDate} IS NOT NULL AND {$referenceDate} <= ? THEN 1 ELSE 0 END) as inspect", [$inspectCutoff])
-            ->selectRaw("SUM(CASE WHEN {$referenceDate} IS NOT NULL AND {$referenceDate} <= ? AND {$referenceDate} > ? THEN 1 ELSE 0 END) as review", [$reviewCutoff, $inspectCutoff])
-            ->selectRaw("SUM(CASE WHEN {$referenceDate} IS NOT NULL AND {$referenceDate} > ? THEN 1 ELSE 0 END) as not_due", [$reviewCutoff])
+            ->selectRaw(
+                'COUNT(*) as total,'
+                ."SUM(CASE WHEN {$referenceDate} IS NULL THEN 1 ELSE 0 END) as no_data,"
+                ."SUM(CASE WHEN {$referenceDate} <= ? THEN 1 ELSE 0 END) as inspect,"
+                ."SUM(CASE WHEN {$referenceDate} > ? AND {$referenceDate} <= ? THEN 1 ELSE 0 END) as review,"
+                ."SUM(CASE WHEN {$referenceDate} > ? THEN 1 ELSE 0 END) as not_due",
+                [$inspectCutoff, $inspectCutoff, $reviewCutoff, $reviewCutoff]
+            )
             ->first();
 
         // Route pengajuan perbaikan WAT-32 belum tersedia di routes/web.php.

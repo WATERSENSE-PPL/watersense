@@ -9,6 +9,9 @@ use App\Models\Device;
 use App\Models\MaintenanceLog;
 use App\Models\Tank;
 use App\Models\User;
+use App\Services\DeviceMaintenanceStatusService;
+use DOMDocument;
+use DOMXPath;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Tests\TestCase;
@@ -62,8 +65,12 @@ class DeviceInventoryTest extends TestCase
             ->assertSee('Warung Contoh')
             ->assertSee('Sisi Timur IPAL')
             ->assertSee('20-11-2026')
-            ->assertSee('Belum Perlu Ditinjau')
             ->assertSee('Belum ada data inspeksi');
+
+        $this->assertSame(
+            DeviceMaintenanceStatusService::STATUS_NOT_DUE,
+            $this->deviceStatusFromResponse($response, 'INV-001')
+        );
 
         // Informasi monitoring & token API tidak boleh tampil di halaman inventaris.
         $response
@@ -133,8 +140,26 @@ class DeviceInventoryTest extends TestCase
 
         Device::factory()->create([
             'business_id' => $business->id,
+            'device_code' => 'DEV-61',
+            'installed_at' => Carbon::today('Asia/Jakarta')->subDays(61)->toDateString(),
+        ]);
+
+        Device::factory()->create([
+            'business_id' => $business->id,
+            'device_code' => 'DEV-179',
+            'installed_at' => Carbon::today('Asia/Jakarta')->subDays(179)->toDateString(),
+        ]);
+
+        Device::factory()->create([
+            'business_id' => $business->id,
             'device_code' => 'DEV-180',
             'installed_at' => Carbon::today('Asia/Jakarta')->subDays(180)->toDateString(),
+        ]);
+
+        Device::factory()->create([
+            'business_id' => $business->id,
+            'device_code' => 'DEV-181',
+            'installed_at' => Carbon::today('Asia/Jakarta')->subDays(181)->toDateString(),
         ]);
 
         Device::factory()->create([
@@ -148,24 +173,25 @@ class DeviceInventoryTest extends TestCase
             ->assertOk()
             ->assertDontSee('Ajukan Perbaikan');
 
-        $response->assertSee('data-testid="device-row-DEV-59"', false);
-        $response->assertSee('data-testid="device-row-DEV-60"', false);
-        $response->assertSee('data-testid="device-row-DEV-180"', false);
-        $response->assertSee('data-testid="device-row-DEV-NULL"', false);
-        $response->assertSee('data-status="Belum Perlu Ditinjau"', false);
-        $response->assertSee('data-status="Perlu Ditinjau"', false);
-        $response->assertSee('data-status="Perlu Diinspeksi"', false);
-        $response->assertSee('data-status="Belum Ada Data"', false);
+        $statusYangDiharapkan = [
+            'DEV-59' => DeviceMaintenanceStatusService::STATUS_NOT_DUE,
+            'DEV-60' => DeviceMaintenanceStatusService::STATUS_REVIEW,
+            'DEV-61' => DeviceMaintenanceStatusService::STATUS_REVIEW,
+            'DEV-179' => DeviceMaintenanceStatusService::STATUS_REVIEW,
+            'DEV-180' => DeviceMaintenanceStatusService::STATUS_INSPECT,
+            'DEV-181' => DeviceMaintenanceStatusService::STATUS_INSPECT,
+            'DEV-NULL' => DeviceMaintenanceStatusService::STATUS_NO_DATA,
+        ];
 
-        $this->assertSame('Belum Perlu Ditinjau', $this->deviceStatusFromResponse($response, 'DEV-59'));
-        $this->assertSame('Perlu Ditinjau', $this->deviceStatusFromResponse($response, 'DEV-60'));
-        $this->assertSame('Perlu Diinspeksi', $this->deviceStatusFromResponse($response, 'DEV-180'));
-        $this->assertSame('Belum Ada Data', $this->deviceStatusFromResponse($response, 'DEV-NULL'));
+        foreach ($statusYangDiharapkan as $deviceCode => $status) {
+            $response->assertSee('data-testid="device-row-'.$deviceCode.'"', false);
+            $this->assertSame($status, $this->deviceStatusFromResponse($response, $deviceCode));
+        }
 
-        $this->assertTileCount($response, 'summary-total', 4);
+        $this->assertTileCount($response, 'summary-total', 7);
         $this->assertTileCount($response, 'summary-not-due', 1);
-        $this->assertTileCount($response, 'summary-review', 1);
-        $this->assertTileCount($response, 'summary-inspect', 1);
+        $this->assertTileCount($response, 'summary-review', 3);
+        $this->assertTileCount($response, 'summary-inspect', 2);
         $this->assertTileCount($response, 'summary-no-data', 1);
     }
 
@@ -188,11 +214,17 @@ class DeviceInventoryTest extends TestCase
             'installed_at' => '2026-12-01',
         ]);
 
-        $this->actingAs($this->teknisiOperasional())
+        $response = $this->actingAs($this->teknisiOperasional())
             ->get(route('teknisi.inventaris.index', ['page' => 99]))
             ->assertOk()
             ->assertDontSee('Belum ada perangkat terdaftar')
-            ->assertSee('1 perangkat terdaftar');
+            ->assertSee('1 perangkat terdaftar')
+            ->assertSee('Halaman tidak ditemukan')
+            ->assertSee('Halaman 99 tidak tersedia')
+            ->assertSee('Kembali ke halaman pertama');
+
+        $this->assertSame(1, substr_count($response->getContent(), 'data-testid="empty-page-state"'));
+        $response->assertSee('href="'.route('teknisi.inventaris.index').'?page=1"', false);
     }
 
     public function test_ringkasan_termasuk_no_data_dan_inspeksi_terbaru_mereset_usia_pemeliharaan(): void
@@ -241,22 +273,227 @@ class DeviceInventoryTest extends TestCase
         $this->assertTileCount($response, 'summary-no-data', 1);
     }
 
+    public function test_inspeksi_pada_batas_60_dan_180_hari_menghasilkan_tile_yang_tepat(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-12-16 10:00:00', 'Asia/Jakarta'));
+        $business = Business::factory()->create();
+        $teknisi = $this->teknisiOperasional();
+
+        $kasus = [
+            'DEV-LOG-59' => [59, DeviceMaintenanceStatusService::STATUS_NOT_DUE],
+            'DEV-LOG-60' => [60, DeviceMaintenanceStatusService::STATUS_REVIEW],
+            'DEV-LOG-180' => [180, DeviceMaintenanceStatusService::STATUS_INSPECT],
+            'DEV-LOG-181' => [181, DeviceMaintenanceStatusService::STATUS_INSPECT],
+        ];
+
+        foreach ($kasus as $deviceCode => [$umurInspeksi, $status]) {
+            $device = Device::factory()->create([
+                'business_id' => $business->id,
+                'device_code' => $deviceCode,
+                'installed_at' => Carbon::today('Asia/Jakarta')->subDays(200)->toDateString(),
+            ]);
+
+            MaintenanceLog::factory()->create([
+                'device_id' => $device->id,
+                'recorded_by' => $teknisi->id,
+                'performed_at' => Carbon::today('Asia/Jakarta')->subDays($umurInspeksi)->toDateString(),
+                'result' => MaintenanceLog::RESULT_COMPLETED,
+            ]);
+        }
+
+        $response = $this->actingAs($teknisi)
+            ->get(route('teknisi.inventaris.index'))
+            ->assertOk();
+
+        foreach ($kasus as $deviceCode => [, $status]) {
+            $this->assertSame($status, $this->deviceStatusFromResponse($response, $deviceCode));
+        }
+
+        $this->assertTileCount($response, 'summary-total', 4);
+        $this->assertTileCount($response, 'summary-not-due', 1);
+        $this->assertTileCount($response, 'summary-review', 1);
+        $this->assertTileCount($response, 'summary-inspect', 2);
+        $this->assertTileCount($response, 'summary-no-data', 0);
+    }
+
+    public function test_hasil_inspeksi_partial_tidak_ditampilkan_sebagai_tidak_perlu_perbaikan(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-12-16 10:00:00', 'Asia/Jakarta'));
+        $business = Business::factory()->create();
+        $teknisi = $this->teknisiOperasional();
+
+        $device = Device::factory()->create([
+            'business_id' => $business->id,
+            'device_code' => 'DEV-PARTIAL',
+            'installed_at' => Carbon::today('Asia/Jakarta')->subDays(30)->toDateString(),
+        ]);
+
+        MaintenanceLog::factory()->create([
+            'device_id' => $device->id,
+            'recorded_by' => $teknisi->id,
+            'performed_at' => Carbon::today('Asia/Jakarta')->subDays(5)->toDateString(),
+            'result' => MaintenanceLog::RESULT_PARTIAL,
+        ]);
+
+        $response = $this->actingAs($teknisi)
+            ->get(route('teknisi.inventaris.index'))
+            ->assertOk()
+            ->assertSee('Sebagian')
+            ->assertDontSee('Tidak Perlu Perbaikan');
+
+        $this->assertSame(DeviceMaintenanceStatusService::STATUS_NOT_DUE, $this->deviceStatusFromResponse($response, 'DEV-PARTIAL'));
+        $this->assertSame('Perlu tindak lanjut', $this->deviceRepairLabelFromResponse($response, 'DEV-PARTIAL'));
+        $this->assertTileCount($response, 'summary-total', 1);
+        $this->assertTileCount($response, 'summary-not-due', 1);
+        $this->assertTileCount($response, 'summary-review', 0);
+    }
+
+    public function test_log_needs_follow_up_tetap_mejadikan_acuan_usia_dan_perbaikan_ditampilkan_terpisah(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-12-16 10:00:00', 'Asia/Jakarta'));
+        $business = Business::factory()->create();
+        $teknisi = $this->teknisiOperasional();
+
+        $device = Device::factory()->create([
+            'business_id' => $business->id,
+            'device_code' => 'DEV-FOLLOW-UP',
+            'installed_at' => Carbon::today('Asia/Jakarta')->subDays(200)->toDateString(),
+        ]);
+
+        MaintenanceLog::factory()->create([
+            'device_id' => $device->id,
+            'recorded_by' => $teknisi->id,
+            'performed_at' => Carbon::today('Asia/Jakarta')->subDays(10)->toDateString(),
+            'result' => MaintenanceLog::RESULT_NEEDS_FOLLOW_UP,
+        ]);
+
+        $response = $this->actingAs($teknisi)
+            ->get(route('teknisi.inventaris.index'))
+            ->assertOk()
+            ->assertSee('Usia 10 hari')
+            ->assertSee('Perlu tindak lanjut');
+
+        $this->assertSame(DeviceMaintenanceStatusService::STATUS_NOT_DUE, $this->deviceStatusFromResponse($response, 'DEV-FOLLOW-UP'));
+        $this->assertSame('Perlu tindak lanjut', $this->deviceRepairLabelFromResponse($response, 'DEV-FOLLOW-UP'));
+        $this->assertTileCount($response, 'summary-total', 1);
+        $this->assertTileCount($response, 'summary-not-due', 1);
+        $this->assertTileCount($response, 'summary-inspect', 0);
+    }
+
+    public function test_perangkat_tanpa_tanggal_pemasangan_menggunakan_tanggal_log_sebagai_acuan(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-12-16 10:00:00', 'Asia/Jakarta'));
+        $business = Business::factory()->create();
+        $teknisi = $this->teknisiOperasional();
+
+        $device = Device::factory()->create([
+            'business_id' => $business->id,
+            'device_code' => 'DEV-NODATE-LOG',
+            'installed_at' => null,
+        ]);
+
+        MaintenanceLog::factory()->create([
+            'device_id' => $device->id,
+            'recorded_by' => $teknisi->id,
+            'performed_at' => Carbon::today('Asia/Jakarta')->subDays(90)->toDateString(),
+            'result' => MaintenanceLog::RESULT_COMPLETED,
+        ]);
+
+        $response = $this->actingAs($teknisi)
+            ->get(route('teknisi.inventaris.index'))
+            ->assertOk();
+
+        $this->assertSame(DeviceMaintenanceStatusService::STATUS_REVIEW, $this->deviceStatusFromResponse($response, 'DEV-NODATE-LOG'));
+        $this->assertTileCount($response, 'summary-total', 1);
+        $this->assertTileCount($response, 'summary-review', 1);
+        $this->assertTileCount($response, 'summary-no-data', 0);
+    }
+
+    public function test_log_sebelum_tanggal_pemasangan_tidak_menggeser_acuan_usia(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-12-16 10:00:00', 'Asia/Jakarta'));
+        $business = Business::factory()->create();
+        $teknisi = $this->teknisiOperasional();
+
+        foreach ([MaintenanceLog::RESULT_COMPLETED, MaintenanceLog::RESULT_NEEDS_FOLLOW_UP] as $result) {
+            $device = Device::factory()->create([
+                'business_id' => $business->id,
+                'device_code' => 'DEV-EARLY-'.strtoupper($result),
+                'installed_at' => Carbon::today('Asia/Jakarta')->subDays(200)->toDateString(),
+            ]);
+
+            MaintenanceLog::factory()->create([
+                'device_id' => $device->id,
+                'recorded_by' => $teknisi->id,
+                'performed_at' => Carbon::today('Asia/Jakarta')->subDays(250)->toDateString(),
+                'result' => $result,
+            ]);
+        }
+
+        $response = $this->actingAs($teknisi)
+            ->get(route('teknisi.inventaris.index'))
+            ->assertOk()
+            ->assertSee('Usia 200 hari')
+            ->assertDontSee('Usia 50 hari');
+
+        foreach (['DEV-EARLY-COMPLETED', 'DEV-EARLY-NEEDS_FOLLOW_UP'] as $deviceCode) {
+            $this->assertSame(DeviceMaintenanceStatusService::STATUS_INSPECT, $this->deviceStatusFromResponse($response, $deviceCode));
+        }
+
+        $this->assertSame(2, substr_count($response->getContent(), 'Usia 200 hari'));
+        $this->assertTileCount($response, 'summary-total', 2);
+        $this->assertTileCount($response, 'summary-not-due', 0);
+        $this->assertTileCount($response, 'summary-review', 0);
+        $this->assertTileCount($response, 'summary-inspect', 2);
+        $this->assertTileCount($response, 'summary-no-data', 0);
+    }
+
     private function deviceStatusFromResponse($response, string $deviceCode): string
     {
         $html = $response->getContent();
-        preg_match('/data-testid="device-row-'.preg_quote($deviceCode, '/').'"[^>]*data-status="([^"]+)"/', $html, $matches);
+        $matched = preg_match('/data-testid="device-row-'.preg_quote($deviceCode, '/').'"[^>]*data-status="([^"]+)"/', $html, $matches);
 
-        $this->assertArrayHasKey(1, $matches, "Status perangkat {$deviceCode} tidak ditemukan di HTML.");
+        $this->assertSame(1, $matched, "Status perangkat {$deviceCode} harus tepat satu di HTML.");
 
         return $matches[1];
     }
 
+    private function deviceRepairLabelFromResponse($response, string $deviceCode): string
+    {
+        $xpath = $this->xpathFromResponse($response);
+        $labels = $xpath->query('//*[@data-testid="repair-label-'.$deviceCode.'"]');
+
+        $this->assertSame(1, $labels->length, "Label perbaikan perangkat {$deviceCode} harus tepat satu di HTML.");
+
+        return trim($labels->item(0)->textContent);
+    }
+
     private function assertTileCount($response, string $testId, int $expected): void
     {
-        $html = $response->getContent();
-        $pattern = '/data-testid="'.preg_quote($testId, '/').'".*?<dd[^>]*>\s*'.preg_quote((string) $expected, '/').'\s*<\/dd>/s';
+        $xpath = $this->xpathFromResponse($response);
+        $tiles = $xpath->query('//*[@data-testid="'.$testId.'"]');
 
-        $this->assertMatchesRegularExpression($pattern, $html, "Tile {$testId} tidak berisi angka {$expected}.");
+        $this->assertSame(1, $tiles->length, "Tile {$testId} harus tepat satu di HTML.");
+
+        $values = $xpath->query('.//dd', $tiles->item(0));
+
+        $this->assertSame(1, $values->length, "Tile {$testId} harus memiliki tepat satu elemen <dd>.");
+        $this->assertSame((string) $expected, trim($values->item(0)->textContent), "Tile {$testId} tidak berisi angka {$expected}.");
+    }
+
+    private function xpathFromResponse($response): DOMXPath
+    {
+        $document = new DOMDocument;
+        $previous = libxml_use_internal_errors(true);
+
+        try {
+            $document->loadHTML($response->getContent(), LIBXML_NONET);
+        } finally {
+            libxml_clear_errors();
+            libxml_use_internal_errors($previous);
+        }
+
+        return new DOMXPath($document);
     }
 
     public function test_dashboard_teknisi_menampilkan_menu_inventaris_tepat_di_bawah_perangkat_sensor(): void

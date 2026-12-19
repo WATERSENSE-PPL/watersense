@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Device;
+use App\Models\MaintenanceLog;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
 
@@ -27,7 +28,7 @@ class DeviceMaintenanceStatusService
     public const INSPECTION_DAYS = 180;
 
     /**
-     * @param  array{date?: CarbonInterface|string|null, result?: string|null, needs_repair?: bool}|null  $inspection
+     * @param  array{date?: CarbonInterface|string|null, result?: string|null, result_key?: string|null, needs_repair?: bool}|null  $inspection
      * @return array{
      *     status: string,
      *     age_days: int|null,
@@ -35,7 +36,9 @@ class DeviceMaintenanceStatusService
      *     reference_source: 'inspection'|'installation'|null,
      *     inspection_date: Carbon|null,
      *     inspection_result: string|null,
+     *     inspection_result_key: string|null,
      *     needs_repair: bool,
+     *     repair_label: string,
      *     badge_class: string,
      * }
      */
@@ -51,13 +54,20 @@ class DeviceMaintenanceStatusService
         $inspectionDate = $this->normalizeDate($inspectionData['date'] ?? null, $timezone);
         $installationDate = $this->normalizeDate($device->installed_at, $timezone);
 
+        if ($inspectionDate !== null && $installationDate !== null && $inspectionDate->lessThan($installationDate)) {
+            $inspectionDate = null;
+            $inspectionData = [];
+        }
+
         $referenceDate = $inspectionDate ?? $installationDate;
         $referenceSource = $inspectionDate !== null
             ? 'inspection'
             : ($installationDate !== null ? 'installation' : null);
 
         $inspectionResult = $inspectionData['result'] ?? null;
-        $needsRepair = (bool) ($inspectionData['needs_repair'] ?? false);
+        $inspectionResultKey = $inspectionData['result_key'] ?? null;
+        $needsRepair = (bool) ($inspectionData['needs_repair'] ?? $this->resultNeedsRepair($inspectionResultKey));
+        $repairLabel = $this->repairLabel($inspectionResultKey, $needsRepair);
 
         if ($referenceDate === null) {
             return [
@@ -67,7 +77,9 @@ class DeviceMaintenanceStatusService
                 'reference_source' => null,
                 'inspection_date' => $inspectionDate,
                 'inspection_result' => $inspectionResult,
+                'inspection_result_key' => $inspectionResultKey,
                 'needs_repair' => $needsRepair,
+                'repair_label' => $repairLabel,
                 'badge_class' => $this->badgeClass(self::STATUS_NO_DATA),
             ];
         }
@@ -82,7 +94,9 @@ class DeviceMaintenanceStatusService
             'reference_source' => $referenceSource,
             'inspection_date' => $inspectionDate,
             'inspection_result' => $inspectionResult,
+            'inspection_result_key' => $inspectionResultKey,
             'needs_repair' => $needsRepair,
+            'repair_label' => $repairLabel,
             'badge_class' => $this->badgeClass($status),
         ];
     }
@@ -104,7 +118,7 @@ class DeviceMaintenanceStatusService
      * Mengambil acuan inspeksi/pemeliharaan terbaru dari relasi latestInspection.
      * Fallback ke tanggal pemasangan ditangani oleh evaluate().
      *
-     * @return array{date: CarbonInterface|string|null, result: string|null, needs_repair: bool}|null
+     * @return array{date: CarbonInterface|string|null, result: string|null, result_key: string|null, needs_repair: bool}|null
      */
     protected function resolveInspection(Device $device): ?array
     {
@@ -121,15 +135,38 @@ class DeviceMaintenanceStatusService
         }
 
         $result = $latest->result ?? $latest->status ?? null;
-        $resultLabel = is_string($result)
-            ? (method_exists($latest, 'resultLabel') ? $latest->resultLabel() : $result)
+        $resultKey = is_string($result) ? $result : null;
+        $resultLabel = $resultKey !== null
+            ? (method_exists($latest, 'resultLabel') ? $latest->resultLabel() : $resultKey)
             : null;
 
         return [
             'date' => $latest->inspected_at ?? $latest->performed_at ?? $latest->created_at ?? null,
             'result' => $resultLabel,
-            'needs_repair' => (bool) ($latest->needs_repair ?? ($result === 'Perlu Perbaikan' || $result === 'needs_follow_up')),
+            'result_key' => $resultKey,
+            'needs_repair' => (bool) ($latest->needs_repair ?? $this->resultNeedsRepair($resultKey)),
         ];
+    }
+
+    private function resultNeedsRepair(?string $resultKey): bool
+    {
+        return in_array($resultKey, [
+            MaintenanceLog::RESULT_PARTIAL,
+            MaintenanceLog::RESULT_NEEDS_FOLLOW_UP,
+            'Perlu Perbaikan',
+        ], true);
+    }
+
+    private function repairLabel(?string $resultKey, bool $needsRepair): string
+    {
+        if (in_array($resultKey, [
+            MaintenanceLog::RESULT_PARTIAL,
+            MaintenanceLog::RESULT_NEEDS_FOLLOW_UP,
+        ], true)) {
+            return 'Perlu tindak lanjut';
+        }
+
+        return $needsRepair ? 'Perlu Perbaikan' : 'Tidak Perlu Perbaikan';
     }
 
     private function normalizeDate(mixed $value, string $timezone): ?Carbon
