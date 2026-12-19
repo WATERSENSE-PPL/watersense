@@ -440,4 +440,56 @@ class RepairApprovalTest extends TestCase
         $this->actingAs($owner)->get(route('usaha.perbaikan.show', $cleaning))->assertNotFound();
         $this->actingAs($owner)->post(route('usaha.perbaikan.approve', $cleaning))->assertNotFound();
     }
+
+    public function test_pengajuan_kedaluwarsa_tidak_dapat_ditolak_atau_diusulkan_ulang(): void
+    {
+        $owner = User::factory()->create(['role' => Role::PelakuUsaha]);
+        $repair = $this->buatPengajuanPerbaikan($owner, maintenanceOverride: [
+            'scheduled_at' => Carbon::parse('2026-12-16 07:00', 'Asia/Jakarta'),
+            'end_at' => Carbon::parse('2026-12-16 07:30', 'Asia/Jakarta'),
+        ]);
+
+        $this->actingAs($owner)
+            ->get(route('usaha.perbaikan.show', $repair))
+            ->assertOk()
+            ->assertSee('Menunggu Persetujuan')
+            ->assertDontSee('Tindak Lanjut Pelaku Usaha');
+
+        $this->actingAs($owner)
+            ->post(route('usaha.perbaikan.reject', $repair), [
+                'rejection_reason' => 'Jadwal sudah terlewat.',
+            ])
+            ->assertRedirect(route('usaha.perbaikan.show', $repair))
+            ->assertSessionHas('error');
+
+        $this->actingAs($owner)
+            ->post(route('usaha.perbaikan.propose', $repair), [
+                'repair_date' => '2026-12-18',
+                'start_time' => '10:00',
+                'end_time' => '11:00',
+            ])
+            ->assertRedirect(route('usaha.perbaikan.show', $repair))
+            ->assertSessionHas('error');
+
+        $repair->refresh();
+        $this->assertSame(Maintenance::APPROVAL_PENDING, $repair->approval_status);
+        $this->assertSame(Maintenance::STATUS_SCHEDULED, $repair->status);
+    }
+
+    public function test_detail_perbaikan_selesai_menampilkan_label_selesai(): void
+    {
+        $owner = User::factory()->create(['role' => Role::PelakuUsaha]);
+        $repair = $this->buatPengajuanPerbaikan($owner, maintenanceOverride: [
+            'scheduled_at' => Carbon::parse('2026-12-15 09:00', 'Asia/Jakarta'),
+            'end_at' => Carbon::parse('2026-12-15 11:00', 'Asia/Jakarta'),
+            'approval_status' => Maintenance::APPROVAL_APPROVED,
+            'status' => Maintenance::STATUS_DONE,
+        ]);
+
+        $this->actingAs($owner)
+            ->get(route('usaha.perbaikan.show', $repair))
+            ->assertOk()
+            ->assertSee('Perbaikan Selesai')
+            ->assertDontSee('Disetujui');
+    }
 }

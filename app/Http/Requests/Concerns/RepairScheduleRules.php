@@ -36,6 +36,19 @@ trait RepairScheduleRules
         ];
     }
 
+    protected function normalizeRepairScheduleLineEndings(): void
+    {
+        foreach (['notes', 'proposal_notes'] as $field) {
+            $value = $this->input($field);
+
+            if (is_string($value)) {
+                $this->merge([
+                    $field => str_replace(["\r\n", "\r"], "\n", $value),
+                ]);
+            }
+        }
+    }
+
     protected function validateStartTimeNotPast(Validator $validator): void
     {
         if ($validator->errors()->hasAny(['repair_date', 'start_time'])) {

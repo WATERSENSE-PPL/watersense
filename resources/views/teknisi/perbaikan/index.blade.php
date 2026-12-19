@@ -58,8 +58,8 @@
                                         <p class="font-mono font-medium text-neutral-900">{{ $repair->device?->device_code ?? '—' }}</p>
                                         <p class="text-neutral-700">{{ $repair->device?->business?->name ?? '—' }}</p>
                                     </div>
-                                    <span class="inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold ring-1 ring-inset {{ $repair->approvalBadgeClass() }}">
-                                        {{ $repair->approvalLabel() }}
+                                    <span class="inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold ring-1 ring-inset {{ $repair->repairStageBadgeClass() }}">
+                                        {{ $repair->repairStageLabel() }}
                                     </span>
                                 </div>
                                 <p class="text-xs text-neutral-600">
@@ -149,8 +149,8 @@
                                             <span class="line-clamp-3 whitespace-pre-line">{{ $repair->notes ?? '—' }}</span>
                                         </td>
                                         <td class="whitespace-nowrap px-6 py-4 text-sm">
-                                            <span class="inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold ring-1 ring-inset {{ $repair->approvalBadgeClass() }}">
-                                                {{ $repair->approvalLabel() }}
+                                            <span class="inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold ring-1 ring-inset {{ $repair->repairStageBadgeClass() }}">
+                                                {{ $repair->repairStageLabel() }}
                                             </span>
                                         </td>
                                         <td class="whitespace-nowrap px-6 py-4 text-sm">

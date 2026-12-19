@@ -44,9 +44,9 @@ class RepairScheduleController extends Controller
         $device->loadMissing(['business.owner', 'tank']);
         $maintenanceStatus = $statusService->evaluate($device);
 
-        if ($maintenanceStatus['status'] !== DeviceMaintenanceStatusService::STATUS_REVIEW) {
+        if (! $statusService->canRequestRepair($maintenanceStatus)) {
             return to_route('teknisi.inventaris.index')
-                ->with('error', 'Pengajuan perbaikan hanya tersedia untuk perangkat berstatus Perlu Ditinjau.');
+                ->with('error', 'Pengajuan perbaikan hanya tersedia untuk perangkat yang perlu ditinjau atau perlu perbaikan.');
         }
 
         if (! $device->business || ! $device->business->owner) {
@@ -131,13 +131,13 @@ class RepairScheduleController extends Controller
                     ->with('error', 'Pengajuan ini tidak memiliki usulan jadwal yang menunggu persetujuan teknisi.');
             }
 
-            $proposedStart = $locked->proposed_scheduled_at->copy()->timezone(config('app.timezone', 'Asia/Jakarta'));
-            $proposedEnd = $locked->proposed_end_at?->copy()->timezone(config('app.timezone', 'Asia/Jakarta'));
-
-            if ($proposedStart->lt($now->copy()->startOfMinute())) {
+            if ($locked->isProposalExpired($now)) {
                 return to_route('teknisi.perbaikan.show', $locked)
                     ->with('error', 'Usulan jadwal yang sudah lewat tidak dapat disetujui. Minta pelaku usaha mengusulkan jadwal baru.');
             }
+
+            $proposedStart = $locked->proposed_scheduled_at->copy()->timezone(config('app.timezone', 'Asia/Jakarta'));
+            $proposedEnd = $locked->proposed_end_at?->copy()->timezone(config('app.timezone', 'Asia/Jakarta'));
 
             if ($locked->device_id && Maintenance::query()
                 ->overlappingApprovedForDevice($locked->device_id, $proposedStart, $proposedEnd, $locked->id)
@@ -182,12 +182,19 @@ class RepairScheduleController extends Controller
             'rejection_reason.max' => 'Alasan penolakan maksimal 1000 karakter.',
         ]);
 
-        return DB::transaction(function () use ($maintenance, $request, $validated): RedirectResponse {
+        $now = now(config('app.timezone', 'Asia/Jakarta'))->startOfMinute();
+
+        return DB::transaction(function () use ($maintenance, $request, $validated, $now): RedirectResponse {
             $locked = Maintenance::query()->whereKey($maintenance->id)->lockForUpdate()->firstOrFail();
 
             if ($locked->approval_status !== Maintenance::APPROVAL_RESCHEDULE_PROPOSED) {
                 return to_route('teknisi.perbaikan.show', $locked)
                     ->with('error', 'Pengajuan ini tidak memiliki usulan jadwal yang menunggu persetujuan teknisi.');
+            }
+
+            if ($locked->isProposalExpired($now)) {
+                return to_route('teknisi.perbaikan.show', $locked)
+                    ->with('error', 'Usulan jadwal yang sudah lewat tidak dapat ditolak. Minta pelaku usaha mengusulkan jadwal baru.');
             }
 
             $actor = $request->user();
@@ -216,7 +223,9 @@ class RepairScheduleController extends Controller
     {
         abort_if($maintenance->type !== Maintenance::TYPE_REPAIR, 404);
 
-        return DB::transaction(function () use ($maintenance, $request): RedirectResponse {
+        $now = now(config('app.timezone', 'Asia/Jakarta'))->startOfMinute();
+
+        return DB::transaction(function () use ($maintenance, $request, $now): RedirectResponse {
             $locked = Maintenance::query()->whereKey($maintenance->id)->lockForUpdate()->firstOrFail();
 
             if ($locked->approval_status !== Maintenance::APPROVAL_APPROVED || $locked->status !== Maintenance::STATUS_SCHEDULED) {
@@ -224,9 +233,14 @@ class RepairScheduleController extends Controller
                     ->with('error', 'Hanya perbaikan yang sudah disetujui dan masih terjadwal yang dapat ditandai selesai.');
             }
 
+            if ($locked->isScheduledInFuture($now)) {
+                return to_route('teknisi.perbaikan.show', $locked)
+                    ->with('error', 'Perbaikan belum mencapai jadwalnya dan tidak dapat ditandai selesai lebih awal.');
+            }
+
             $actor = $request->user();
             $locked->update([
-                'status' => Maintenance::STATUS_COMPLETED,
+                'status' => Maintenance::STATUS_DONE,
                 'status_history' => $locked->withHistoryEntry(
                     'completed',
                     'Perbaikan ditandai selesai oleh teknisi',

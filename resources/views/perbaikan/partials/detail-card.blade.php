@@ -27,8 +27,8 @@
                 Identitas perangkat, bak pemasangan, teknisi pengaju, masalah, dan jadwal perbaikan.
             </p>
         </div>
-        <span class="inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold ring-1 ring-inset {{ $repair->approvalBadgeClass() }}">
-            {{ $repair->approvalLabel() }}
+        <span class="inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold ring-1 ring-inset {{ $repair->repairStageBadgeClass() }}">
+            {{ $repair->repairStageLabel() }}
         </span>
     </div>
 

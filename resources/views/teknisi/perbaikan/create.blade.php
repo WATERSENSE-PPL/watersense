@@ -36,6 +36,9 @@
                     <span class="inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold ring-1 ring-inset {{ $maintenanceStatus['badge_class'] }}">
                         {{ $maintenanceStatus['status'] }}
                     </span>
+                    @if (! empty($maintenanceStatus['needs_repair']) && ! empty($maintenanceStatus['repair_label']))
+                        <p class="mt-2 text-xs font-semibold text-red-700">{{ $maintenanceStatus['repair_label'] }}</p>
+                    @endif
                 </div>
 
                 <dl class="mt-4 grid gap-4 sm:grid-cols-2">

@@ -53,7 +53,12 @@ class RepairApprovalController extends Controller
             }
 
             $scheduledAt = $locked->scheduled_at?->copy()->timezone(config('app.timezone', 'Asia/Jakarta'));
-            if (! $scheduledAt || $scheduledAt->lt($now->copy()->startOfMinute())) {
+            if (! $scheduledAt) {
+                return to_route('usaha.perbaikan.show', $locked)
+                    ->with('error', 'Pengajuan ini tidak memiliki jadwal yang dapat disetujui.');
+            }
+
+            if ($locked->isExpiredForApproval($now)) {
                 return to_route('usaha.perbaikan.show', $locked)
                     ->with('error', 'Jadwal perbaikan yang sudah lewat tidak dapat disetujui. Minta teknisi mengajukan jadwal baru.');
             }
@@ -100,7 +105,7 @@ class RepairApprovalController extends Controller
             }
 
             $scheduledAt = $locked->scheduled_at?->copy()->timezone(config('app.timezone', 'Asia/Jakarta'));
-            if (! $scheduledAt || $scheduledAt->lt($now->copy()->startOfMinute())) {
+            if (! $scheduledAt || $locked->isExpiredForApproval($now)) {
                 return to_route('usaha.perbaikan.show', $locked)
                     ->with('error', 'Jadwal perbaikan yang sudah lewat tidak dapat diusulkan ulang. Minta teknisi mengajukan jadwal baru.');
             }
@@ -133,14 +138,20 @@ class RepairApprovalController extends Controller
     public function reject(RejectRepairScheduleRequest $request, Maintenance $maintenance): RedirectResponse
     {
         $this->authorizeRepair($request, $maintenance);
+        $now = now(config('app.timezone', 'Asia/Jakarta'))->startOfMinute();
 
-        return DB::transaction(function () use ($maintenance, $request): RedirectResponse {
+        return DB::transaction(function () use ($maintenance, $request, $now): RedirectResponse {
             $locked = Maintenance::query()->whereKey($maintenance->id)->lockForUpdate()->firstOrFail();
             $this->authorizeRepair($request, $locked);
 
             if (! $this->isAwaitingBusinessOwner($locked)) {
                 return to_route('usaha.perbaikan.show', $locked)
                     ->with('error', 'Pengajuan ini sudah diproses atau sedang menunggu konfirmasi teknisi.');
+            }
+
+            if ($locked->isExpiredForApproval($now)) {
+                return to_route('usaha.perbaikan.show', $locked)
+                    ->with('error', 'Jadwal perbaikan yang sudah lewat tidak dapat ditolak. Minta teknisi mengajukan jadwal baru.');
             }
 
             $validated = $request->validated();

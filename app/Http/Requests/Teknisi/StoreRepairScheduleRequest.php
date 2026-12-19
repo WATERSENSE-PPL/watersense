@@ -19,6 +19,11 @@ class StoreRepairScheduleRequest extends FormRequest
         return $this->user()?->role === Role::TeknisiOperasional;
     }
 
+    protected function prepareForValidation(): void
+    {
+        $this->normalizeRepairScheduleLineEndings();
+    }
+
     public function rules(): array
     {
         return [
@@ -50,10 +55,10 @@ class StoreRepairScheduleRequest extends FormRequest
 
                 $device->loadMissing(['business.owner', 'tank']);
 
-                if ($statusService->evaluate($device)['status'] !== DeviceMaintenanceStatusService::STATUS_REVIEW) {
+                if (! $statusService->canRequestRepair($statusService->evaluate($device))) {
                     $validator->errors()->add(
                         'device',
-                        'Pengajuan jadwal perbaikan hanya dapat dilakukan untuk perangkat berstatus Perlu Ditinjau.',
+                        'Pengajuan jadwal perbaikan hanya dapat dilakukan untuk perangkat yang perlu ditinjau atau perlu perbaikan.',
                     );
 
                     return;

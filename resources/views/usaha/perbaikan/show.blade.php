@@ -24,7 +24,8 @@
     @php
         $timezone = config('app.timezone', 'Asia/Jakarta');
         $dapatDiproses = $repair->approval_status === \App\Models\Maintenance::APPROVAL_PENDING
-            && $repair->status === \App\Models\Maintenance::STATUS_SCHEDULED;
+            && $repair->status === \App\Models\Maintenance::STATUS_SCHEDULED
+            && ! $repair->isExpiredForApproval();
         $defaultDate = old('repair_date', $repair->scheduled_at->timezone($timezone)->toDateString());
         $defaultStart = old('start_time', $repair->scheduled_at->timezone($timezone)->format('H:i'));
         $defaultEnd = old('end_time', ($repair->end_at ?? $repair->scheduled_at->copy()->addHours(2))->timezone($timezone)->format('H:i'));

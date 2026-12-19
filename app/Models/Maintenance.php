@@ -34,10 +34,10 @@ class Maintenance extends Model
 
     public const APPROVAL_LABELS = [
         self::APPROVAL_NOT_REQUIRED => 'Tidak perlu persetujuan',
-        self::APPROVAL_PENDING => 'Menunggu persetujuan pelaku usaha',
-        self::APPROVAL_RESCHEDULE_PROPOSED => 'Usulan jadwal baru (menunggu teknisi)',
-        self::APPROVAL_APPROVED => 'Disetujui',
-        self::APPROVAL_REJECTED => 'Ditolak',
+        self::APPROVAL_PENDING => 'Menunggu Persetujuan',
+        self::APPROVAL_RESCHEDULE_PROPOSED => 'Usulan Jadwal Baru',
+        self::APPROVAL_APPROVED => 'Jadwal Disetujui',
+        self::APPROVAL_REJECTED => 'Pengajuan Ditolak',
     ];
 
     public const APPROVAL_BADGE_CLASSES = [
@@ -126,8 +126,57 @@ class Maintenance extends Model
         return $query
             ->where('device_id', $deviceId)
             ->where('type', self::TYPE_REPAIR)
-            ->whereIn('approval_status', [self::APPROVAL_PENDING, self::APPROVAL_RESCHEDULE_PROPOSED])
+            ->whereIn('approval_status', [
+                self::APPROVAL_PENDING,
+                self::APPROVAL_RESCHEDULE_PROPOSED,
+                self::APPROVAL_APPROVED,
+            ])
             ->where('status', self::STATUS_SCHEDULED);
+    }
+
+    public function isActiveRepairRequest(): bool
+    {
+        return $this->type === self::TYPE_REPAIR
+            && $this->status === self::STATUS_SCHEDULED
+            && in_array($this->approval_status, [
+                self::APPROVAL_PENDING,
+                self::APPROVAL_RESCHEDULE_PROPOSED,
+                self::APPROVAL_APPROVED,
+            ], true);
+    }
+
+    public function repairStageKey(): string
+    {
+        if ($this->status === self::STATUS_DONE || $this->status === self::STATUS_COMPLETED) {
+            return self::STATUS_DONE;
+        }
+
+        if ($this->status === self::STATUS_CANCELLED && $this->approval_status !== self::APPROVAL_REJECTED) {
+            return self::STATUS_CANCELLED;
+        }
+
+        return (string) $this->approval_status;
+    }
+
+    public function repairStageLabel(): string
+    {
+        return match ($this->repairStageKey()) {
+            self::STATUS_DONE => 'Perbaikan Selesai',
+            self::STATUS_CANCELLED => 'Dibatalkan',
+            default => $this->approvalLabel(),
+        };
+    }
+
+    public function repairStageBadgeClass(): string
+    {
+        return match ($this->repairStageKey()) {
+            self::APPROVAL_PENDING => 'bg-amber-100 text-amber-900 ring-amber-300',
+            self::APPROVAL_RESCHEDULE_PROPOSED => 'bg-sky-100 text-sky-900 ring-sky-300',
+            self::APPROVAL_APPROVED => 'bg-emerald-100 text-emerald-800 ring-emerald-300',
+            self::APPROVAL_REJECTED => 'bg-red-100 text-red-700 ring-red-300',
+            self::STATUS_DONE => 'bg-teal-100 text-teal-800 ring-teal-300',
+            default => 'bg-neutral-100 text-neutral-700 ring-neutral-300',
+        };
     }
 
     public function scopeBlockingRepairForDevice(Builder $query, int $deviceId): Builder
@@ -194,6 +243,42 @@ class Maintenance extends Model
         $timezone ??= config('app.timezone', 'Asia/Jakarta');
 
         return Carbon::createFromFormat('Y-m-d H:i', $date.' '.$time, $timezone);
+    }
+
+    public function isExpiredForApproval(?Carbon $now = null): bool
+    {
+        if (! $this->scheduled_at) {
+            return false;
+        }
+
+        $timezone = config('app.timezone', 'Asia/Jakarta');
+        $now ??= now($timezone)->startOfMinute();
+
+        return $this->scheduled_at->copy()->timezone($timezone)->lt($now);
+    }
+
+    public function isProposalExpired(?Carbon $now = null): bool
+    {
+        if (! $this->proposed_scheduled_at) {
+            return false;
+        }
+
+        $timezone = config('app.timezone', 'Asia/Jakarta');
+        $now ??= now($timezone)->startOfMinute();
+
+        return $this->proposed_scheduled_at->copy()->timezone($timezone)->lt($now);
+    }
+
+    public function isScheduledInFuture(?Carbon $now = null): bool
+    {
+        if (! $this->scheduled_at) {
+            return false;
+        }
+
+        $timezone = config('app.timezone', 'Asia/Jakarta');
+        $now ??= now($timezone)->startOfMinute();
+
+        return $this->scheduled_at->copy()->timezone($timezone)->gt($now);
     }
 
     public static function historyEntry(

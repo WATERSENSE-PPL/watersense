@@ -27,6 +27,11 @@ class ProposeRepairScheduleRequest extends FormRequest
         abort(404);
     }
 
+    protected function prepareForValidation(): void
+    {
+        $this->normalizeRepairScheduleLineEndings();
+    }
+
     public function rules(): array
     {
         return [

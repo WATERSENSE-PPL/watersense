@@ -53,6 +53,9 @@ class MaintenanceReminderNotification extends Notification
         return [
             'maintenance_id' => $this->maintenance->id,
             'maintenance_type' => $this->maintenance->type,
+            'approval_status' => $this->maintenance->approval_status,
+            'status' => $this->maintenance->status,
+            'stage_label' => $this->maintenance->repairStageLabel(),
             'title' => $title,
             'tank' => $tank?->name,
             'device_code' => $device?->device_code,

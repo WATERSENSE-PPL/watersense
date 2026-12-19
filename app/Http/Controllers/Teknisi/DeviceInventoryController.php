@@ -13,7 +13,7 @@ class DeviceInventoryController extends Controller
     public function index(DeviceMaintenanceStatusService $statusService): View
     {
         $devices = Device::query()
-            ->with(['business.owner', 'tank'])
+            ->with(['business.owner', 'tank', 'latestRepairRequest', 'latestMaintenanceLog'])
             ->latest('id')
             ->paginate(15);
 
@@ -30,8 +30,14 @@ class DeviceInventoryController extends Controller
 
         $maintenanceStatuses = $devices->getCollection()->mapWithKeys(function (Device $device) use ($statusService, $pendingRepairDeviceIds) {
             $evaluation = $statusService->evaluate($device);
-            $evaluation['can_request_repair'] = $evaluation['status'] === DeviceMaintenanceStatusService::STATUS_REVIEW;
+            $latestRepair = $device->latestRepairRequest;
+            $hasActiveRepair = $latestRepair?->isActiveRepairRequest() ?? false;
+
+            $evaluation['latest_repair'] = $latestRepair;
+            $evaluation['has_active_repair'] = $hasActiveRepair;
             $evaluation['has_pending_repair'] = $pendingRepairDeviceIds->has($device->id);
+            $evaluation['can_request_repair'] = $statusService->canRequestRepair($evaluation)
+                && ! $hasActiveRepair;
             $evaluation['has_business_owner'] = (bool) ($device->business && $device->business->owner);
 
             return [$device->id => $evaluation];
