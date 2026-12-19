@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Teknisi;
 
 use App\Http\Controllers\Controller;
 use App\Models\Device;
+use App\Models\Maintenance;
 use App\Services\DeviceMaintenanceStatusService;
 use Illuminate\View\View;
 
@@ -12,17 +13,29 @@ class DeviceInventoryController extends Controller
     public function index(DeviceMaintenanceStatusService $statusService): View
     {
         $devices = Device::query()
-            ->with(['business.owner', 'tank', 'latestRepairRequest'])
+            ->with(['business.owner', 'tank', 'latestRepairRequest', 'latestMaintenanceLog'])
             ->latest('id')
             ->paginate(15);
 
-        $maintenanceStatuses = $devices->getCollection()->mapWithKeys(function (Device $device) use ($statusService) {
+        $deviceIds = $devices->getCollection()->pluck('id');
+        $pendingRepairDeviceIds = $deviceIds->isEmpty()
+            ? collect()
+            : Maintenance::query()
+                ->whereIn('device_id', $deviceIds)
+                ->where('type', Maintenance::TYPE_REPAIR)
+                ->whereIn('approval_status', [Maintenance::APPROVAL_PENDING, Maintenance::APPROVAL_RESCHEDULE_PROPOSED])
+                ->where('status', Maintenance::STATUS_SCHEDULED)
+                ->pluck('device_id')
+                ->flip();
+
+        $maintenanceStatuses = $devices->getCollection()->mapWithKeys(function (Device $device) use ($statusService, $pendingRepairDeviceIds) {
             $evaluation = $statusService->evaluate($device);
             $latestRepair = $device->latestRepairRequest;
             $hasActiveRepair = $latestRepair?->isActiveRepairRequest() ?? false;
 
             $evaluation['latest_repair'] = $latestRepair;
             $evaluation['has_active_repair'] = $hasActiveRepair;
+            $evaluation['has_pending_repair'] = $pendingRepairDeviceIds->has($device->id);
             $evaluation['can_request_repair'] = $evaluation['status'] === DeviceMaintenanceStatusService::STATUS_REVIEW
                 && ! $hasActiveRepair;
             $evaluation['has_business_owner'] = (bool) ($device->business && $device->business->owner);

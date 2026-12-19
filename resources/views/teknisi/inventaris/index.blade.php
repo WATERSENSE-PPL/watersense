@@ -41,7 +41,7 @@
                     {{ session('error') }}
                 </div>
             @endif
-            @if ($devices->isEmpty())
+            @if ($devices->total() === 0)
                 <section class="flex flex-col items-center rounded-lg bg-white px-6 py-16 text-center shadow-sm sm:rounded-lg">
                     <span class="flex h-14 w-14 items-center justify-center rounded-full bg-primary-50 text-primary-700">
                         <svg class="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -54,13 +54,25 @@
                         Data inventaris akan muncul setelah perangkat sensor didaftarkan ke sistem.
                     </p>
                 </section>
+            @elseif ($devices->isEmpty())
+                <section data-testid="empty-page-state" class="flex flex-col items-center rounded-lg bg-white px-6 py-16 text-center shadow-sm sm:rounded-lg">
+                    <h2 class="font-semibold text-lg text-neutral">Halaman tidak ditemukan</h2>
+                    <p class="mt-1 max-w-md text-sm text-neutral-600">
+                        Halaman yang diminta tidak memiliki perangkat. Kembali ke halaman pertama untuk melihat inventaris.
+                    </p>
+                    <a href="{{ route('teknisi.inventaris.index') }}"
+                        class="mt-6 inline-flex items-center rounded-lg bg-primary-700 px-4 py-2.5 font-mono text-xs font-semibold uppercase tracking-widest text-white transition hover:bg-primary-800 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2">
+                        Kembali ke halaman pertama
+                    </a>
+                </section>
             @else
-                <dl class="grid grid-cols-2 gap-4 lg:grid-cols-4">
+                <dl class="grid grid-cols-2 gap-4 lg:grid-cols-5">
                     @foreach ([
                         ['kunci' => 'total', 'label' => 'Total perangkat', 'border' => 'border-primary'],
                         ['kunci' => 'not_due', 'label' => 'Belum Perlu Ditinjau', 'border' => 'border-tertiary'],
                         ['kunci' => 'review', 'label' => 'Perlu Ditinjau', 'border' => 'border-secondary'],
                         ['kunci' => 'inspect', 'label' => 'Perlu Diinspeksi', 'border' => 'border-amber-500'],
+                        ['kunci' => 'no_data', 'label' => 'Belum Ada Data', 'border' => 'border-neutral-300'],
                     ] as $tile)
                         <div class="rounded-lg border-l-4 {{ $tile['border'] }} bg-white p-4 shadow-sm">
                             <dt class="font-mono text-xs uppercase tracking-widest text-neutral-500">{{ $tile['label'] }}</dt>
@@ -127,7 +139,7 @@
                                             @if ($maintenance['inspection_result'] !== null)
                                                 <span>{{ $maintenance['inspection_result'] }}</span>
                                                 <span class="ml-1 font-medium {{ $maintenance['needs_repair'] ? 'text-red-700' : 'text-emerald-700' }}">
-                                                    ({{ $maintenance['needs_repair'] ? 'Perlu Perbaikan' : 'Tidak Perlu Perbaikan' }})
+                                                    ({{ $maintenance['repair_label'] }})
                                                 </span>
                                             @else
                                                 <span class="text-neutral-500">Belum ada data inspeksi</span>
@@ -235,6 +247,9 @@
                                         <td class="px-6 py-4 text-sm text-neutral-700">
                                             @if ($maintenance['inspection_result'] !== null)
                                                 <span class="block font-medium text-neutral-900">{{ $maintenance['inspection_result'] }}</span>
+                                                <span data-testid="repair-label-{{ $device->id }}" class="block text-xs {{ $maintenance['needs_repair'] ? 'text-red-700' : 'text-emerald-700' }}">
+                                                    {{ $maintenance['repair_label'] }}
+                                                </span>
                                                 @if ($maintenance['inspection_date'])
                                                     <span class="block text-xs text-neutral-500">{{ $maintenance['inspection_date']->format('d-m-Y') }}</span>
                                                 @endif

@@ -21,6 +21,7 @@ class RoleAccessTest extends TestCase
         return [
             '/usaha/dashboard' => [Role::PelakuUsaha],
             '/usaha/panduan' => [Role::PelakuUsaha],
+            '/usaha/perbaikan' => [Role::PelakuUsaha],
             '/teknisi/dashboard' => [Role::TeknisiOperasional],
             '/teknisi/histori' => [Role::TeknisiOperasional],
             '/teknisi/master' => [Role::TeknisiOperasional],

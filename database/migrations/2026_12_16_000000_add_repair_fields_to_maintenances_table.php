@@ -38,10 +38,24 @@ return new class extends Migration
         }
 
         Schema::table('maintenances', function (Blueprint $table) {
-            $table->dropIndex('maintenances_device_type_approval_idx');
+            if (Schema::hasColumn('maintenances', 'device_id')) {
+                try {
+                    $table->dropForeign(['device_id']);
+                } catch (Throwable $e) {
+                    // FK may not exist / have a different name on some drivers.
+                }
+            }
+        });
+
+        Schema::table('maintenances', function (Blueprint $table) {
+            try {
+                $table->dropIndex('maintenances_device_type_approval_idx');
+            } catch (Throwable $e) {
+                // Index may not exist.
+            }
 
             if (Schema::hasColumn('maintenances', 'device_id')) {
-                $table->dropConstrainedForeignId('device_id');
+                $table->dropColumn('device_id');
             }
 
             $columns = array_values(array_filter(

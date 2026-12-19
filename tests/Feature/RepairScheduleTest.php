@@ -266,4 +266,205 @@ class RepairScheduleTest extends TestCase
             ])->assertForbidden();
         }
     }
+
+    public function test_format_tanggal_tidak_valid_mengembalikan_validation_error(): void
+    {
+        $teknisi = $this->teknisi();
+        $device = $this->perangkatPerluDitinjau();
+
+        $this->actingAs($teknisi)
+            ->from(route('teknisi.perbaikan.create', $device))
+            ->post(route('teknisi.perbaikan.store', $device), [
+                'repair_date' => '16-12-2026',
+                'start_time' => '09:00',
+                'end_time' => '10:00',
+                'notes' => 'Format tanggal salah.',
+            ])
+            ->assertRedirect(route('teknisi.perbaikan.create', $device))
+            ->assertSessionHasErrors('repair_date');
+
+        $this->assertDatabaseCount('maintenances', 0);
+    }
+
+    public function test_tanggal_setelah_2038_ditolak_dengan_validation_error(): void
+    {
+        $teknisi = $this->teknisi();
+        $device = $this->perangkatPerluDitinjau();
+
+        $this->actingAs($teknisi)
+            ->from(route('teknisi.perbaikan.create', $device))
+            ->post(route('teknisi.perbaikan.store', $device), [
+                'repair_date' => '2040-01-10',
+                'start_time' => '09:00',
+                'end_time' => '10:00',
+                'notes' => 'Tanggal terlalu jauh.',
+            ])
+            ->assertRedirect(route('teknisi.perbaikan.create', $device))
+            ->assertSessionHasErrors('repair_date');
+
+        $this->assertDatabaseCount('maintenances', 0);
+    }
+
+    public function test_pengajuan_pending_yang_sudah_kedaluwarsa_tidak_memblokir_pengajuan_baru(): void
+    {
+        $teknisi = $this->teknisi();
+        $device = $this->perangkatPerluDitinjau();
+
+        Maintenance::query()->create([
+            'device_id' => $device->id,
+            'tank_id' => $device->tank_id,
+            'type' => Maintenance::TYPE_REPAIR,
+            'title' => 'Perbaikan lama',
+            'notes' => 'Pengajuan lama kedaluwarsa.',
+            'scheduled_at' => Carbon::parse('2026-12-15 09:00:00', 'Asia/Jakarta'),
+            'end_at' => Carbon::parse('2026-12-15 10:00:00', 'Asia/Jakarta'),
+            'approval_status' => Maintenance::APPROVAL_PENDING,
+            'status' => Maintenance::STATUS_SCHEDULED,
+            'created_by' => $teknisi->id,
+        ]);
+
+        $this->actingAs($teknisi)
+            ->post(route('teknisi.perbaikan.store', $device), [
+                'repair_date' => '2026-12-20',
+                'start_time' => '09:00',
+                'end_time' => '10:00',
+                'notes' => 'Pengajuan baru setelah yang lama kedaluwarsa.',
+            ])
+            ->assertRedirect(route('teknisi.perbaikan.index'))
+            ->assertSessionHas('status');
+
+        $this->assertDatabaseCount('maintenances', 2);
+    }
+
+    public function test_perbaikan_yang_sudah_disetujui_memblokir_pengajuan_baru_yang_tumpang_tindih(): void
+    {
+        $teknisi = $this->teknisi();
+        $device = $this->perangkatPerluDitinjau();
+
+        Maintenance::query()->create([
+            'device_id' => $device->id,
+            'tank_id' => $device->tank_id,
+            'type' => Maintenance::TYPE_REPAIR,
+            'title' => 'Perbaikan disetujui',
+            'notes' => 'Sudah disetujui.',
+            'scheduled_at' => Carbon::parse('2026-12-18 09:00:00', 'Asia/Jakarta'),
+            'end_at' => Carbon::parse('2026-12-18 11:00:00', 'Asia/Jakarta'),
+            'approval_status' => Maintenance::APPROVAL_APPROVED,
+            'status' => Maintenance::STATUS_SCHEDULED,
+            'created_by' => $teknisi->id,
+        ]);
+
+        $this->actingAs($teknisi)
+            ->get(route('teknisi.perbaikan.create', $device))
+            ->assertRedirect(route('teknisi.inventaris.index'))
+            ->assertSessionHas('error');
+
+        $this->actingAs($teknisi)
+            ->from(route('teknisi.perbaikan.create', $device))
+            ->post(route('teknisi.perbaikan.store', $device), [
+                'repair_date' => '2026-12-20',
+                'start_time' => '09:00',
+                'end_time' => '10:00',
+                'notes' => 'Tidak boleh karena masih ada yang disetujui aktif.',
+            ])
+            ->assertRedirect(route('teknisi.perbaikan.create', $device))
+            ->assertSessionHasErrors('device');
+
+        $this->assertDatabaseCount('maintenances', 1);
+    }
+
+    public function test_teknisi_dapat_menandai_perbaikan_disetujui_sebagai_selesai(): void
+    {
+        $teknisi = $this->teknisi();
+        $device = $this->perangkatPerluDitinjau();
+        $maintenance = Maintenance::query()->create([
+            'device_id' => $device->id,
+            'tank_id' => $device->tank_id,
+            'type' => Maintenance::TYPE_REPAIR,
+            'title' => 'Perbaikan disetujui',
+            'notes' => 'Siap dikerjakan.',
+            'scheduled_at' => Carbon::parse('2026-12-18 09:00:00', 'Asia/Jakarta'),
+            'end_at' => Carbon::parse('2026-12-18 11:00:00', 'Asia/Jakarta'),
+            'approval_status' => Maintenance::APPROVAL_APPROVED,
+            'status' => Maintenance::STATUS_SCHEDULED,
+            'created_by' => $teknisi->id,
+        ]);
+
+        $this->actingAs($teknisi)
+            ->post(route('teknisi.perbaikan.complete', $maintenance))
+            ->assertRedirect(route('teknisi.perbaikan.show', $maintenance))
+            ->assertSessionHas('status');
+
+        $maintenance->refresh();
+        $this->assertSame(Maintenance::STATUS_COMPLETED, $maintenance->status);
+        $this->assertSame(Maintenance::APPROVAL_APPROVED, $maintenance->approval_status);
+    }
+
+    public function test_pengajuan_baru_diperbolehkan_setelah_perbaikan_sebelumnya_selesai(): void
+    {
+        $teknisi = $this->teknisi();
+        $device = $this->perangkatPerluDitinjau();
+
+        Maintenance::query()->create([
+            'device_id' => $device->id,
+            'tank_id' => $device->tank_id,
+            'type' => Maintenance::TYPE_REPAIR,
+            'title' => 'Perbaikan selesai',
+            'notes' => 'Sudah selesai.',
+            'scheduled_at' => Carbon::parse('2026-12-15 09:00:00', 'Asia/Jakarta'),
+            'end_at' => Carbon::parse('2026-12-15 11:00:00', 'Asia/Jakarta'),
+            'approval_status' => Maintenance::APPROVAL_APPROVED,
+            'status' => Maintenance::STATUS_COMPLETED,
+            'created_by' => $teknisi->id,
+        ]);
+
+        $this->actingAs($teknisi)
+            ->post(route('teknisi.perbaikan.store', $device), [
+                'repair_date' => '2026-12-20',
+                'start_time' => '09:00',
+                'end_time' => '10:00',
+                'notes' => 'Perbaikan lanjutan setelah selesai.',
+            ])
+            ->assertRedirect(route('teknisi.perbaikan.index'))
+            ->assertSessionHas('status');
+
+        $this->assertDatabaseCount('maintenances', 2);
+    }
+
+    public function test_catatan_dengan_crlf_dinormalisasi_sebelum_validasi(): void
+    {
+        $device = $this->perangkatPerluDitinjau();
+
+        $this->actingAs($this->teknisi())
+            ->post(route('teknisi.perbaikan.store', $device), [
+                'repair_date' => '2026-12-18',
+                'start_time' => '09:00',
+                'end_time' => '10:00',
+                'notes' => "Baris pertama\r\nBaris kedua\rKalibrasi ulang",
+            ])
+            ->assertRedirect(route('teknisi.perbaikan.index'))
+            ->assertSessionHas('status');
+
+        $this->assertSame(
+            "Baris pertama\nBaris kedua\nKalibrasi ulang",
+            Maintenance::firstOrFail()->notes,
+        );
+    }
+
+    public function test_catatan_melebihi_batas_setelah_normalisasi_crlf_ditolak(): void
+    {
+        $device = $this->perangkatPerluDitinjau();
+
+        $this->actingAs($this->teknisi())
+            ->post(route('teknisi.perbaikan.store', $device), [
+                'repair_date' => '2026-12-18',
+                'start_time' => '09:00',
+                'end_time' => '10:00',
+                'notes' => str_repeat('a', 1999)."\r\n".'b',
+            ])
+            ->assertRedirect()
+            ->assertSessionHasErrors('notes');
+
+        $this->assertDatabaseCount('maintenances', 0);
+    }
 }
