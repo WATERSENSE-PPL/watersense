@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\InstallationPoint;
 use App\Models\Concerns\HasDeviceApiToken;
 use App\Models\Concerns\TracksConnectionStatus;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -62,6 +63,21 @@ class Device extends Model
     public function latestInspection(): HasOne
     {
         return $this->hasOne(MaintenanceLog::class)->latestOfMany('performed_at');
+    }
+
+    public function maintenances(): HasMany
+    {
+        return $this->hasMany(Maintenance::class);
+    }
+
+    /** Pengajuan jadwal perbaikan terbaru pada tabel maintenances (WAT-32 & WAT-22). */
+    public function latestRepairRequest(): HasOne
+    {
+        return $this->hasOne(Maintenance::class)
+            ->ofMany(
+                ['id' => 'max'],
+                fn (Builder $query) => $query->where('type', Maintenance::TYPE_REPAIR),
+            );
     }
 
     public function labData(): HasMany

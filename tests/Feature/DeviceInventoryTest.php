@@ -6,6 +6,7 @@ use App\Enums\InstallationPoint;
 use App\Enums\Role;
 use App\Models\Business;
 use App\Models\Device;
+use App\Models\Maintenance;
 use App\Models\MaintenanceLog;
 use App\Models\Tank;
 use App\Models\User;
@@ -121,18 +122,18 @@ class DeviceInventoryTest extends TestCase
             ]);
     }
 
-    public function test_perhitungan_status_pemeliharaan_dinamis_dan_tanpa_tombol_ajukan_perbaikan_otomatis(): void
+    public function test_perhitungan_status_pemeliharaan_dinamis_dan_entry_point_hanya_untuk_perlu_ditinjau(): void
     {
         Carbon::setTestNow(Carbon::parse('2026-12-16 10:00:00', 'Asia/Jakarta'));
         $business = Business::factory()->create();
 
-        Device::factory()->create([
+        $dev59 = Device::factory()->create([
             'business_id' => $business->id,
             'device_code' => 'DEV-59',
             'installed_at' => Carbon::today('Asia/Jakarta')->subDays(59)->toDateString(),
         ]);
 
-        Device::factory()->create([
+        $dev60 = Device::factory()->create([
             'business_id' => $business->id,
             'device_code' => 'DEV-60',
             'installed_at' => Carbon::today('Asia/Jakarta')->subDays(60)->toDateString(),
@@ -150,7 +151,7 @@ class DeviceInventoryTest extends TestCase
             'installed_at' => Carbon::today('Asia/Jakarta')->subDays(179)->toDateString(),
         ]);
 
-        Device::factory()->create([
+        $dev180 = Device::factory()->create([
             'business_id' => $business->id,
             'device_code' => 'DEV-180',
             'installed_at' => Carbon::today('Asia/Jakarta')->subDays(180)->toDateString(),
@@ -162,7 +163,7 @@ class DeviceInventoryTest extends TestCase
             'installed_at' => Carbon::today('Asia/Jakarta')->subDays(181)->toDateString(),
         ]);
 
-        Device::factory()->create([
+        $devNull = Device::factory()->create([
             'business_id' => $business->id,
             'device_code' => 'DEV-NULL',
             'installed_at' => null,
@@ -171,7 +172,11 @@ class DeviceInventoryTest extends TestCase
         $response = $this->actingAs($this->teknisiOperasional())
             ->get(route('teknisi.inventaris.index'))
             ->assertOk()
-            ->assertDontSee('Ajukan Perbaikan');
+            ->assertSee('Ajukan Perbaikan')
+            ->assertSee(route('teknisi.perbaikan.create', $dev60), false)
+            ->assertDontSee(route('teknisi.perbaikan.create', $dev59), false)
+            ->assertDontSee(route('teknisi.perbaikan.create', $dev180), false)
+            ->assertDontSee(route('teknisi.perbaikan.create', $devNull), false);
 
         $statusYangDiharapkan = [
             'DEV-59' => DeviceMaintenanceStatusService::STATUS_NOT_DUE,
@@ -534,5 +539,168 @@ class DeviceInventoryTest extends TestCase
             ->assertSee('SENS-EXIST-01')
             ->assertSee('Terakhir terlihat')
             ->assertSee('Token API');
+    }
+
+    public function test_inventaris_menampilkan_jadwal_disetujui_dan_menyembunyikan_tombol_pengajuan_saat_sudah_disetujui(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-12-16 10:00:00', 'Asia/Jakarta'));
+
+        $teknisi = $this->teknisiOperasional();
+        $owner = User::factory()->create(['role' => Role::PelakuUsaha]);
+        $business = Business::factory()->create(['owner_id' => $owner->id]);
+        $tank = Tank::forPoint($business->id, InstallationPoint::Outlet);
+
+        $device = Device::factory()->create([
+            'business_id' => $business->id,
+            'tank_id' => $tank->id,
+            'device_code' => 'WS-08-07',
+            'name' => 'Sensor Outlet 07',
+            'installed_at' => Carbon::today('Asia/Jakarta')->subDays(90)->toDateString(),
+        ]);
+
+        // Pengajuan lama ditolak, lalu pengajuan terbaru disetujui.
+        Maintenance::query()->create([
+            'device_id' => $device->id,
+            'tank_id' => $tank->id,
+            'type' => Maintenance::TYPE_REPAIR,
+            'title' => 'Perbaikan perangkat: WS-08-07',
+            'notes' => 'Pengajuan pertama.',
+            'scheduled_at' => now()->addDays(2),
+            'approval_status' => Maintenance::APPROVAL_REJECTED,
+            'status' => Maintenance::STATUS_CANCELLED,
+            'created_by' => $teknisi->id,
+        ]);
+
+        Maintenance::query()->create([
+            'device_id' => $device->id,
+            'tank_id' => $tank->id,
+            'type' => Maintenance::TYPE_REPAIR,
+            'title' => 'Perbaikan perangkat: WS-08-07',
+            'notes' => 'Pengajuan revisi.',
+            'scheduled_at' => Carbon::parse('2026-12-20 09:00', 'Asia/Jakarta'),
+            'end_at' => Carbon::parse('2026-12-20 11:00', 'Asia/Jakarta'),
+            'approval_status' => Maintenance::APPROVAL_APPROVED,
+            'approved_by' => $owner->id,
+            'approved_at' => now(),
+            'status' => Maintenance::STATUS_SCHEDULED,
+            'created_by' => $teknisi->id,
+        ]);
+
+        // Jadwal cleaning lebih baru tidak boleh menutupi pengajuan repair terbaru.
+        Maintenance::query()->create([
+            'device_id' => $device->id,
+            'tank_id' => $tank->id,
+            'type' => Maintenance::TYPE_CLEANING,
+            'title' => 'Pembersihan bak',
+            'scheduled_at' => now()->addDays(5),
+            'approval_status' => Maintenance::APPROVAL_NOT_REQUIRED,
+            'status' => Maintenance::STATUS_SCHEDULED,
+            'created_by' => $teknisi->id,
+        ]);
+
+        $this->actingAs($teknisi)
+            ->get(route('teknisi.perbaikan.index'))
+            ->assertOk()
+            ->assertSee('WS-08-07')
+            ->assertSee('Jadwal Disetujui');
+
+        $this->actingAs($teknisi)
+            ->get(route('teknisi.inventaris.index'))
+            ->assertOk()
+            ->assertSee('WS-08-07')
+            ->assertSee('Perlu Ditinjau')
+            ->assertSee('Jadwal Disetujui')
+            ->assertDontSee('Ajukan Perbaikan')
+            ->assertDontSee(route('teknisi.perbaikan.create', $device), false);
+
+        $this->actingAs($teknisi)
+            ->get(route('teknisi.perbaikan.create', $device))
+            ->assertRedirect(route('teknisi.inventaris.index'))
+            ->assertSessionHas('error');
+    }
+
+    public function test_inventaris_dan_history_sinkron_untuk_seluruh_tahapan_pengajuan(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-12-16 10:00:00', 'Asia/Jakarta'));
+
+        $teknisi = $this->teknisiOperasional();
+        $business = Business::factory()->create();
+        $tank = Tank::forPoint($business->id, InstallationPoint::Inlet);
+
+        $buatPerangkat = fn (string $kode) => Device::factory()->create([
+            'business_id' => $business->id,
+            'tank_id' => $tank->id,
+            'device_code' => $kode,
+            'installed_at' => Carbon::today('Asia/Jakarta')->subDays(90)->toDateString(),
+        ]);
+
+        $pendingDev = $buatPerangkat('DEV-PENDING');
+        $rejectedDev = $buatPerangkat('DEV-REJECTED');
+        $doneDev = $buatPerangkat('DEV-DONE');
+        $cancelledDev = $buatPerangkat('DEV-CANCELLED');
+
+        Maintenance::query()->create([
+            'device_id' => $pendingDev->id,
+            'tank_id' => $tank->id,
+            'type' => Maintenance::TYPE_REPAIR,
+            'title' => 'Perbaikan DEV-PENDING',
+            'scheduled_at' => now()->addDays(2),
+            'approval_status' => Maintenance::APPROVAL_PENDING,
+            'status' => Maintenance::STATUS_SCHEDULED,
+            'created_by' => $teknisi->id,
+        ]);
+
+        Maintenance::query()->create([
+            'device_id' => $rejectedDev->id,
+            'tank_id' => $tank->id,
+            'type' => Maintenance::TYPE_REPAIR,
+            'title' => 'Perbaikan DEV-REJECTED',
+            'scheduled_at' => now()->addDays(2),
+            'approval_status' => Maintenance::APPROVAL_REJECTED,
+            'status' => Maintenance::STATUS_CANCELLED,
+            'created_by' => $teknisi->id,
+        ]);
+
+        Maintenance::query()->create([
+            'device_id' => $doneDev->id,
+            'tank_id' => $tank->id,
+            'type' => Maintenance::TYPE_REPAIR,
+            'title' => 'Perbaikan DEV-DONE',
+            'scheduled_at' => now()->subDay(),
+            'approval_status' => Maintenance::APPROVAL_APPROVED,
+            'status' => Maintenance::STATUS_DONE,
+            'created_by' => $teknisi->id,
+        ]);
+
+        Maintenance::query()->create([
+            'device_id' => $cancelledDev->id,
+            'tank_id' => $tank->id,
+            'type' => Maintenance::TYPE_REPAIR,
+            'title' => 'Perbaikan DEV-CANCELLED',
+            'scheduled_at' => now()->addDays(2),
+            'approval_status' => Maintenance::APPROVAL_PENDING,
+            'status' => Maintenance::STATUS_CANCELLED,
+            'created_by' => $teknisi->id,
+        ]);
+
+        $inventaris = $this->actingAs($teknisi)
+            ->get(route('teknisi.inventaris.index'))
+            ->assertOk()
+            ->assertSee('Menunggu Persetujuan')
+            ->assertSee('Pengajuan Ditolak')
+            ->assertSee('Perbaikan Selesai')
+            ->assertSee('Dibatalkan')
+            ->assertDontSee(route('teknisi.perbaikan.create', $pendingDev), false)
+            ->assertSee(route('teknisi.perbaikan.create', $rejectedDev), false);
+
+        $this->actingAs($teknisi)
+            ->get(route('teknisi.perbaikan.index'))
+            ->assertOk()
+            ->assertSee('Menunggu Persetujuan')
+            ->assertSee('Pengajuan Ditolak')
+            ->assertSee('Perbaikan Selesai')
+            ->assertSee('Dibatalkan');
+
+        $this->assertNotNull($inventaris);
     }
 }

@@ -101,6 +101,13 @@ class DeviceMaintenanceStatusService
         ];
     }
 
+    /** @param array{status: string, needs_repair?: bool} $evaluation */
+    public function canRequestRepair(array $evaluation): bool
+    {
+        return $evaluation['status'] === self::STATUS_REVIEW
+            || (bool) ($evaluation['needs_repair'] ?? false);
+    }
+
     public function statusForAge(int $ageDays): string
     {
         if ($ageDays >= self::INSPECTION_DAYS) {
