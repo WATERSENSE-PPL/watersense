@@ -15,6 +15,7 @@ use App\Http\Controllers\SensorDataController;
 use App\Http\Controllers\Teknisi\AreaController;
 use App\Http\Controllers\Teknisi\BakController;
 use App\Http\Controllers\Teknisi\BusinessController;
+use App\Http\Controllers\Teknisi\DeviceInventoryController;
 use App\Http\Controllers\Teknisi\MasterDataController;
 use App\Http\Controllers\Teknisi\SensorHistoryController;
 use App\Http\Controllers\Usaha\ComplianceReportController;
@@ -77,6 +78,9 @@ Route::middleware('auth')->group(function () {
         Route::get('/perangkat/status', [DeviceController::class, 'status'])->name('perangkat.status');
         Route::post('/perangkat', [DeviceController::class, 'store'])->name('perangkat.store');
         Route::post('/perangkat/{device}/token', [DeviceController::class, 'regenerateToken'])->name('perangkat.token');
+
+        // Inventaris perangkat IoT (WAT-19)
+        Route::get('/inventaris', [DeviceInventoryController::class, 'index'])->name('inventaris.index');
 
         // Riwayat perawatan perangkat (WAT-23)
         Route::get('/riwayat-perawatan', [MaintenanceLogController::class, 'index'])->name('riwayat.index');
