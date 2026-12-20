@@ -10,19 +10,37 @@
                 </p>
             </div>
 
-            <a href="{{ route('teknisi.dashboard') }}"
-                class="inline-flex items-center gap-2 rounded-lg border border-neutral-300 bg-white px-4 py-2.5 font-mono text-xs font-semibold uppercase tracking-widest text-neutral-700 transition hover:bg-neutral-100 hover:text-primary-800 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2">
-                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M19 12H5" />
-                    <path d="m12 19-7-7 7-7" />
-                </svg>
-                Kembali ke Beranda
-            </a>
+            <div class="flex flex-wrap items-center gap-3">
+                <a href="{{ route('teknisi.perbaikan.index') }}"
+                    class="inline-flex items-center rounded-lg border border-primary-700 bg-white px-4 py-2.5 font-mono text-xs font-semibold uppercase tracking-widest text-primary-700 transition hover:bg-primary-50 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2">
+                    Daftar Pengajuan Perbaikan
+                </a>
+
+                <a href="{{ route('teknisi.dashboard') }}"
+                    class="inline-flex items-center gap-2 rounded-lg border border-neutral-300 bg-white px-4 py-2.5 font-mono text-xs font-semibold uppercase tracking-widest text-neutral-700 transition hover:bg-neutral-100 hover:text-primary-800 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2">
+                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M19 12H5" />
+                        <path d="m12 19-7-7 7-7" />
+                    </svg>
+                    Kembali ke Beranda
+                </a>
+            </div>
         </div>
     </x-slot>
 
     <div class="py-12">
         <div class="max-w-7xl mx-auto space-y-6 sm:px-6 lg:px-8">
+            @if (session('status'))
+                <div class="rounded-lg bg-tertiary-100 p-4 text-sm text-tertiary-800" role="status">
+                    {{ session('status') }}
+                </div>
+            @endif
+
+            @if (session('error'))
+                <div class="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700" role="alert">
+                    {{ session('error') }}
+                </div>
+            @endif
             @if ($devices->total() === 0)
                 <section class="flex flex-col items-center rounded-lg bg-white px-6 py-16 text-center shadow-sm sm:rounded-lg">
                     <span class="flex h-14 w-14 items-center justify-center rounded-full bg-primary-50 text-primary-700">
@@ -115,9 +133,10 @@
                                         <dt class="font-mono uppercase tracking-wider text-neutral-500">Lokasi pemasangan</dt>
                                         <dd class="mt-0.5 text-neutral-700">
                                             <span class="block font-medium text-neutral-900">{{ $device->business?->name ?? '—' }}</span>
-                                            @php($detailLokasi = collect([$device->installation_point?->label(), $device->tank?->location])->filter()->implode(' · '))
-                                            @if ($detailLokasi !== '')
-                                                <span class="block text-neutral-500">{{ $detailLokasi }}</span>
+                                            @if ($device->installation_point || $device->tank?->location)
+                                                <span class="block text-neutral-500">
+                                                    {{ collect([$device->installation_point?->label(), $device->tank?->location])->filter()->implode(' · ') }}
+                                                </span>
                                             @endif
                                         </dd>
                                     </div>
@@ -134,20 +153,41 @@
                                             @endif
                                         </dd>
                                     </div>
-                                </dl>
+                                    <div class="col-span-2">
+                                        <dt class="font-mono uppercase tracking-wider text-neutral-500">Status pengajuan</dt>
+                                        <dd class="mt-1 space-y-2">
+                                            @php($latestRepair = $maintenance['latest_repair'])
+                                            @if ($latestRepair)
+                                                <div>
+                                                    <a href="{{ route('teknisi.perbaikan.index') }}"
+                                                        class="inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold ring-1 ring-inset transition hover:opacity-85 {{ $latestRepair->repairStageBadgeClass() }}">
+                                                        {{ $latestRepair->repairStageLabel() }}
+                                                    </a>
+                                                    @if ($latestRepair->scheduled_at)
+                                                        <span class="mt-1 block font-mono text-[11px] text-neutral-500">
+                                                            {{ $latestRepair->scheduled_at->timezone(config('app.timezone'))->format('d-m-Y H:i') }}
+                                                        </span>
+                                                    @endif
+                                                </div>
+                                            @endif
 
-                                @if ($maintenance['needs_repair'])
-                                    <div class="pt-1">
-                                        @if ($wat32EntryRoute)
-                                            <a href="{{ route($wat32EntryRoute, ['device_id' => $device->id, 'device_code' => $device->device_code, 'name' => $device->name]) }}"
-                                                class="inline-flex items-center rounded-lg bg-primary-700 px-3 py-2 font-mono text-xs font-semibold uppercase tracking-widest text-white transition hover:bg-primary-800 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2">
-                                                Ajukan Perbaikan
-                                            </a>
-                                        @else
-                                            <span class="text-xs text-neutral-500">Pengajuan perbaikan (WAT-32) belum tersedia.</span>
-                                        @endif
+                                            @if ($maintenance['can_request_repair'])
+                                                <div>
+                                                    @if ($maintenance['has_business_owner'])
+                                                        <a href="{{ route('teknisi.perbaikan.create', $device) }}"
+                                                            class="inline-flex items-center rounded-lg bg-primary-700 px-3 py-2 font-mono text-xs font-semibold uppercase tracking-widest text-white transition hover:bg-primary-800 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2">
+                                                            Ajukan Perbaikan
+                                                        </a>
+                                                    @else
+                                                        <span class="text-xs text-neutral-500">Relasi usaha belum lengkap.</span>
+                                                    @endif
+                                                </div>
+                                            @elseif (! $latestRepair)
+                                                <span class="text-neutral-500">Belum ada pengajuan</span>
+                                            @endif
+                                        </dd>
                                     </div>
-                                @endif
+                                </dl>
                             </li>
                         @endforeach
                     </ul>
@@ -164,6 +204,7 @@
                                     <th scope="col" class="px-6 py-3 text-left font-mono text-xs uppercase tracking-widest text-neutral-500">Tanggal pemasangan</th>
                                     <th scope="col" class="px-6 py-3 text-left font-mono text-xs uppercase tracking-widest text-neutral-500">Status pemeliharaan</th>
                                     <th scope="col" class="px-6 py-3 text-left font-mono text-xs uppercase tracking-widest text-neutral-500">Hasil inspeksi</th>
+                                    <th scope="col" class="px-6 py-3 text-left font-mono text-xs uppercase tracking-widest text-neutral-500">Status pengajuan</th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-neutral-200 bg-white">
@@ -190,10 +231,9 @@
                                             <span class="block font-medium text-neutral-900">
                                                 {{ $device->business?->name ?? '—' }}
                                             </span>
-                                            @php($detailLokasi = collect([$device->installation_point?->label(), $device->tank?->location])->filter()->implode(' · '))
-                                            @if ($detailLokasi !== '')
+                                            @if ($device->installation_point || $device->tank?->location)
                                                 <span class="mt-0.5 block text-xs text-neutral-500">
-                                                    {{ $detailLokasi }}
+                                                    {{ collect([$device->installation_point?->label(), $device->tank?->location])->filter()->implode(' · ') }}
                                                 </span>
                                             @endif
                                         </td>
@@ -214,26 +254,45 @@
                                         <td class="px-6 py-4 text-sm text-neutral-700">
                                             @if ($maintenance['inspection_result'] !== null)
                                                 <span class="block font-medium text-neutral-900">{{ $maintenance['inspection_result'] }}</span>
-                                                @if ($maintenance['inspection_date'])
-                                                    <span class="block text-xs text-neutral-500">{{ $maintenance['inspection_date']->format('d-m-Y') }}</span>
-                                                @endif
                                                 <span data-testid="repair-label-{{ $device->device_code }}" class="block text-xs {{ $maintenance['needs_repair'] ? 'font-medium text-amber-700' : 'text-neutral-500' }}">
                                                     {{ $maintenance['repair_label'] }}
                                                 </span>
-                                                @if ($maintenance['needs_repair'])
-                                                    <div class="mt-2">
-                                                        @if ($wat32EntryRoute)
-                                                            <a href="{{ route($wat32EntryRoute, ['device_id' => $device->id, 'device_code' => $device->device_code, 'name' => $device->name]) }}"
-                                                                class="inline-flex items-center rounded-lg bg-primary-700 px-3 py-1.5 font-mono text-xs font-semibold uppercase tracking-widest text-white transition hover:bg-primary-800 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2">
-                                                                Ajukan Perbaikan
-                                                            </a>
-                                                        @else
-                                                            <span class="text-xs text-neutral-500">Pengajuan perbaikan (WAT-32) belum tersedia.</span>
-                                                        @endif
-                                                    </div>
+                                                @if ($maintenance['inspection_date'])
+                                                    <span class="block text-xs text-neutral-500">{{ $maintenance['inspection_date']->format('d-m-Y') }}</span>
                                                 @endif
                                             @else
                                                 <span class="text-neutral-500">Belum ada data inspeksi</span>
+                                            @endif
+                                        </td>
+                                        <td class="whitespace-nowrap px-6 py-4 text-sm">
+                                            @php($latestRepair = $maintenance['latest_repair'])
+                                            @if ($latestRepair)
+                                                <div>
+                                                    <a href="{{ route('teknisi.perbaikan.index') }}"
+                                                        class="inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold ring-1 ring-inset transition hover:opacity-85 {{ $latestRepair->repairStageBadgeClass() }}">
+                                                        {{ $latestRepair->repairStageLabel() }}
+                                                    </a>
+                                                    @if ($latestRepair->scheduled_at)
+                                                        <span class="mt-1 block font-mono text-xs text-neutral-500">
+                                                            {{ $latestRepair->scheduled_at->timezone(config('app.timezone'))->format('d-m-Y H:i') }}
+                                                        </span>
+                                                    @endif
+                                                </div>
+                                            @endif
+
+                                            @if ($maintenance['can_request_repair'])
+                                                <div class="{{ $latestRepair ? 'mt-2' : '' }}">
+                                                    @if ($maintenance['has_business_owner'])
+                                                        <a href="{{ route('teknisi.perbaikan.create', $device) }}"
+                                                            class="inline-flex items-center rounded-lg bg-primary-700 px-3 py-1.5 font-mono text-xs font-semibold uppercase tracking-widest text-white transition hover:bg-primary-800 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2">
+                                                            Ajukan Perbaikan
+                                                        </a>
+                                                    @else
+                                                        <span class="text-xs text-neutral-500">Relasi usaha belum lengkap.</span>
+                                                    @endif
+                                                </div>
+                                            @elseif (! $latestRepair)
+                                                <span class="text-neutral-500">Belum ada pengajuan</span>
                                             @endif
                                         </td>
                                     </tr>

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Teknisi;
 
 use App\Http\Controllers\Controller;
 use App\Models\Device;
+use App\Models\Maintenance;
 use App\Services\DeviceMaintenanceStatusService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -14,13 +15,35 @@ class DeviceInventoryController extends Controller
     public function index(DeviceMaintenanceStatusService $statusService): View
     {
         $devices = Device::query()
-            ->with(['business', 'tank', 'latestInspection'])
+            ->with(['business.owner', 'tank', 'latestInspection', 'latestRepairRequest'])
             ->latest('id')
             ->paginate(15);
 
-        $maintenanceStatuses = $devices->getCollection()->mapWithKeys(
-            fn (Device $device) => [$device->id => $statusService->evaluate($device)]
-        );
+        $deviceIds = $devices->getCollection()->pluck('id');
+        $pendingRepairDeviceIds = $deviceIds->isEmpty()
+            ? collect()
+            : Maintenance::query()
+                ->whereIn('device_id', $deviceIds)
+                ->where('type', Maintenance::TYPE_REPAIR)
+                ->whereIn('approval_status', [Maintenance::APPROVAL_PENDING, Maintenance::APPROVAL_RESCHEDULE_PROPOSED])
+                ->where('status', Maintenance::STATUS_SCHEDULED)
+                ->pluck('device_id')
+                ->flip();
+
+        $maintenanceStatuses = $devices->getCollection()->mapWithKeys(function (Device $device) use ($statusService, $pendingRepairDeviceIds) {
+            $evaluation = $statusService->evaluate($device);
+            $latestRepair = $device->latestRepairRequest;
+            $hasActiveRepair = $latestRepair?->isActiveRepairRequest() ?? false;
+
+            $evaluation['latest_repair'] = $latestRepair;
+            $evaluation['has_active_repair'] = $hasActiveRepair;
+            $evaluation['has_pending_repair'] = $pendingRepairDeviceIds->has($device->id);
+            $evaluation['can_request_repair'] = $statusService->canRequestRepair($evaluation)
+                && ! $hasActiveRepair;
+            $evaluation['has_business_owner'] = (bool) ($device->business && $device->business->owner);
+
+            return [$device->id => $evaluation];
+        });
 
         $timezone = config('app.timezone', 'Asia/Jakarta');
         $reviewCutoff = Carbon::now($timezone)->startOfDay()->subDays(DeviceMaintenanceStatusService::REVIEW_DAYS)->toDateString();
@@ -51,9 +74,6 @@ class DeviceInventoryController extends Controller
             )
             ->first();
 
-        // Route pengajuan perbaikan WAT-32 belum tersedia di routes/web.php.
-        $wat32EntryRoute = null;
-
         return view('teknisi.inventaris.index', [
             'devices' => $devices,
             'maintenanceStatuses' => $maintenanceStatuses,
@@ -64,7 +84,6 @@ class DeviceInventoryController extends Controller
                 'inspect' => (int) ($summary->inspect ?? 0),
                 'no_data' => (int) ($summary->no_data ?? 0),
             ],
-            'wat32EntryRoute' => $wat32EntryRoute,
         ]);
     }
 }
