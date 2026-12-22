@@ -10,7 +10,7 @@ use Illuminate\View\View;
 
 class IncidentController extends Controller
 {
-    private const INVALID_TRANSITION_MESSAGE = 'Transisi status tidak valid dari status saat ini.';
+    private const INVALID_STATUS_TRANSITION_MESSAGE = 'Transisi status tidak valid dari status saat ini.';
 
     public function index(): View
     {
@@ -42,7 +42,7 @@ class IncidentController extends Controller
     public function acknowledge(Incident $incident): RedirectResponse
     {
         if ($incident->status !== 'open') {
-            return back()->withErrors(['status' => self::INVALID_TRANSITION_MESSAGE]);
+            return back()->withErrors(['status' => self::INVALID_STATUS_TRANSITION_MESSAGE]);
         }
 
         $incident->update([
@@ -58,7 +58,7 @@ class IncidentController extends Controller
     public function startProgress(Incident $incident): RedirectResponse
     {
         if ($incident->status !== 'acknowledged') {
-            return back()->withErrors(['status' => self::INVALID_TRANSITION_MESSAGE]);
+            return back()->withErrors(['status' => self::INVALID_STATUS_TRANSITION_MESSAGE]);
         }
 
         $incident->update([
@@ -73,7 +73,7 @@ class IncidentController extends Controller
     public function resolve(ResolveIncidentRequest $request, Incident $incident): RedirectResponse
     {
         if ($incident->status !== 'in_progress') {
-            return back()->withErrors(['status' => self::INVALID_TRANSITION_MESSAGE]);
+            return back()->withErrors(['status' => self::INVALID_STATUS_TRANSITION_MESSAGE]);
         }
 
         $incident->update([

@@ -90,6 +90,12 @@
                             </svg>
                             Jadwal data lab
                         </a>
+                        <a href="{{ route('usaha.perbaikan.index') }}" class="group inline-flex w-auto items-center justify-center gap-1.5 rounded-lg border border-primary-200 bg-white/85 px-2.5 py-1 text-center text-[11px] font-semibold leading-4 text-primary-800 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-primary-300 hover:bg-primary-50 hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700">
+                            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-3.5 w-3.5 shrink-0 transition-transform group-hover:scale-110">
+                                <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
+                            </svg>
+                            Persetujuan perbaikan
+                        </a>
                     </nav>
                 </div>
             </header>
