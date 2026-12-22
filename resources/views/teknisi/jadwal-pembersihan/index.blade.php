@@ -11,9 +11,9 @@
             </a>
 
             @if (session('status'))
-                <div role="status" class="rounded-lg border border-green-200 bg-green-50 p-4 text-sm text-green-800">
+                <output class="block rounded-lg border border-green-200 bg-green-50 p-4 text-sm text-green-800">
                     {{ session('status') }}
-                </div>
+                </output>
             @endif
 
             @if ($tanks->isEmpty())

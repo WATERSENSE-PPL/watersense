@@ -100,15 +100,9 @@ class Maintenance extends Model
 
         $windowStart = $dueAt->copy()->subHours(config('maintenance.reminder_lead_hours'));
 
-        if ($now->lt($windowStart)) {
-            return null;
-        }
+        $alreadyReminded = $this->reminded_at && $this->reminded_at->gte($windowStart);
 
-        if ($this->reminded_at && $this->reminded_at->gte($windowStart)) {
-            return null;
-        }
-
-        return $dueAt;
+        return ($now->lt($windowStart) || $alreadyReminded) ? null : $dueAt;
     }
 
     public function tank(): BelongsTo

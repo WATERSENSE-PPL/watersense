@@ -5,9 +5,9 @@
             <p class="mt-1 text-sm text-neutral-600">Data terbaru perangkat sensor, dikelompokkan berdasarkan bak.</p>
             <p class="mt-1 text-xs text-neutral-500">Aman = hijau · Waspada = amber · Kritis/gangguan = merah · Data lama = perlu diperiksa.</p>
         </div>
-        <span id="status-pembaruan" role="status" class="rounded-full bg-neutral-200 px-3 py-1 font-mono text-xs text-neutral-700">
+        <output id="status-pembaruan" class="rounded-full bg-neutral-200 px-3 py-1 font-mono text-xs text-neutral-700">
             Memuat status...
-        </span>
+        </output>
     </div>
 
     <form method="GET" action="{{ $monitoringRoute }}" class="flex flex-wrap items-end gap-3 rounded-xl bg-white p-4 shadow-sm">

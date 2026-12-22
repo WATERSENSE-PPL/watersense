@@ -13,7 +13,7 @@ const initializeDependentSelects = () => {
             return;
         }
 
-        const options = Array.from(target.options).filter((option) => option.hasAttribute('data-depends-on'));
+        const options = Array.from(target.options).filter((option) => option.dataset.dependsOn !== undefined);
         const update = (resetSelection) => {
             const parentValue = source.value;
             const selectedValue = target.value;
@@ -27,9 +27,13 @@ const initializeDependentSelects = () => {
             });
 
             const placeholder = target.options[0];
-            placeholder.textContent = parentValue === ''
-                ? target.dataset.dependentPlaceholder
-                : (availableCount > 0 ? target.dataset.dependentEmpty : target.dataset.dependentNone);
+            if (parentValue === '') {
+                placeholder.textContent = target.dataset.dependentPlaceholder;
+            } else if (availableCount > 0) {
+                placeholder.textContent = target.dataset.dependentEmpty;
+            } else {
+                placeholder.textContent = target.dataset.dependentNone;
+            }
             target.disabled = parentValue === '' || availableCount === 0;
 
             if (resetSelection || (selectedValue !== '' && !options.some((option) =>

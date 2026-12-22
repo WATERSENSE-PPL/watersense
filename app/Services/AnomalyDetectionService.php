@@ -32,7 +32,7 @@ class AnomalyDetectionService
                 continue;
             }
 
-            $threshold = $this->resolveThreshold($parameter, $config, (float) $value);
+            $threshold = $this->resolveThreshold($config, (float) $value);
             $businessId = $sensor->device?->business_id;
 
             $incident = Incident::create([
@@ -54,18 +54,38 @@ class AnomalyDetectionService
 
     protected function detectSeverity(float $value, array $config): ?string
     {
-        if (isset($config['min'], $config['max'], $config['critical_min'], $config['critical_max'])) {
-            if ($value <= (float) $config['critical_min'] || $value >= (float) $config['critical_max']) {
-                return 'critical';
-            }
+        return $this->hasRange($config)
+            ? $this->rangeSeverity($value, $config)
+            : $this->limitSeverity($value, $config);
+    }
 
-            if ($value < (float) $config['min'] || $value > (float) $config['max']) {
-                return 'warning';
-            }
+    protected function resolveThreshold(array $config, float $value): ?float
+    {
+        return $this->hasRange($config)
+            ? $this->rangeThreshold($value, $config)
+            : $this->limitThreshold($value, $config);
+    }
 
-            return null;
+    private function hasRange(array $config): bool
+    {
+        return isset($config['min'], $config['max'], $config['critical_min'], $config['critical_max']);
+    }
+
+    private function rangeSeverity(float $value, array $config): ?string
+    {
+        if ($value <= (float) $config['critical_min'] || $value >= (float) $config['critical_max']) {
+            return 'critical';
         }
 
+        if ($value < (float) $config['min'] || $value > (float) $config['max']) {
+            return 'warning';
+        }
+
+        return null;
+    }
+
+    private function limitSeverity(float $value, array $config): ?string
+    {
         $warning = $config['warning'] ?? null;
         $critical = $config['critical'] ?? null;
 
@@ -80,20 +100,21 @@ class AnomalyDetectionService
         return null;
     }
 
-    protected function resolveThreshold(string $parameter, array $config, float $value): ?float
+    private function rangeThreshold(float $value, array $config): float
     {
-        if (isset($config['min'], $config['max'], $config['critical_min'], $config['critical_max'])) {
-            if ($value <= (float) $config['critical_min']) {
-                return (float) $config['critical_min'];
-            }
-
-            if ($value >= (float) $config['critical_max']) {
-                return (float) $config['critical_max'];
-            }
-
-            return $value < (float) $config['min'] ? (float) $config['min'] : (float) $config['max'];
+        if ($value <= (float) $config['critical_min']) {
+            return (float) $config['critical_min'];
         }
 
+        if ($value >= (float) $config['critical_max']) {
+            return (float) $config['critical_max'];
+        }
+
+        return $value < (float) $config['min'] ? (float) $config['min'] : (float) $config['max'];
+    }
+
+    private function limitThreshold(float $value, array $config): ?float
+    {
         if (isset($config['critical']) && $value >= (float) $config['critical']) {
             return (float) $config['critical'];
         }

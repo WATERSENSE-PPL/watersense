@@ -10,7 +10,7 @@
         </div>
 
         @if (session('success'))
-            <div role="status" class="rounded-xl bg-emerald-100 p-3 text-sm text-emerald-800">{{ session('success') }}</div>
+            <output class="block rounded-xl bg-emerald-100 p-3 text-sm text-emerald-800">{{ session('success') }}</output>
         @endif
         @if (session('error'))
             <div role="alert" class="rounded-xl bg-red-100 p-3 text-sm text-red-800">{{ session('error') }}</div>

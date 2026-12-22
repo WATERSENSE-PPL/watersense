@@ -9,9 +9,9 @@
                     Hijau aman, kuning waspada, merah kritis. Reaktor paling rawan tampil di paling atas.
                 </p>
             </div>
-            <span id="status-pembaruan-reaktor" role="status" class="rounded-full bg-neutral-100 px-3 py-1 font-mono text-xs text-neutral-600">
+            <output id="status-pembaruan-reaktor" class="rounded-full bg-neutral-100 px-3 py-1 font-mono text-xs text-neutral-600">
                 Memuat status...
-            </span>
+            </output>
         </div>
     </x-slot>
 

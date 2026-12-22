@@ -406,11 +406,16 @@
                                                     @foreach ($parameters as $parameter)
                                                         @php
                                                             $difference = $sample['comparison'][$parameter['key']];
+                                                            $differenceText = 'Data belum lengkap';
+                                                            if ($difference !== null) {
+                                                                $sign = $difference >= 0 ? '+' : '';
+                                                                $differenceText = $sign . number_format($difference, 2, ',', '.') . ' ' . $parameter['unit'];
+                                                            }
                                                         @endphp
                                                         <div class="border-t border-slate-200 pt-2">
                                                             <dt class="text-xs text-slate-600">{{ $parameter['label'] }}</dt>
                                                             <dd class="mt-1 font-mono text-sm font-semibold text-neutral-900">
-                                                                {{ $difference !== null ? (($difference >= 0 ? '+' : '') . number_format($difference, 2, ',', '.') . ' ' . $parameter['unit']) : 'Data belum lengkap' }}
+                                                                {{ $differenceText }}
                                                             </dd>
                                                         </div>
                                                     @endforeach

@@ -9,9 +9,9 @@
     <div class="py-10">
         <div class="mx-auto max-w-4xl space-y-6 px-4 sm:px-6 lg:px-8">
             @if (session('status'))
-                <div class="rounded-lg border border-green-200 bg-green-50 p-4 text-sm text-green-800" role="status">
+                <output class="block rounded-lg border border-green-200 bg-green-50 p-4 text-sm text-green-800">
                     {{ session('status') }}
-                </div>
+                </output>
             @endif
 
             @if ($devices->isEmpty())
